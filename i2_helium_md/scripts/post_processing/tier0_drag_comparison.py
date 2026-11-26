@@ -208,19 +208,6 @@ def _calibration_legend(fig, axes, *, right: bool = False) -> None:
 _ORIGIN_TOL_PS = 1e-6
 
 
-def drag_bundle_label(cfg: SimConfig) -> str:
-    """One-line description of the drag law a run was simulated with.
-
-    Read from the run's own ``cfg.json`` (not the USER SETTINGS), e.g.
-    ``"linear_cubic: a=0, b=2.229 | E_bind 0.1214 eV"`` -- the drag form, its
-    coefficients and the binding energy, for figure titles (thesis format,
-    2026-10: no bundle name, no gate).
-    """
-    coeffs = cfg.drag_coefficients
-    terms = ", ".join(f"{k}={v:.4g}" for k, v in coeffs.coefficients.items())
-    return f"{coeffs.form}: {terms} | E_bind {cfg.binding_energy_I_ion_eV:.4g} eV"
-
-
 def assert_time_origin_aligned(
     ion: IonCheckpoint,
     hedft: HedftTrajectory,
@@ -382,42 +369,23 @@ def build_figure(
     ion: IonCheckpoint,
     hedft: HedftTrajectory,
     window: tuple[float, float],
-    positions_figure: bool,
-    droplet_radius = None,
-    bundle_label: str | None = None,
+    droplet_radius=None,
     *,
     case: str = CASE,
     t_max: float | None = T_MAX,
     letters: tuple[str, str] = ("a", "b"),
 ):
-    """Create two figures:
+    """The distance + velocity figure (ax_d, ax_v) with the scored window shaded.
 
-    - top figure: mean z positions (ax_t)
-    - bottom figure: distance + velocity panels (ax_d, ax_v) with the
-      scored window shaded.
-
-    ``case`` is the droplet geometry ("9A" or "18A"), ``t_max`` the x-axis limit
-    [ps] (None: auto), ``letters`` the panel letters of the bottom figure.
-    Returns the bottom figure, or the tuple (fig_bottom, fig_top) with
-    ``positions_figure``.
+    ``droplet_radius`` [A] draws the droplet surface on the distance panel (None:
+    not drawn). ``case`` is the droplet geometry ("9A" or "18A"), ``t_max`` the
+    x-axis limit [ps] (None: auto), ``letters`` the panel letters.
     """
-    global fig_top
     import matplotlib.pyplot as plt
     from matplotlib.ticker import MultipleLocator
 
     t_md, dist_md, v1_md, v2_md = ensemble_mean_series(ion)
     t_start, t_end = window
-
-    n = ion.num_molecules
-    x1 = ion.positions_x[:n]
-    y1 = ion.positions_y[:n]
-    z1 = ion.positions_z[:n]
-
-    x2 = ion.positions_x[n:]
-    y2 = ion.positions_y[n:]
-    z2 = ion.positions_z[n:]
-    r1_mean = np.mean(np.sqrt(x1*x1 + y1*y1 + z1*z1), axis=0)
-    r2_mean = np.mean(np.sqrt(x2*x2 + y2*y2 + z2*z2), axis=0)
 
     # Smoothed reference trace of this case.
     structured_SG = np.genfromtxt(smoothed_reference_path(case), delimiter=",",
@@ -425,29 +393,7 @@ def build_figure(
     time_SG = np.atleast_1d(np.asarray(structured_SG["time"], dtype=float))
     velocity_SG = np.atleast_1d(np.asarray(structured_SG["cleaned_SG"], dtype=float))
 
-    if positions_figure:
-        # Top figure: mean x, y, z positions for both atoms (3 stacked subplots)
-        fig_top, axes_top = plt.subplots(
-            3, 1, figsize=(8.0, 6.0), sharex=True, constrained_layout=True
-        )
-        ax_x, ax_y, ax_z = axes_top
-
-        ax_x.plot(t_md, np.mean(x1, axis=0), color="tab:red", lw=1.5, label="$x_1$ mean")
-        ax_x.plot(t_md, np.mean(x2, axis=0), color="tab:green", lw=1.5, label="$x_2$ mean")
-        ax_x.set_ylabel(r"x / $\mathrm{\AA}$")
-        ax_x.legend(frameon=False)
-
-        ax_y.plot(t_md, np.mean(y1, axis=0), color="tab:red", lw=1.5, label="$y_1$ mean")
-        ax_y.plot(t_md, np.mean(y2, axis=0), color="tab:green", lw=1.5, label="$y_2$ mean")
-        ax_y.set_ylabel(r"y / $\mathrm{\AA}$")
-        ax_y.legend(frameon=False)
-
-        ax_z.plot(t_md, np.mean(z1, axis=0), color="tab:red", lw=1.5, label="$z_1$ mean")
-        ax_z.plot(t_md, np.mean(z2, axis=0), color="tab:green", lw=1.5, label="$z_2$ mean")
-        ax_z.set_ylabel(r"z / $\mathrm{\AA}$")
-        ax_z.legend(frameon=False)
-
-    # Bottom figure: distance and velocity panels (share x-axis)
+    # Distance and velocity panels (share x-axis)
 
     fig_bottom, (ax_d, ax_v) = plt.subplots(2, 1, figsize=CAL_FIGSIZE_IN, sharex=True, constrained_layout=True)
 
@@ -489,20 +435,10 @@ def build_figure(
     ax_v.yaxis.set_major_locator(MultipleLocator(2.0))
     _calibration_legend(fig_bottom, (ax_d, ax_v))
 
-    # title = f"$R_0 = {hedft.droplet_radius_A:.0f}$ Å"
-    # # if bundle_label:
-    # #     title += f"\n{bundle_label}"
-    # fig_bottom.suptitle(title)
-    # if positions_figure and bundle_label:
-    #     fig_top.suptitle(bundle_label)
     # layout is handled by constrained_layout=True in the subplots calls;
     # calling tight_layout() after constrained_layout can trigger a Matplotlib
     # warning about switching layout engines, so avoid it.
-    if positions_figure:
-        y = fig_bottom, fig_top
-    else:
-        y = fig_bottom
-    return y
+    return fig_bottom
 
 
 def plot_energy_analysis(
@@ -542,8 +478,8 @@ def plot_energy_analysis(
     t_start, t_end = window
 
     fig, ax = plt.subplots(figsize=(8.0*scale_figure, 4.5*scale_figure), constrained_layout=True)
-    ax.plot(t_md, ke_i1, color="tab:blue", lw=1.4, label="MD mean KE $\mathrm{I}_1$")
-    ax.plot(t_md, ke_i2, color="tab:cyan", lw=1.4, ls="--", label="MD mean KE $\mathrm{I}_2$")
+    ax.plot(t_md, ke_i1, color="tab:blue", lw=1.4, label=r"MD mean KE $\mathrm{I}_1$")
+    ax.plot(t_md, ke_i2, color="tab:cyan", lw=1.4, ls="--", label=r"MD mean KE $\mathrm{I}_2$")
     ax.axhline(
         cfg.binding_energy_I_ion_eV, color="tab:orange", lw=1.2, ls=":",
         label=f"Droplet binding depth = {cfg.binding_energy_I_ion_eV:.3g} eV",
@@ -556,7 +492,7 @@ def plot_energy_analysis(
     ax.legend(frameon=False)
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
-    fig.suptitle(f"{hedft.droplet_radius_A:.0f} Å: Per-atom kinetic energy") #\n{drag_bundle_label(cfg)}")
+    fig.suptitle(f"{hedft.droplet_radius_A:.0f} Å: Per-atom kinetic energy")
     return fig
 
 
@@ -734,39 +670,6 @@ def build_force_figure(ion, cfg, window, hedft, *, atom_index=1, t_max=T_MAX,
                           label="Droplet surface crossing")   # bottom: last legend entry
     _calibration_legend(fig, (ax_top, ax_bottom), right=alone)
 
-
-    # fig, (ax_top, ax_bottom) = plt.subplots(2, 1, figsize=(8 * scale_figure, 7 * scale_figure))
-    # # Top subplot: individual forces
-    # ax_top.axhline(0.0, color="0.6", lw=0.8)
-    # ax_top.plot(t, coul_r, color="tab:red", label="Coulomb")
-    # ax_top.plot(t, drop_r, color="tab:blue", label="Droplet (confining)")
-    # ax_top.plot(t, drag_r, color="tab:green", label="Drag")
-    # ax_top.axvspan(t_start, t_end, color="tab:green", alpha=0.12,
-    #                label="Scored window")
-    # ax_top.set_ylabel(r"$F \cdot \hat{r}$ / $\mathrm{amu}\,\mathrm{\AA}/\mathrm{ps}^2$")
-    # ax_top.set_title(
-    #     f"{hedft.droplet_radius_A:.0f} Å: Radial-projected forces, atom {atom_index + 1}"
-    #     #f"\n{drag_bundle_label(cfg)}"
-    # )
-    # ax_top.legend(frameon=False, ncol=2)
-    # ax_top.spines["top"].set_visible(False)
-    # ax_top.spines["right"].set_visible(False)
-    #
-    # # Bottom subplot: net force
-    # ax_bottom.axhline(0.0, color="0.6", lw=0.8)
-    # ax_bottom.plot(t, net_force, color="tab:purple", label="Net force", lw=2)
-    # ax_bottom.axvspan(t_start, t_end, color="tab:green", alpha=0.12,
-    #                   label="Scored window")
-    # ax_bottom.set_xlabel("t / ps")
-    # ax_bottom.set_ylabel(r"$F_{\mathrm{net}} \cdot \hat{r}$ / $\mathrm{amu}\,\mathrm{\AA}/\mathrm{ps}^2$")
-    # ax_bottom.set_title("Net force")
-    # ax_bottom.legend(frameon=False, ncol=2)
-    # ax_bottom.spines["top"].set_visible(False)
-    # ax_bottom.spines["right"].set_visible(False)
-    # # Apply T_MAX to both bottom figure axes
-    # if T_MAX is not None:
-    #     ax_top.set_xlim(0, T_MAX)
-    #     ax_bottom.set_xlim(0, T_MAX)
     return fig
 
 
@@ -821,8 +724,7 @@ def main() -> int:
 
     if SHOW_FIGURE:
         import matplotlib.pyplot as plt
-        build_figure(ion, hedft, window, False, droplet_radius,
-                     bundle_label=drag_bundle_label(cfg))
+        build_figure(ion, hedft, window, droplet_radius)
         if ENERGY_FIGURE:
             plot_energy_analysis(ion, cfg, window, hedft)
         plt.show()

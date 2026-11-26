@@ -227,9 +227,9 @@ DropletSizePrior = Literal[
 # so it cannot ride silently inert (the T7 margin-under-boltzmann precedent).
 DropletSizeSamplerMode = Literal["raw", "post_pickup"]
 
-# The analytic-prior truncation window [He atoms] — the twin's uniform-in-lnN
-# proposal support (``tier2_h2b_forward_model.N_LO/N_HI``; rule-1 pinned by
-# test). Discarded mass is closed-form (``analytic_prior_truncated_mass``):
+# The analytic-prior truncation window [He atoms] — the uniform-in-lnN proposal
+# support of the forward-model twin (removed in handover P4; the window stays
+# the T8 prior's definition). Discarded mass is closed-form (``analytic_prior_truncated_mass``):
 # ≈ 0.14 % at δ = 0.625, ≈ 1.5 % at δ = 0.80 about ⟨N⟩ = 2000.
 DROPLET_PRIOR_N_LO = 250.0
 DROPLET_PRIOR_N_HI = 16000.0

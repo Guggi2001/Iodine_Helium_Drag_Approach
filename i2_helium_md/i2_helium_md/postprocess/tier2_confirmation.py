@@ -28,15 +28,10 @@ Conventions (frozen as scored throughout the §I.11 oracle chain):
   bin SE), plus the calib and condition fractional bands as two
   *correlated* whole-curve shifts profiled as unit-normal nuisances
   (closed-form 2x2 linear profile).
-
-Twin comparison inputs are the committed pre-registration CSVs written by
-``scripts/tier2_h2b_forward_model.py`` (``h2b_leg_*_predictions.csv`` /
-``h2b_leg_*_ke.csv``).
 """
 
 from __future__ import annotations
 
-import csv
 from dataclasses import dataclass
 from pathlib import Path
 from types import SimpleNamespace
@@ -59,8 +54,6 @@ from .size_distribution import N_STAR
 __all__ = [
     "ConfirmationDetectionRead",
     "KEPerBin",
-    "TwinPredictionRow",
-    "TwinKECurve",
     "HistogramScore",
     "KECurveScore",
     "KEBandRatio",
@@ -73,8 +66,6 @@ __all__ = [
     "load_confirmation_run",
     "pool_confirmation_reads",
     "knob_columns_from_cfg",
-    "load_twin_prediction",
-    "load_twin_ke_curve",
     "wasserstein_between",
     "solvated_renormalized",
     "score_histogram_vs_reference",
@@ -85,11 +76,6 @@ __all__ = [
 # (one constant, two reported columns -- atlas plan §3.5b item 2).
 _RETAINED_LIST: tuple[str, ...] = tuple(sorted(RETAINED_REASONS))
 _SUPPRESSED = "suppressed"
-
-# Twin prediction CSVs are written at 4-decimal rounding over 22 bins, so a
-# committed row's histogram may sum to 1 +- ~2e-3. Accept within this band
-# and renormalize exactly; anything larger is a wrong/corrupted row.
-_TWIN_H_SUM_TOL = 5e-3
 
 _DETECTION_FILENAME = "detection.npz"
 
@@ -400,122 +386,6 @@ def knob_columns_from_cfg(cfg: dict[str, Any]) -> dict[str, Any]:
         "f_int": cfg.get("internal_energy_partition_fraction", "-"),
         "prior": cfg.get("droplet_size_prior", "-"),
     }
-
-
-# ---------------------------------------------------------------------------
-# twin pre-registration CSV loaders
-# ---------------------------------------------------------------------------
-
-@dataclass(frozen=True)
-class TwinPredictionRow:
-    """One (leg, config) row of a committed twin prediction CSV.
-
-    ``h`` is the twin's detected histogram on ``0..21`` (trapped excluded,
-    suppressed in bin 0), renormalized exactly to 1 (the CSV is written at
-    4-decimal rounding).
-    """
-
-    leg: str
-    config: str
-    h: np.ndarray
-    nbar_det: float
-    suppressed_frac: float
-    trapped_frac: float
-    bare_frac: float
-    source_path: Path
-
-
-@dataclass(frozen=True)
-class TwinKECurve:
-    """Per-bin mean detected KE of one (leg, config) twin row."""
-
-    leg: str
-    config: str
-    n: np.ndarray
-    weight: np.ndarray
-    mean_KE_eV: np.ndarray
-    source_path: Path
-
-    def mean_ke_for(self, n: int) -> float | None:
-        """The twin's mean KE in bin ``n`` [eV], or None if absent."""
-        hit = np.nonzero(self.n == n)[0]
-        return float(self.mean_KE_eV[hit[0]]) if hit.size else None
-
-
-def _select_rows(path: Path, leg: str, config: str) -> list[dict[str, str]]:
-    with open(path, newline="", encoding="utf-8") as fh:
-        rows = [
-            row for row in csv.DictReader(fh)
-            if row["leg"] == leg and row["config"] == config
-        ]
-    if not rows:
-        raise ValueError(
-            f"no (leg={leg!r}, config={config!r}) row in {path.resolve()}."
-        )
-    return rows
-
-
-def load_twin_prediction(
-    path: str | Path, *, leg: str, config: str, n_max: int = N_STAR
-) -> TwinPredictionRow:
-    """Load one (leg, config) histogram row from a twin predictions CSV."""
-    p = Path(path)
-    rows = _select_rows(p, leg, config)
-    if len(rows) > 1:
-        raise ValueError(
-            f"{len(rows)} rows match (leg={leg!r}, config={config!r}) in "
-            f"{p.resolve()} — the pre-registration contract is one row."
-        )
-    row = rows[0]
-    h = np.asarray(
-        [float(row[f"h{k}"]) for k in range(n_max + 1)], dtype=float
-    )
-    if np.any(h < 0.0) or not np.all(np.isfinite(h)):
-        raise ValueError(
-            f"twin histogram has negative/non-finite entries in {p.resolve()}."
-        )
-    total = float(h.sum())
-    if abs(total - 1.0) > _TWIN_H_SUM_TOL:
-        raise ValueError(
-            f"twin histogram sum {total} is beyond the rounding tolerance "
-            f"{_TWIN_H_SUM_TOL} of 1 in {p.resolve()} — wrong row or "
-            f"corrupted export."
-        )
-    return TwinPredictionRow(
-        leg=leg,
-        config=config,
-        h=h / total,
-        nbar_det=float(row["nbar_det"]),
-        suppressed_frac=float(row["suppressed_frac"]),
-        trapped_frac=float(row["trapped_frac"]),
-        bare_frac=float(row["bare_frac"]),
-        source_path=p,
-    )
-
-
-def load_twin_ke_curve(
-    path: str | Path, *, leg: str, config: str
-) -> TwinKECurve:
-    """Load one (leg, config) per-bin KE curve from a twin KE CSV."""
-    p = Path(path)
-    rows = _select_rows(p, leg, config)
-    n = np.asarray([int(r["n"]) for r in rows], dtype=int)
-    order = np.argsort(n)
-    if np.unique(n).size != n.size:
-        raise ValueError(
-            f"duplicate n rows for (leg={leg!r}, config={config!r}) in "
-            f"{p.resolve()}."
-        )
-    return TwinKECurve(
-        leg=leg,
-        config=config,
-        n=n[order],
-        weight=np.asarray([float(r["weight"]) for r in rows], dtype=float)[order],
-        mean_KE_eV=np.asarray(
-            [float(r["mean_KE_eV"]) for r in rows], dtype=float
-        )[order],
-        source_path=p,
-    )
 
 
 # ---------------------------------------------------------------------------

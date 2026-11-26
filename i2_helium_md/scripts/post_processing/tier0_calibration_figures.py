@@ -92,7 +92,7 @@ def draw(run: Run, directory: RunDirectory, out_dir: Path) -> None:
     window = TIER0_WINDOWS_PS[run.sim.case]
     with plt.rc_context(FIG_RC):              # thesis_style font (Palatino)
         figures = {run.velocity_png: build_figure(
-            ion, hedft, window, False, float(ion.droplet_radii_angstrom[0]),
+            ion, hedft, window, float(ion.droplet_radii_angstrom[0]),
             case=run.sim.case, t_max=run.t_max_ps, letters=run.velocity_letters)}
         if run.force_png is not None:
             figures[run.force_png] = build_force_figure(

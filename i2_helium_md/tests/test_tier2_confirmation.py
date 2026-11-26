@@ -36,8 +36,6 @@ from i2_helium_md.postprocess.tier2_confirmation import (
     midhot_ratio,
     pool_confirmation_reads,
     read_confirmation_detection,
-    load_twin_prediction,
-    load_twin_ke_curve,
     wasserstein_between,
     solvated_renormalized,
     score_histogram_vs_reference,
@@ -263,81 +261,6 @@ class TestReadConfirmationDetection:
         ke = read.ke_by_n()
         assert ke.n.tolist() == [0]
         assert ke.mean_eV[0] == pytest.approx(3.0)
-
-
-# ---------------------------------------------------------------------------
-# twin CSV loaders
-# ---------------------------------------------------------------------------
-
-class TestTwinLoaders:
-    def test_prediction_row_round_trip(self, tmp_path):
-        h = [0.5, 0.25, 0.25] + [0.0] * 19
-        csv_path = write_twin_prediction_csv(
-            tmp_path / "pred.csv",
-            [
-                {"leg": "d", "config": "c1", "h": h, "nbar_det": 0.75,
-                 "trapped_frac": 0.1, "suppressed_frac": 0.5},
-                {"leg": "d_delta", "config": "c1", "h": h, "nbar_det": 0.75},
-            ],
-        )
-        row = load_twin_prediction(csv_path, leg="d", config="c1")
-        assert row.leg == "d"
-        assert row.config == "c1"
-        assert row.h.shape == (22,)
-        assert row.h[0] == pytest.approx(0.5)
-        assert float(row.h.sum()) == pytest.approx(1.0)
-        assert row.nbar_det == pytest.approx(0.75)
-        assert row.trapped_frac == pytest.approx(0.1)
-        assert row.suppressed_frac == pytest.approx(0.5)
-
-    def test_prediction_rounding_renormalized(self, tmp_path):
-        # 4-decimal CSV rounding: sum 0.9997 is accepted and renormalized
-        h = [0.4999, 0.4998] + [0.0] * 20
-        csv_path = write_twin_prediction_csv(
-            tmp_path / "pred.csv",
-            [{"leg": "d", "config": "c1", "h": h, "nbar_det": 0.5}],
-        )
-        row = load_twin_prediction(csv_path, leg="d", config="c1")
-        assert float(row.h.sum()) == pytest.approx(1.0, abs=1e-12)
-
-    def test_prediction_missing_config_raises(self, tmp_path):
-        csv_path = write_twin_prediction_csv(
-            tmp_path / "pred.csv",
-            [{"leg": "d", "config": "c1", "h": [1.0] + [0.0] * 21,
-              "nbar_det": 0.0}],
-        )
-        with pytest.raises(ValueError, match="c9"):
-            load_twin_prediction(csv_path, leg="d", config="c9")
-
-    def test_prediction_grossly_unnormalized_raises(self, tmp_path):
-        h = [0.5, 0.4] + [0.0] * 20  # sum 0.9 — beyond rounding tolerance
-        csv_path = write_twin_prediction_csv(
-            tmp_path / "pred.csv",
-            [{"leg": "d", "config": "c1", "h": h, "nbar_det": 0.5}],
-        )
-        with pytest.raises(ValueError, match="sum"):
-            load_twin_prediction(csv_path, leg="d", config="c1")
-
-    def test_ke_curve_loader(self, tmp_path):
-        csv_path = write_twin_ke_csv(
-            tmp_path / "ke.csv",
-            [
-                ("d", "c1", 0, 0.5, 1.34),
-                ("d", "c1", 1, 0.5, 0.99),
-                ("d", "c2", 1, 1.0, 0.90),
-            ],
-        )
-        curve = load_twin_ke_curve(csv_path, leg="d", config="c1")
-        assert curve.n.tolist() == [0, 1]
-        assert curve.mean_ke_for(1) == pytest.approx(0.99)
-        assert curve.mean_ke_for(7) is None
-
-    def test_ke_curve_missing_selection_raises(self, tmp_path):
-        csv_path = write_twin_ke_csv(
-            tmp_path / "ke.csv", [("d", "c1", 0, 1.0, 1.0)]
-        )
-        with pytest.raises(ValueError, match="c2"):
-            load_twin_ke_curve(csv_path, leg="d", config="c2")
 
 
 # ---------------------------------------------------------------------------
