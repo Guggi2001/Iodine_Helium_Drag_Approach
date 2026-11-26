@@ -143,8 +143,8 @@ def test_g13_reports_law_and_column(tmp_path, monkeypatch):
 def test_anisotropy_reports_the_size():
     series = tier2_anisotropy_figure.BetaSeries(n=np.array([0, 1]), beta=np.array([1.88, 2.1]))
     assert tier2_anisotropy_figure.anchor_differences(series, {0: 1.88, 1: 2.04, 2: 1.97}) == [
-        "THESIS_DISCUSSION 13.3 beta n = 1: 2.1 vs 2.04",
-        "THESIS_DISCUSSION 13.3 beta n = 2: None vs 1.97"]
+        "THESIS_DISCUSSION.md §13.3 (tag thesis-final) beta n = 1: 2.1 vs 2.04",
+        "THESIS_DISCUSSION.md §13.3 (tag thesis-final) beta n = 2: None vs 1.97"]
 
 
 def test_tier0_thesis_reports_law_and_quantity():

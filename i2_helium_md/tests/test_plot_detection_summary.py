@@ -1,5 +1,5 @@
 """``plot_detection_summary.py`` — the detection-stage figure set
-(`TIER2_DETECTION_SUMMARY_SPEC.md` §2.2 / §4, delivered 2026-07-22).
+(TIER2_DETECTION_SUMMARY_SPEC.md §2.2 / §4 (tag thesis-final), delivered 2026-07-22).
 
 Locks: the fail-loud no-legacy-mode contract, the §4 roster order, the
 metadata cover, and the newly-populated n = 0 (suppressed/bare, RQ3)

@@ -2,8 +2,8 @@
 
 Replaces the baseline :func:`i2_helium_md.physics.leapfrog.velocity_verlet_step`
 **for the ion stage only** with a B-A-O-A-B operator-split integrator
-(``DRAG_PORT_DESIGN_DECISIONS.md`` §4.6, specified in
-``SLICE2_GOALS_baoab_ion_stepper.md``). The neutral stage keeps velocity-Verlet.
+(docs/physics/baoab.md, specified in
+``docs/physics/baoab.md``). The neutral stage keeps velocity-Verlet.
 
 Scheme (one step ``dt``)::
 
@@ -19,7 +19,7 @@ The conservative acceleration ``acc_fn`` (Coulomb + droplet) is the *existing*
 ion acceleration, evaluated afresh twice per step (at the entry position and at
 the post-step position; no cross-step force caching). O is the only new physics.
 
-Units / mass contract (locked, ``SLICE2_GOALS_baoab_ion_stepper.md`` §2)
+Units / mass contract (locked, ``docs/physics/baoab.md``)
 ------------------------------------------------------------------------
 This module is **pure-mechanical and mass-in-amu**. ``gamma`` is a force
 coefficient in amu/ps (Slice 1 convention); ``m`` arrives in **amu**; the
@@ -50,7 +50,7 @@ Noise -- dormant at Tier 0
 --------------------------
 At ``T_eff = 0`` (the Tier-0 default) the Ornstein-Uhlenbeck step collapses to
 pure multiplicative damping and **no random number is drawn**. The Langevin
-fluctuation term (``DRAG_PORT_DESIGN_DECISIONS.md`` §1, §5.2) slots in at the
+fluctuation term (docs/physics.md §1) slots in at the
 single marked site in the O-step without touching B, A, or the energy return.
 Activating it (``T_eff > 0``) is Slice >=3 work (FDT amplitude, RNG draw-order
 pinning, the second noise-energy accumulator); until then ``T_eff > 0`` raises

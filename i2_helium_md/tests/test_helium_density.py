@@ -4,7 +4,7 @@ Slice rho is the ``rho_He(depth)/rho_bulk in [0, 1]`` field that gates pickup
 (``physics/helium_density.py``), plus the single-source erf-complement helper it
 shares with ``drag.spatial_gate`` (``physics/_gates.py``).
 
-Oracle (TIER2_PHASE_B_IMPLEMENTATION_PLAN.md §2.2 (rho) / §3.1 / §4):
+Oracle (TIER2_PHASE_B_IMPLEMENTATION_PLAN.md §2.2 (rho) / §3.1 / §4; git history before de7fa5f, an ancestor of tag thesis-final):
 * ratio = 0.5 at depth 0; -> 1 deep inside (depth << 0); -> 0 outside (depth >> 0);
 * monotone non-increasing in depth;
 * **parity / single-source regression:** ``rho_he_ratio`` equals ``drag.spatial_gate``

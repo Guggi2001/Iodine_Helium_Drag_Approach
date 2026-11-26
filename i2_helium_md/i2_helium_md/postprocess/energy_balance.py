@@ -79,7 +79,7 @@ def ion_energy_totals(ckpt: IonCheckpoint) -> EnergyTotals:
     Mirrors ``vmi_sim_3d_ion_propa.m`` line 898 where each component
     is plotted as ``sum(E_*, 1) / num_molecules``. ``E_system``
     includes ``E_mass_transfer`` and the Tier-2 ``E_int`` reservoir so the
-    five-term total is conserved up to Verlet drift (MASS §6 eq. line 935).
+    five-term total is conserved up to Verlet drift (docs/physics.md §4).
     For ``fixed`` and v6-origin runs ``E_int`` is
     all-zero, so the sum reduces to the Tier-1a four-term total.
     """
@@ -109,7 +109,7 @@ class LedgerClosure:
 
     The invariant
     ``E_kin + E_pot + E_dissip + E_mass_transfer + E_int`` should hold
-    constant over the run up to Verlet drift (MASS §6 eq. line 935).
+    constant over the run up to Verlet drift (docs/physics.md §4).
     ``residual_eV`` is the per-step deviation of that summed system energy
     from its t=0 value; ``max_abs_residual_eV`` is its peak. The fifth
     ``E_int`` term (checkpoint schema v7, Tier 2) is all-zero for ``fixed``

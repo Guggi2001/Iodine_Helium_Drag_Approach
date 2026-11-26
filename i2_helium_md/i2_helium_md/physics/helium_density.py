@@ -6,7 +6,7 @@ is the first, fully-independent Phase-B build unit -- pure, config-agnostic, and
 mass-agnostic (``depth`` + ``steepness`` only; no ``n``, no Langmuir cap, no
 ``gamma``, no mass). Slice P *mocks* it; the generative driver (Phase C) threads it.
 
-Encoded form (TIER2_PHASE_B_IMPLEMENTATION_PLAN.md §2.2 (rho))
+Encoded form (docs/physics.md §3, density gate)
 -------------------------------------------------------------
 With ``depth = r_atom - r_droplet`` (negative inside the droplet, positive
 outside)::

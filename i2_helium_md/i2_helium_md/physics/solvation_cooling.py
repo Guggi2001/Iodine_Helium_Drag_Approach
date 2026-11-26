@@ -10,7 +10,7 @@ owned by Slice U (``internal_energy_budget.py``). It *consumes* Slice L's
 ``ladder_cumsum`` for the cumulative gate ``Sigma(n)``; everything composed (the
 generative driver, Phase C) and stateful lives later and consumes this module.
 
-Encoded form (TIER2_PHASE_A_IMPLEMENTATION_PLAN.md §2.2 (K); MASS K2)
+Encoded form (docs/physics.md §4)
 --------------------------------------------------------------------
 The collective first-shell solvation magnitude is occupancy-resolved by the gate
 threshold, the cooling asymptote is its negative, and the binding splits into a

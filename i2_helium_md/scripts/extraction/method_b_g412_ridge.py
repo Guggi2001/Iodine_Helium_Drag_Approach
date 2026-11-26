@@ -1,6 +1,6 @@
 """The 18 A linear + quadratic ridge and its 9 A exit bound at m = I+ + 21 He.
 
-THESIS_FINAL_GOALS.md G4.12 / G11.4. 18 A fixes one number, the drag at
+docs/calibration.md. 18 A fixes one number, the drag at
 v ~ 3 A/ps, so ``F = a v + c v^2`` along a one-parameter 18 A ridge fits it. This
 driver maps that ridge at the s_rho = 3.5 A gate and the 18 A shell mass
 (production ``m(n)`` convention, ``G11_M_EFF_AMU``) and bounds each point by the
@@ -97,7 +97,7 @@ G11_M_EFF_AMU = MASS_I_ION_AMU + G11_N_HE * MASS_HE_AMU   # 210.9546 amu
 G11_RIDGE_DIR = CALIBRATION_RIDGE_ROOT / "ridge"
 G11_BOUND_DIR = CALIBRATION_RIDGE_ROOT / "exit_bound_9A"
 # Committed production points re-scored unchanged at m = 21 (label -> c;
-# THESIS_FINAL_GOALS G5 Outcome: B2 = c 1.6, A5 = c 2.0).
+# docs/calibration.md: B2 = c 1.6, A5 = c 2.0).
 G11_CHECK_POINTS = {"B2": 1.6, "A5": 2.0}
 
 
@@ -334,8 +334,8 @@ def point_cfg(c: float, a: float, e_bind: float, *, mass_amu: float) -> SimConfi
 # =============================================================================
 # G11.4 step 2: the ridge and the 9 A bound at m = I+ + 21 He
 # =============================================================================
-_G11_STAMP = ("THESIS_FINAL_GOALS.md G11.4 step 2 (18 A ridge at m = I+ + 21 He, s_rho = 3.5 A)",
-              "THESIS_FINAL_GOALS.md G11.2 / G11.4, agreed 2026-10-09 before any run")
+_G11_STAMP = ("docs/calibration.md (18 A ridge at m = I+ + 21 He, s_rho = 3.5 A)",
+              "docs/calibration.md, agreed 2026-10-09 before any run")
 
 
 def check_point(label: str) -> dict:

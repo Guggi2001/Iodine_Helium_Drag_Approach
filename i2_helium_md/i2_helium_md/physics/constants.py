@@ -96,7 +96,7 @@ MASS_I_AMU: float = 127.0                   # u           -- iodine atomic mass
 # Helium / iodine-ion masses for the Tier-1a He-shell schedule
 #
 # These two values are the mass reference for the drag-port Tier-1a anchored
-# kinematic schedule (TIER1A_IMPLEMENTATION_PLAN.md §2, §10). The complex mass
+# kinematic schedule (TIER1A_IMPLEMENTATION_PLAN.md §2, §10 (tag thesis-final)). The complex mass
 # at shell count n is ``MASS_I_ION_AMU + n * MASS_HE_AMU``.
 #
 # MASS_I_ION_AMU is intentionally 126.90, NOT the rounded ``MASS_I_AMU = 127.0``
@@ -116,11 +116,11 @@ MASS_I_ION_AMU: float = 126.90              # u           -- I+ mass (Tier-1a sh
 # The Form-U single-rung dissociation cost D_0(n) for I+He_n interpolates a
 # picture-keyed first rung D_0(1) down to the bulk-He floor across a sigmoid
 # cliff centred at n* + 1/2. The first rung and the floor are *sourced* anchors
-# (cm^-1, as the IHe05 EPAPS / MASS doc give them); the module converts to eV
+# (cm^-1, as the IHe05 EPAPS / docs/calibration.md give them); the module converts to eV
 # via EV_PER_WAVENUMBER. These are new sourced anchors for the drag-port phase,
 # NOT edits to the MD physical-constants table.
-#   Provenance: docs/drag_port/Tier2/TIER2_PHASE_A_IMPLEMENTATION_PLAN.md §2.1;
-#   MASS_DYNAMICS_LOCKED_energy_gated_evaporation.md R3 / A10.
+#   Provenance: docs/calibration.md (parameter provenance);
+#   docs/calibration.md (parameter provenance).
 # ---------------------------------------------------------------------------
 N_STAR: int = 21                            # count -- first-shell I+ cation occupancy (MASS OQ8)
 
@@ -140,7 +140,7 @@ D_FLOOR_WAVENUMBER: float = 4.97            # cm^-1 -- bulk-He chemical potentia
 # |S(N)| = |S| * Sigma(N)/Sigma(n*). Sourced eV-primary (the DFT source is native eV);
 # = 2484 cm^-1 total, 118 cm^-1/atom (170 K) at n* = 21. A *sourced* anchor (CALIBRATION
 # row 12, never tuned); the config field ``solv_struct_asymptote_eV`` defaults to it.
-#   Provenance: TIER2_PHASE_A_IMPLEMENTATION_PLAN.md §2.1; MASS K2.
+#   Provenance: docs/calibration.md (parameter provenance).
 S_ABS_EV: float = 0.308                     # eV -- |S|, DFT first-shell solvation of I+ (MASS K2)
 
 
@@ -154,8 +154,8 @@ S_ABS_EV: float = 0.308                     # eV -- |S|, DFT first-shell solvati
 # and pinned directly in ps^-1 -- a rate-primary float, NOT wavenumber-converted.
 # The config field ``evap_rate_prefactor_per_ps`` defaults to this anchor (the
 # Slice-K |S| single-source precedent). Sourced/pinned ([IHe05] curvature, MASS
-# A11); never tuned. Provenance: TIER2_PHASE_B_IMPLEMENTATION_PLAN.md §2.1;
-# MASS_DYNAMICS_LOCKED_energy_gated_evaporation.md A11.
+# A11); never tuned. Provenance: docs/calibration.md (parameter provenance);
+# docs/calibration.md (parameter provenance).
 # ---------------------------------------------------------------------------
 NU_EVAP_PER_PS: float = 2.42                 # ps^-1 -- RRK evaporation prefactor (MASS A11, pinned)
 

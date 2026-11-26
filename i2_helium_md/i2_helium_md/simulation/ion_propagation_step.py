@@ -433,7 +433,7 @@ def biphasic_step_fired(
     one-event-per-step / frozen-draw-order / 5-term-closing contract, and does **no**
     position or time advance (that is :func:`baoab_propagation_step`, run after).
 
-    Per ion, in fixed order (MASS §6; ``scratchpad`` accounting oracle):
+    Per ion, in fixed order (docs/physics.md §4; ``scratchpad`` accounting oracle):
 
     1. **K2 cooling** -- ``E_int -> E_int*exp(-dt/tau)`` via
        :func:`~i2_helium_md.physics.solvation_cooling.newton_cool_step` on
@@ -524,7 +524,7 @@ def biphasic_step_fired(
 
     # 1. K2 cooling: reuse newton_cool_step on E_solv.struct = E_inf(n) + E_int. At
     #    fixed n the asymptote cancels, leaving E_int*exp(-dt*cool_rho/tau); the drain
-    #    books to E_dissip (MASS §6 K2; rule-1 single source of the cooling form).
+    #    books to E_dissip (docs/physics.md §4; rule-1 single source of the cooling form).
     #    cooling_spatial_gate="density_scaled" scales the drain by the local He density
     #    (tau_eff = tau/rho_ratio -> bath dissipation switches off outside the bubble);
     #    "none" passes scalar 1.0 -> byte-identical to the pre-arm ungated cooling.
@@ -673,8 +673,8 @@ def _check_drag_scope(cfg: SimConfig, initial_mass_kg: np.ndarray) -> None:
     """Refuse to run the drag branch outside the deterministic mass envelope.
 
     The drag path asserts the realised-form envelope for ``fixed`` and the Tier-2
-    ``biphasic`` scenario (``DRAG_PORT_DESIGN_DECISIONS.md``
-    §6.4, form set widened by the METHOD_B §10 form phase) so an out-of-scope
+    ``biphasic`` scenario (``docs/physics.md`` §3; the forms are those of the
+    three thesis laws, ``docs/calibration.md``) so an out-of-scope
     drag config fails at the driver, not deep in a half-implemented path.
 
     Distinct from ``config.check_drag_config``: that validates the config's
@@ -717,7 +717,7 @@ def _check_drag_scope(cfg: SimConfig, initial_mass_kg: np.ndarray) -> None:
             "Tier-2 biphasic mass scenarios, and does not support: "
             + ", ".join(unsupported)
             + ". Envelope = mass_scenario in ('fixed', 'biphasic'), a realised "
-            "drag_form (METHOD_B §10 form phase)."
+            "drag_form (docs/calibration.md (Tier-0 ridge))."
         )
 
     # Realized-mass trip-wire: under `fixed`, the integration mass must equal the
@@ -735,7 +735,7 @@ def _check_drag_scope(cfg: SimConfig, initial_mass_kg: np.ndarray) -> None:
             f"extraction mass m_eff_amu={cfg.m_eff_amu}, but the realized initial "
             f"ion mass is off by {max_mass_gap_amu:.3f} amu (> "
             f"{_MASS_COEFFICIENT_CONSISTENCY_TOL_AMU} amu, §6.5). The fixed "
-            "scenario must run at m_eff (DRAG_PORT_DESIGN_DECISIONS.md §6.5); "
+            "scenario must run at m_eff (docs/calibration.md, guards); "
             "the build_initial_ion_state m_eff override appears not to have "
             "fired."
         )

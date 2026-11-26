@@ -8,7 +8,7 @@ beta of I+He_n against n for
 * the experiment, ``data/reference/ihe_ked/IHe_KED_beta.csv`` (v2, corrected
   inversion about the polarisation axis), column ``beta_mean``.
 
-Convention (``THESIS_DISCUSSION.md`` §13.1): I(theta) ∝ 1 + beta·P2(cos theta),
+Convention (THESIS_DISCUSSION.md §13.1 (tag thesis-final)): I(theta) ∝ 1 + beta·P2(cos theta),
 theta measured from the laser polarisation (lab x in the model, image X in the
 experiment); beta = 2 pure cos², 0 isotropic. Reference lines at both limits.
 
@@ -25,7 +25,7 @@ without error bars. Experimental n = 0 is droplet-born I+ only (gas-phase
 background subtracted); model n = 0 is every bare I+ of the detected ensemble.
 
 Anchor guard: before drawing, model beta for n = 0-7 is compared with the
-committed values of ``THESIS_DISCUSSION.md`` §13.3 (2 dp); a difference is reported.
+committed values of THESIS_DISCUSSION.md §13.3 (tag thesis-final) (2 dp); a difference is reported.
 
 Edit the ``USER SETTINGS`` block and run::
 
@@ -59,7 +59,7 @@ SHOW_FIGURE: bool = False
 N_MAX_MODEL: int = 17          # highest n considered for the model
 MIN_COUNT: int = 20            # model bins with fewer ions are not drawn
 ANCHOR_CHECK: bool = True
-# THESIS_DISCUSSION.md §13.3, model beta (B2), n = 0..7
+# THESIS_DISCUSSION.md §13.3 (tag thesis-final), model beta (B2), n = 0..7
 ANCHOR_BETA_MODEL: dict[int, float] = {
     0: 1.88, 1: 2.04, 2: 1.97, 3: 1.98, 4: 1.98, 5: 1.83, 6: 1.93, 7: 2.04,
 }
@@ -194,7 +194,7 @@ def experiment_beta(path: Path, column: str = "beta_mean") -> BetaSeries:
 def anchor_differences(model: BetaSeries, anchor: dict[int, float]) -> list[str]:
     """Model beta values that differ from the committed §13.3 values at 2 dp."""
     lookup = dict(zip(model.n.tolist(), model.beta.tolist()))
-    return [f"THESIS_DISCUSSION 13.3 beta n = {n}: {lookup.get(n)} vs {ref}"
+    return [f"THESIS_DISCUSSION.md §13.3 (tag thesis-final) beta n = {n}: {lookup.get(n)} vs {ref}"
             for n, ref in anchor.items() if n not in lookup or round(lookup[n], 2) != ref]
 
 
@@ -239,7 +239,7 @@ def main() -> int:
     exp = experiment_beta(BETA_REF_PATH)
     if ANCHOR_CHECK:
         report(anchor_differences(model, ANCHOR_BETA_MODEL),
-               "[anisotropy] anchor OK vs THESIS_DISCUSSION.md §13.3")
+               "[anisotropy] anchor OK vs THESIS_DISCUSSION.md §13.3 (tag thesis-final)")
     for n, b, se, c in zip(model.n, model.beta, model.beta_se, model.count):
         print(f"[anisotropy] model n={n:2d}  N={c:5d}  beta={b:.3f} ± {se:.3f}")
 

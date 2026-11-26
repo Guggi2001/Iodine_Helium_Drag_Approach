@@ -134,7 +134,7 @@ def cold_shed(
         the components, so a 3-vector ``(vx, vy, vz)`` is the natural input; the
         kick is a scalar multiply, so any shape is accepted and returned unchanged.
     m_minus_amu : float
-        Pre-shed complex mass [amu] (e.g. a Slice-S ``mass_before_amu``). Must be
+        Pre-shed complex mass [amu]. Must be
         finite and ``> m_he_amu``.
     m_he_amu : float, optional
         Shed He mass [amu] (default :data:`~i2_helium_md.physics.constants.MASS_HE_AMU`).
@@ -268,7 +268,7 @@ def capture(
     """Apply one momentum-conserving He capture to a velocity (Tier-2 pickup reset).
 
     The +He counterpart of :func:`cold_shed`: an incoming He atom (velocity ``u_he``,
-    zero under the production ``at_rest`` arm) merges with the complex, the centre of
+    zero: He is captured at rest, the one implemented law) merges with the complex, the centre of
     mass conserves momentum, and the kinetic energy lost to the merge books into the
     positive mass-transfer defect. Shares :func:`_reduced_mass_defect_coeff` with the
     shed resets so the exact reduced-mass form lives in one place (CLAUDE.md rule 1);
@@ -350,9 +350,9 @@ def capture_velocity_components(
     m_he_amu : float, optional
         Captured He mass [amu] (default :data:`MASS_HE_AMU`).
     u_he : float, optional
-        Incoming He velocity [A/ps] (default ``0.0``, the ``at_rest`` arm). NB a
+        Incoming He velocity [A/ps] (default ``0.0``, He at rest). NB a
         scalar here means the He vector ``(u, u, u)`` for *every* ion -- inert at
-        ``u = 0``, but the Tier-3 ``thermal`` arm needs per-ion He velocity
+        ``u = 0``, but a thermal capture velocity (not built) would need per-ion He velocity
         *components* (e.g. ``ux, uy, uz`` arrays); extend this signature then rather
         than threading a scalar speed.
 

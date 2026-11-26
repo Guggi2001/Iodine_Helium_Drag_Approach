@@ -120,7 +120,7 @@ class TestInheritance:
 
 # ===========================================================================
 # Slice 4 fix: drag `fixed` integrates at m_eff, not the inherited neutral mass
-# (DRAG_PORT_DESIGN_DECISIONS.md §6.5). The neutral fixture carries bare-iodine
+# (docs/calibration.md, guards). The neutral fixture carries bare-iodine
 # (~127 amu) mass, so the override visibly changes the value.
 # ===========================================================================
 class TestDragFixedMassOverride:

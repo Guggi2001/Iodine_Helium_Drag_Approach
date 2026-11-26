@@ -1,7 +1,7 @@
-"""Tests for postprocess/size_distribution.py (Tier-2 Phase E, Slice E1).
+"""Tests for postprocess/size_distribution.py.
 
-The E1 extractor turns a finished generative ion run (or an E2 relaxation
-result) into the terminal I+He_n integer-n size distribution -- the direct
+The extractor turns a finished biphasic ion run (sim-end read) or a detection
+result (detected read) into the terminal I+He_n integer-n size distribution -- the direct
 counterpart of the experimental abundance reference. These tests exercise the
 pure extraction against hand-counted oracles and the fail-loud validation arms
 (fractional / out-of-range n, empty ensemble, wrong source type). Tiny
@@ -23,9 +23,9 @@ from tests.test_checkpoint import _make_ion_checkpoint
 
 
 # ---------------------------------------------------------------------------
-# Duck-typed stubs. E1 reads only the terminal shell-count vector; the sim-end
-# mode duck-types on ``n_shell (2N, T)`` (IonCheckpoint), the relaxed mode on
-# ``terminal_n (2N,)`` (the future E2 RelaxationResult).
+# Duck-typed stubs. The extractor reads only the terminal shell-count vector; the
+# sim-end mode duck-types on ``n_shell (2N, T)`` (IonCheckpoint), the detected
+# mode on ``terminal_n (2N,)`` plus ``state_reason (2N,)`` (DetectionResult).
 # ---------------------------------------------------------------------------
 def _ckpt_stub(terminal_ns, *, num_steps: int = 3) -> SimpleNamespace:
     """IonCheckpoint-like stub: ``n_shell (2N, num_steps)``.
@@ -41,9 +41,11 @@ def _ckpt_stub(terminal_ns, *, num_steps: int = 3) -> SimpleNamespace:
     return SimpleNamespace(n_shell=n_shell)
 
 
-def _relax_stub(terminal_ns) -> SimpleNamespace:
-    """RelaxationResult-like stub: exposes ``terminal_n (2N,)``."""
-    return SimpleNamespace(terminal_n=np.asarray(terminal_ns, dtype=float))
+def _detected_stub(terminal_ns) -> SimpleNamespace:
+    """DetectionResult-like stub: ``terminal_n (2N,)``, every ion detected."""
+    terminal = np.asarray(terminal_ns, dtype=float)
+    return SimpleNamespace(terminal_n=terminal,
+                           state_reason=np.full(terminal.shape, "time_exhausted"))
 
 
 # ---------------------------------------------------------------------------
@@ -106,18 +108,25 @@ class TestIntegerSupport:
 # Both input modes
 # ---------------------------------------------------------------------------
 class TestInputModes:
-    def test_relaxed_mode_tag(self):
-        dist = compute_terminal_shell_distribution(_relax_stub([0, 1, 1]))
-        assert dist.source == "relaxed"
+    def test_detected_mode_tag(self):
+        dist = compute_terminal_shell_distribution(_detected_stub([0, 1, 1]))
+        assert dist.source == "detected"
         assert dist.counts[0] == 1 and dist.counts[1] == 2
 
     def test_both_modes_identical_histogram(self):
         terminal = [1, 2, 2, 3, 3, 3]
         d_sim = compute_terminal_shell_distribution(_ckpt_stub(terminal))
-        d_relax = compute_terminal_shell_distribution(_relax_stub(terminal))
-        np.testing.assert_array_equal(d_sim.counts, d_relax.counts)
-        np.testing.assert_allclose(d_sim.fraction, d_relax.fraction)
-        assert d_sim.source == "sim_end" and d_relax.source == "relaxed"
+        d_det = compute_terminal_shell_distribution(_detected_stub(terminal))
+        np.testing.assert_array_equal(d_sim.counts, d_det.counts)
+        np.testing.assert_allclose(d_sim.fraction, d_det.fraction)
+        assert d_sim.source == "sim_end" and d_det.source == "detected"
+
+    def test_terminal_n_without_state_reason_refused(self):
+        # Only a DetectionResult carries terminal_n; the E2 relaxed read it once
+        # shared the attribute with was removed in handover P5.
+        with pytest.raises(TypeError, match="state_reason"):
+            compute_terminal_shell_distribution(
+                SimpleNamespace(terminal_n=np.array([0.0, 1.0])))
 
     def test_real_ion_checkpoint_accepted(self):
         # A real v7 IonCheckpoint (n_shell int-valued floats in [14, 22)).
@@ -131,24 +140,21 @@ class TestInputModes:
 
 
 # ---------------------------------------------------------------------------
-# Explicit provenance override (reloaded relaxation.npz case)
+# Explicit provenance override
 # ---------------------------------------------------------------------------
 class TestSourceTagOverride:
-    """A relaxation checkpoint reloaded from ``relaxation.npz`` is a bona fide
-    v7 ``IonCheckpoint``: the duck-typed dispatch alone would infer
-    ``"sim_end"`` although its terminal column IS the matched-time relaxed
-    ``n``. The explicit ``source_tag`` override is the caller's provenance
-    escape hatch (E4/F3 pair the two scores per run on this tag)."""
+    """The explicit ``source_tag`` override replaces the inferred provenance tag;
+    it never changes the histogram."""
 
-    def test_override_relaxed_on_checkpoint_input(self):
+    def test_override_detected_on_checkpoint_input(self):
         dist = compute_terminal_shell_distribution(
-            _ckpt_stub([1, 2, 2]), source_tag="relaxed"
+            _ckpt_stub([1, 2, 2]), source_tag="detected"
         )
-        assert dist.source == "relaxed"
+        assert dist.source == "detected"
 
-    def test_override_sim_end_on_relaxed_input(self):
+    def test_override_sim_end_on_detected_input(self):
         dist = compute_terminal_shell_distribution(
-            _relax_stub([1, 2, 2]), source_tag="sim_end"
+            _detected_stub([1, 2, 2]), source_tag="sim_end"
         )
         assert dist.source == "sim_end"
 
@@ -156,15 +162,14 @@ class TestSourceTagOverride:
         terminal = [1, 2, 2, 3]
         d_default = compute_terminal_shell_distribution(_ckpt_stub(terminal))
         d_override = compute_terminal_shell_distribution(
-            _ckpt_stub(terminal), source_tag="relaxed"
+            _ckpt_stub(terminal), source_tag="detected"
         )
         np.testing.assert_array_equal(d_default.counts, d_override.counts)
 
     def test_invalid_override_rejected(self):
-        with pytest.raises(ValueError, match="sim_end|relaxed"):
-            compute_terminal_shell_distribution(
-                _ckpt_stub([1]), source_tag="matched"
-            )
+        for tag in ("matched", "relaxed"):
+            with pytest.raises(ValueError, match="sim_end|detected"):
+                compute_terminal_shell_distribution(_ckpt_stub([1]), source_tag=tag)
 
     def test_default_inference_unchanged(self):
         assert compute_terminal_shell_distribution(_ckpt_stub([1])).source == "sim_end"
@@ -176,19 +181,19 @@ class TestSourceTagOverride:
 class TestValidation:
     def test_fractional_entry_rejected(self):
         with pytest.raises(ValueError, match="integer-valued"):
-            compute_terminal_shell_distribution(_relax_stub([1.0, 2.5, 3.0]))
+            compute_terminal_shell_distribution(_detected_stub([1.0, 2.5, 3.0]))
 
     def test_out_of_range_high_rejected(self):
         with pytest.raises(ValueError, match="range"):
-            compute_terminal_shell_distribution(_relax_stub([20, 22]))
+            compute_terminal_shell_distribution(_detected_stub([20, 22]))
 
     def test_out_of_range_negative_rejected(self):
         with pytest.raises(ValueError, match="range"):
-            compute_terminal_shell_distribution(_relax_stub([-1, 5]))
+            compute_terminal_shell_distribution(_detected_stub([-1, 5]))
 
     def test_non_finite_rejected(self):
         with pytest.raises(ValueError, match="finite"):
-            compute_terminal_shell_distribution(_relax_stub([np.nan, 3.0]))
+            compute_terminal_shell_distribution(_detected_stub([np.nan, 3.0]))
 
     def test_empty_ensemble_sim_end_rejected(self):
         with pytest.raises(ValueError, match="empty"):
@@ -198,9 +203,9 @@ class TestValidation:
         with pytest.raises(ValueError, match="empty"):
             compute_terminal_shell_distribution(SimpleNamespace(n_shell=np.empty((4, 0))))
 
-    def test_empty_ensemble_relaxed_rejected(self):
+    def test_empty_ensemble_detected_rejected(self):
         with pytest.raises(ValueError, match="empty"):
-            compute_terminal_shell_distribution(SimpleNamespace(terminal_n=np.empty(0)))
+            compute_terminal_shell_distribution(_detected_stub([]))
 
     def test_one_d_n_shell_rejected(self):
         with pytest.raises(ValueError, match="2-D"):
@@ -224,7 +229,7 @@ class TestMassLabelling:
     def test_frozen(self):
         dist = compute_terminal_shell_distribution(_ckpt_stub([0, 1]))
         with pytest.raises(Exception):
-            dist.source = "relaxed"  # frozen dataclass
+            dist.source = "detected"  # frozen dataclass
 
 
 class TestNStarSingleSource:

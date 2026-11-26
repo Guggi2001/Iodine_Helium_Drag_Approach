@@ -191,7 +191,7 @@ class SimConfig:
 
     # -- Tier-2 Phase-A internal-energy budget (Slice U) --
     # S2 onset partition f_int and S1 pickup retained fraction f_ret. Both Bounded
-    # [0,1] (CALIBRATION rows 14/13). DECLARED-BUT-UNREAD in Phase A (rule-2): the
+    # [0,1] (docs/calibration.md (parameter provenance)). DECLARED-BUT-UNREAD in Phase A (rule-2): the
     # E_int budget *module* (physics/internal_energy_budget.py) takes them as kwargs;
     # the Phase-C generative driver reads these config fields. Defaults stay None --
     # the committed values are Phase-F calibration outputs (the f_int floor is
@@ -253,12 +253,11 @@ class SimConfig:
     # -- Tier-2 Slice DS detection-time continuation stage (opt-in) --
     # Event-driven (Gillespie) continuation of the post-ejection evaporation
     # cascade to the detector arrival time -- an *exact solver* of the delivered
-    # mechanism under the P1-P3 handover guard (TIER2_DETECTION_STAGE_DESIGN.md
-    # §2), not a model choice, so the enabled flag alone satisfies the
-    # every-model-choice-behind-an-enum rule (design §3.4). The stage seeds from
+    # mechanism under the P1-P3 handover guard (docs/physics.md §5), not a
+    # model choice, so the enabled flag alone selects it. The stage seeds from
     # the final column of ion.npz.
     # ``detection_time_ps`` is **Sourced calibration data with no baked-in
-    # default** (8.53e6 ps = 8.53 us TOF flight time, CALIBRATION_MAP row 24);
+    # default** (8.53e6 ps = 8.53 us TOF flight time, docs/calibration.md (parameter provenance));
     # required-when-enabled. Both read by check_detection_config below and by
     # simulation/detection_stage.run_detection_stage.
     detection_stage_enabled: bool = False                # opt-in; default off = default scope
@@ -272,10 +271,10 @@ class SimConfig:
     # `droplet_retained_marginal` and exclude them, so nothing refuses.
     detection_droplet_retained_policy: DetectionDropletRetainedPolicy = "refuse"
     # Residual pair-Coulomb closure at handover (DetectionCoulombClosure above;
-    # TIER2_DetectorStageFix.md §5.4). "none" = byte-inert default.
+    # docs/physics.md §5). "none" = byte-inert default.
     detection_coulomb_closure: DetectionCoulombClosure = "none"
     # Where the self-bound gate is lifted (SelfBoundGateRelease above;
-    # THESIS_FINAL_GOALS G13). "never" = byte-inert default.
+    # docs/physics.md §4). "never" = byte-inert default.
     self_bound_gate_release: SelfBoundGateRelease = "never"
 
     # ------------------------------------------------------------------

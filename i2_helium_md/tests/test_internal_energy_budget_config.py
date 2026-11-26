@@ -8,8 +8,8 @@ declared-but-unread rule-2 stubs (the *module* takes them as kwargs; the Phase-C
 driver reads the config). Their committed defaults are Phase-F calibration outputs
 (the f_int floor is scenario-split, so no single default serves both budgets). The
 guard is a load-time fail-loud **bounded-when-set** check: it does nothing when a
-field is None, and asserts ``0 <= f <= 1`` (hard cap; MASS S2 / CALIBRATION rows
-13/14) when a value is set. The soft ~0.2 f_int ceiling and the self-unbound floor
+field is None, and asserts ``0 <= f <= 1`` (hard cap; docs/calibration.md,
+parameter provenance) when a value is set. The soft ~0.2 f_int ceiling and the self-unbound floor
 are advisory and deliberately NOT enforced.
 """
 
@@ -62,8 +62,8 @@ def test_out_of_range_f_ret_rejected_via_validate():
 
 
 def test_sub_floor_f_int_accepted_floor_is_advisory():
-    # The self-unbound floor (~0.065-0.35) is advisory, not a constraint (MASS S2 /
-    # CALIBRATION row 14): a sub-floor but in-[0,1] f_int passes the guard.
+    # The self-unbound floor (~0.065-0.35) is advisory, not a constraint (docs/calibration.md (parameter provenance) /
+    # docs/calibration.md (parameter provenance)): a sub-floor but in-[0,1] f_int passes the guard.
     check_internal_energy_budget_config(SimConfig(internal_energy_partition_fraction=0.01))
 
 

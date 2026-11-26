@@ -210,7 +210,7 @@ class SmoothedSpeedReference:
     Loaded from ``data/reference/TDDFT/<case>/cleaned_data.csv``
     (header ``time,cleaned_SG``). This is the denoised |v2| trace of the clean
     iodine atom the drag law was fit to -- the instrument for the Tier-0
-    same-smoothed consistency comparison (``TIER0_FINDINGS.md``). The 9 A file
+    same-smoothed consistency comparison (TIER0_FINDINGS.md (tag thesis-final)). The 9 A file
     spans the clean window ``[2.67, 6.0]`` ps; the 18 A file spans
     ``[4.54, 8.0]`` ps. Both axes are in the MD pipeline's units, so no
     conversion is needed at comparison time.

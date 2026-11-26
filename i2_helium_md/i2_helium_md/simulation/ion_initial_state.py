@@ -144,7 +144,7 @@ def build_initial_ion_state(
         # Drag fixed-scenario integrates at the drag law's extraction mass
         # m_eff, NOT the inherited neutral ~127 amu (bare I+). The linear_cubic
         # law was fit under m_eff (~203 amu, ~19 He), and
-        # DRAG_PORT_DESIGN_DECISIONS.md §6.5 makes `fixed` the *only*
+        # the mass pairing of docs/calibration.md (guards) makes `fixed` the *only*
         # self-consistent pairing -- it must run at m_eff or the calibrated law
         # is applied at the wrong inertia. Uniform fill over all 2N ions. We
         # read `mass_initial_amu` (the field whose purpose is "ion-stage initial
@@ -184,7 +184,7 @@ def build_initial_ion_state(
             )
             mass_kg_initial = complex_mass_amu(n0_initial) * U
         elif cfg.initial_shell_model == "bare":
-            # THESIS_FINAL_GOALS G8: born with no shell, n_0 = 0 for every
+            # THESIS_FINAL_GOALS.md G8 (tag thesis-final): born with no shell, n_0 = 0 for every
             # ion (bare I+ mass); dressed only by the live pickup channel. The
             # guard pairs it with the T6 sigma_proportional law, so the onset
             # below is Sigma(0)/Sigma(n*) = 0 -> E_int(0) = 0.
@@ -266,13 +266,13 @@ def build_initial_ion_state(
     # * E_pot binding fold: fold E_bind^pair(n) = -Sigma(n) into E_pot so the
     #   5-term invariant closes when the pickup/evaporation channels shift the
     #   rung ladder (a shed adds +D_0(n), a pickup removes -D_0(n+1) -- exactly
-    #   the MASS §6 "E_pot += D_0 / -= D_0" bookings). Seeded at the t0 shell
+    #   the docs/physics.md §4 "E_pot += D_0 / -= D_0" bookings). Seeded at the t0 shell
     #   n_0 (21 under the `full` arm; per-ion dressed under T5 `density_tied`)
     #   so the offset is consistent from column 0; the electrostriction marginal stays
     #   the untracked "A8 -> bath" collective term. The driver re-applies the
     #   fold each step from the genuine n_shell state (solvation_cooling.
-    #   e_bind_pair_eV; MASS §6).
-    # * S2 onset: deposit E_int(0) = f_int * E_avail^ion once at t0 (MASS §6 S2).
+    #   e_bind_pair_eV; docs/physics.md §4).
+    # * S2 onset: deposit E_int(0) = f_int * E_avail^ion once at t0 (docs/physics.md §4).
     #   Only S1/K1/K2 modify E_int thereafter. f_int is required non-None under
     #   biphasic (config.check_biphasic_config), so it is set here by construction.
     if cfg.mass_scenario == "biphasic":

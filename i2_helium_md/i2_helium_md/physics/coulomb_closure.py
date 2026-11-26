@@ -1,8 +1,8 @@
 """Exact asymptotic closure of a residual repulsive pair Coulomb interaction.
 
 The detection stage hands over at a finite time ``t_h`` while the two I+
-fragments of a molecule still repel each other (TIER2_DetectorStageFix.md
-§2c). Outside helium the remaining flight is conservative (flat droplet well,
+fragments of a molecule still repel each other (docs/physics.md
+§5). Outside helium the remaining flight is conservative (flat droplet well,
 no drag), so the residual pair energy ends up as kinetic energy at infinity in
 a way fixed entirely by the handover state. This module maps a handover state
 to that asymptotic velocity in closed form (§2e):
@@ -127,7 +127,7 @@ def fixed_centre_coulomb_asymptote(r, v, m_amu, centre, k):
 
     The ``m_partner -> inf`` limit of :func:`two_body_coulomb_asymptote`
     (``mu = m``, centre at rest): used when the partner is retained in the
-    droplet, which absorbs its recoil (TIER2_DetectorStageFix.md §2e class B).
+    droplet, which absorbs its recoil (docs/physics.md §5).
 
     Parameters
     ----------

@@ -1,4 +1,4 @@
-"""THESIS_FINAL_GOALS G4.12: ridge-point force arithmetic and exit-bound scoring.
+"""docs/calibration.md: ridge-point force arithmetic and exit-bound scoring.
 
 Synthetic inputs only (no MD, no reference files). The fixed-c fit itself is
 covered on the stub landscape in test_extraction_trajectory_matching.py.

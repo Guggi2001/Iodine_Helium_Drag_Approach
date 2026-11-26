@@ -7,7 +7,7 @@ the cold-shed reset (delegated to the *real* ``mass_jump.cold_shed``) + the K1 d
 (the *real* ``internal_energy_budget.dE_int_shed_eV``). Stochastic entry points take an
 injected RNG; the scalar step is the single-ion oracle for the vectorized components form.
 
-Physics direction (MASS §4 / R9)
+Physics direction (docs/physics.md §4)
 --------------------------------
 Shedding happens in the band ``D_0(n) < E_int < Sigma(n)``: the upper bound is the
 self-bound gate (``is_self_bound`` == ``E_int < Sigma(n)``, True = self-bound = shed
@@ -96,7 +96,7 @@ def _d0(n):
 # ---------------------------------------------------------------------------
 class TestEffectiveDof:
     def test_n2_is_four_linear(self):
-        # I+He2 = ion + 2 He = 3-atom *linear* complex: 3N-5 = 4 (CALIBRATION row 10).
+        # I+He2 = ion + 2 He = 3-atom *linear* complex: 3N-5 = 4 (docs/calibration.md (parameter provenance)).
         assert effective_dof(2) == 4
 
     def test_n3_is_six(self):

@@ -1,4 +1,4 @@
-"""Stage-I (ion MD) event log -- ``stage1_events.npz`` (THESIS_DISCUSSION §16).
+"""Stage-I (ion MD) event log -- ``stage1_events.npz`` (THESIS_DISCUSSION.md §16 (tag thesis-final)).
 
 A dedicated sidecar artifact next to ``ion.npz``, **not** an IonCheckpoint
 field (the checkpoint schema is unchanged). It records, per biphasic Stage-I

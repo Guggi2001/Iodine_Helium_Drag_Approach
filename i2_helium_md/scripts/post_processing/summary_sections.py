@@ -1,7 +1,7 @@
 """Shared section builders for the run-summary family of scripts.
 
 The detector-facing figure recipes consolidated out of
-``plot_run_summary.py`` (2026-07-22, `TIER2_DETECTION_SUMMARY_SPEC.md`
+``plot_run_summary.py`` (2026-07-22, TIER2_DETECTION_SUMMARY_SPEC.md (tag thesis-final)
 §2.1) so that ``plot_run_summary.py`` (MD-window document) and
 ``plot_detection_summary.py`` (detection-stage document) render every
 panel through the **same** implementation — rule 1, no duplicated

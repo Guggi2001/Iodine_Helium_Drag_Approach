@@ -1,9 +1,9 @@
 """When and where the ion sheds He: shed timing and exit vs detection (G13).
 
 Reads the thesis production members (``{law}_N1000_s1`` ... ``_s6``,
-``self_bound_gate_release = decoupled``, THESIS_FINAL_GOALS G13; ion.npz
+``self_bound_gate_release = decoupled``, docs/physics.md §4; ion.npz
 kept) of B2 and, as contrast, B3 and the re-landed h405. Runs no MD.
-THESIS_DISCUSSION §16.
+THESIS_DISCUSSION.md §16 (tag thesis-final).
 
 Every He shed of every scored ion over the whole flight is timed, from two
 complete event records:
@@ -57,7 +57,7 @@ handover and detection; closure KE_pc - KE_h == -(E_pot_det - E_pot_h -
 II KE_det - KE_pc == -Σ ``event_dE_mass_transfer_eV`` (all to
 ``KE_TOL_EV``, scored ions). Pooled, reported and not stopping: scored count,
 n̄ and KE₁ mean against the law's row of ``g13_decoupled_table.csv`` and the
-bare share against its row of ``thesis_observables_extra.csv`` (4 dp, THESIS_DISCUSSION §15).
+bare share against its row of ``thesis_observables_extra.csv`` (4 dp, THESIS_DISCUSSION.md §15 (tag thesis-final)).
 
 Outputs (commit with ``git add -f``):
 

@@ -349,7 +349,7 @@ def load_ion_checkpoint(
     """Load an IonCheckpoint from a .npz file.
 
     Legacy v5 and v6 checkpoints are migrated transparently on load via
-    :func:`_migrate_ion_checkpoint` (a stepwise v5->v6->v7 cascade), so
+    :func:`_migrate_ion_checkpoint` (a stepwise v5->v6->v7->v8 cascade), so
     existing ``ion.npz`` run directories still load instead of failing the
     version check. The v6->v7 arm synthesizes an all-zero ``E_int_eV`` and
     emits a ``UserWarning`` that the file predates the internal-energy
@@ -372,7 +372,7 @@ def _migrate_ion_checkpoint(
     """Migrate a loaded ion checkpoint dict to the current schema.
 
     Migrations are applied **stepwise** so any surviving legacy file walks
-    up to the current schema (v5 -> v6 -> v7); the arms are chained (each
+    up to the current schema (v5 -> v6 -> v7 -> v8); the arms are chained (each
     falls through to the next) rather than exclusive.
 
     **v5 -> v6** (the Tier-1a mass-dynamics bump):
@@ -480,7 +480,7 @@ def _load_checkpoint(
     ``migrate``, if given, is a callable ``(raw_dict, version) ->
     (raw_dict, version)`` applied before the strict version check, so an
     older on-disk schema can be upgraded in-memory to ``expected_version``
-    (the ion v5->v6->v7 back-compat cascade). It receives a mutable copy of the
+    (the ion v5->v6->v7->v8 back-compat cascade). It receives a mutable copy of the
     loaded arrays and must return the migrated arrays plus the new version.
     """
     p = Path(path)
@@ -562,7 +562,7 @@ def check_biphasic_seed_checkpoint(ckpt: Any, *, stage: str) -> None:
     Parameters
     ----------
     ckpt : IonCheckpoint
-        The seed checkpoint (``ion.npz``, a v7 ``IonCheckpoint``).
+        The seed checkpoint (``ion.npz``, an ``IonCheckpoint``).
     stage : str
         The calling stage's name for the error message (e.g.
         ``"run_detection_stage"``).

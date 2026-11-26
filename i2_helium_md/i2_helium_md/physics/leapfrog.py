@@ -72,7 +72,7 @@ AccelFn = Callable[[Positions], tuple[Accelerations, np.ndarray]]
 # Shared kick/drift primitives
 # ===========================================================================
 # Velocity-Verlet's kick and drift are the *same* operators BAOAB's B and A
-# steps use (SLICE2_GOALS_baoab_ion_stepper.md §7). They are factored out here
+# steps use (docs/physics/baoab.md). They are factored out here
 # so ``physics/baoab.py`` consumes them rather than duplicating the physics
 # (CLAUDE.md rule 1). This is the one knowing touch to the frozen baseline
 # integrator; the BAOAB anchor test (gamma=0 -> BAOAB == velocity_verlet_step)

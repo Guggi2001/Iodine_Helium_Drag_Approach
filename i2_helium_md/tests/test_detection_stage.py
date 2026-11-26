@@ -1,7 +1,9 @@
 """Tests for simulation/detection_stage.py (Tier-2 Slice DS).
 
-Follows the design's seven-step validation plan (TIER2_DETECTION_STAGE_DESIGN.md
-§5): the seed-fixed waiting-time formula, the detection.npz round-trip + ragged
+Follows the seven-step validation plan of the detection-stage design
+(TIER2_DETECTION_STAGE_DESIGN.md §5, in git before de7fa5f, an ancestor of tag thesis-final;
+summary in docs/physics.md §5):
+the seed-fixed waiting-time formula, the detection.npz round-trip + ragged
 offsets, the k = 0 permanent lanes (zero events, zero draws), the multi-event
 occupancy against the **hypoexponential closed form** (the analytic oracle --
 computed in-test from the delivered ``rrk_rate`` chain, never a production

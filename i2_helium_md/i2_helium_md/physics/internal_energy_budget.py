@@ -14,7 +14,7 @@ reconstruction, Slice K's binding split (``e_bind_pair_eV`` / ``e_electrostricti
 everything stateful (channels P/Q, Phase B) and composed (driver G, Phase C) lives later
 and consumes this module.
 
-Encoded form (TIER2_PHASE_A_IMPLEMENTATION_PLAN.md §2.2 (U); MASS §6)
+Encoded form (docs/physics.md §4)
 --------------------------------------------------------------------
     S2 onset:        E_int(0)    = f_int * E_avail^ion
     S1 pickup:       dE_int      = +f_ret * D_0(n+1)     (bath gets (1-f_ret)*D_0(n+1))
@@ -32,7 +32,7 @@ the static binding split is valid only after the gate-crossing time ``t_x``;
 :func:`reconstruct_e_int_eV` therefore *raises* loudly when ``post_crossing`` is False so
 no downstream slice reconstructs ``E_int`` inside the early window.
 
-**The f_int floor is advisory, not a constraint** (MASS S2, CALIBRATION row 14): a
+**The f_int floor is advisory, not a constraint** (docs/calibration.md (parameter provenance)): a
 sub-floor ``f_int`` is physically self-unbound but Tier 2 may probe it -- so
 :func:`e_int_onset_eV` performs no floor check, and :func:`f_int_floor` is a diagnostic
 helper only.
@@ -56,8 +56,8 @@ def e_int_onset_eV(*, f_int: float, e_avail_eV: float):
     """S2 Coulomb-onset internal-energy deposit ``E_int(0) = f_int * E_avail`` [eV].
 
     Pure arithmetic. Performs **no** floor check -- the self-unbound floor
-    ``f_int^floor = Sigma(n*)/E_avail`` is an *advisory* bound (MASS S2 / CALIBRATION
-    row 14, "not a constraint"); a sub-floor ``f_int`` is accepted. Use
+    ``f_int^floor = Sigma(n*)/E_avail`` is an *advisory* bound (docs/calibration.md,
+    parameter provenance: "not a constraint"); a sub-floor ``f_int`` is accepted. Use
     :func:`f_int_floor` for the diagnostic floor. Scalar-in -> float.
     """
     out = np.asarray(f_int) * np.asarray(e_avail_eV)
@@ -75,7 +75,7 @@ def sigma_partition_factor(n0, *, law: str, picture: str = "statistical_mixture"
 
         E_int(0)_i = f_int * E_avail * (Sigma(n0_i) / Sigma(n*))^p .
 
-    ``law`` selects the exponent ``p`` (TIER2_STAIRCASE_PROBE_PLAN §I.11 T6):
+    ``law`` selects the exponent ``p`` (TIER2_STAIRCASE_PROBE_PLAN.md §I.11 (tag thesis-final) T6):
 
     * ``"constant"`` (``p = 0``): returns the multiplicative identity ``1.0``
       exactly, **ignoring** ``n0`` and the ladder entirely -- the byte-inert
@@ -190,8 +190,8 @@ def f_int_floor(*, e_avail_eV: float, picture: str = "statistical_mixture",
     """Self-unbound floor ``f_int^floor = Sigma(n*) / E_avail`` [dimensionless].
 
     The S2 lower bound below which ``E_int(0)`` cannot keep the full first shell
-    net-bound (MASS S2). Diagnostic only -- it is *not* enforced by
-    :func:`e_int_onset_eV` (CALIBRATION row 14: advisory). Scenario-keyed through
+    net-bound (docs/calibration.md (parameter provenance)). Diagnostic only -- it is *not* enforced by
+    :func:`e_int_onset_eV` (docs/calibration.md (parameter provenance): advisory). Scenario-keyed through
     ``e_avail_eV`` (0.80 eV validation / 2.70 eV production) and picture-set /
     near-kappa-independent through ``Sigma(n*)``. Consumes Slice L's ``ladder_cumsum``
     at ``n* = N_STAR``. Raises ``ValueError`` on a non-positive ``e_avail_eV``.

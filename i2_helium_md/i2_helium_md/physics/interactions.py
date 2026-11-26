@@ -102,7 +102,7 @@ def ion_interaction_potential(
     Notes
     -----
     In the standard I+-I+ ionic case (q1 = q2 = 1) this reduces to
-    ``cfg.E_coulomb_scale * 14.4 / dr`` -- see docs/physics_background.md.
+    ``cfg.E_coulomb_scale * 14.4 / dr`` -- see docs/physics/physics_background.md.
     """
     # pure Coulomb term, scaled by the empirical knob E_coulomb_scale
     U_pot = cfg.E_coulomb_scale * q1 * q2 * 14.39964548 / dr

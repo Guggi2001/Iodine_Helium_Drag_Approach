@@ -1,7 +1,7 @@
 """Tier-2 discussion figures: B2, B3 and h405 vs experiment (detected ensemble).
 
 The discussion-chapter twins of the B2 thesis figures
-(``tier2_b2_thesis_figure``), keyed to ``THESIS_DISCUSSION.md`` §0
+(``tier2_b2_thesis_figure``), keyed to THESIS_DISCUSSION.md §0 (tag thesis-final)
 (identifiability), §11 (B2 vs the re-landed h405 under identical settings)
 and §15 (final observable table). Every law is read from its pooled N = 6000
 thesis container (``{B2,B3,h405}_N6000_pooled``, s1-s6,
@@ -203,7 +203,7 @@ FIG_L_5: dict = {
     "benchmark": dict(color=LIT_COLOR, linewidth=1.0),
     "legend_ncols": 4,
 }
-# Documented benchmark value [eV] (THESIS_DISCUSSION §9); the derived line
+# Documented benchmark value [eV] (THESIS_DISCUSSION.md §9 (tag thesis-final)); the derived line
 # must match it to 2 dp.
 BENCHMARK_DOC_EV: dict[str, float] = {"symmetric": 2.70}
 

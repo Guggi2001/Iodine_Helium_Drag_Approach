@@ -8,7 +8,7 @@ and returns the post-event ``(n', m', v', dE_int, dE_mass_transfer, fired)``. It
 **no** integration, no ``E_int`` state persistence, no schema I/O, and no 5-term closure
 (those are the Phase-C schema + generative driver).
 
-Encoded form (TIER2_PHASE_B_IMPLEMENTATION_PLAN.md §2.2 (P); MASS §4/§5)
+Encoded form (docs/physics.md §4)
 ------------------------------------------------------------------------
     P_attach(dt)   = 1 - exp(-lambda_attach * dt)
     lambda_attach  = lambda_0 * (rho_He/rho_bulk) * (1 - n/n*)_+^p     (langmuir cap)
@@ -43,7 +43,7 @@ is *frozen* only at the Phase-C schema/driver, not here.
 
 The rate is density-only and the He is captured at rest (``u_He = 0``); the unbuilt
 ``sweeping`` / ``dwell_time`` rate forms and the ``thermal`` capture velocity were
-removed in handover P5.
+removed in handover P5 (tag thesis-final).
 """
 
 from __future__ import annotations

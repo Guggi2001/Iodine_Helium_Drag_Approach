@@ -8,7 +8,7 @@ never touched here). This is the Tier-2 analog of the Tier-1a ``shell_schedule.p
 evaporation channels, Phase B) and composed (the generative driver, Phase C)
 *consumes* this module and lives later.
 
-Encoded form (TIER2_PHASE_A_IMPLEMENTATION_PLAN.md §2.2 (L); MASS §8 R3 / §11)
+Encoded form (docs/physics.md §4)
 -----------------------------------------------------------------------------
 The single-rung dissociation cost interpolates the picture-keyed first rung
 ``D_0(1)`` down to the bulk-He floor ``D_floor`` across a sigmoid cliff centred at
@@ -66,7 +66,7 @@ _FIRST_RUNG_EV: dict[str, float] = {
 }
 
 #: The electronic picture every run uses -- the only value a thesis cfg.json stores
-#: (the ``ladder_electronic_picture`` field was removed in handover P5). Under a
+#: (the ``ladder_electronic_picture`` field was removed in handover P5, tag thesis-final). Under a
 #: tabulated ladder (the thesis laws) the picture does not enter at all.
 LADDER_PICTURE = "statistical_mixture"
 

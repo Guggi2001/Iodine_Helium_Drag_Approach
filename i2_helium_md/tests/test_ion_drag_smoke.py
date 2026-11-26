@@ -162,7 +162,7 @@ def test_scope_guard_accepts_m_eff_mass(drag_cfg):
 
 
 # ---------------------------------------------------------------------------
-# METHOD_B §10 form phase: the realised families run through the same driver
+# docs/calibration.md (Tier-0 ridge): the realised families run through the same driver
 # ---------------------------------------------------------------------------
 def _form_cfg(drag_cfg, form, coefficients):
     """The drag preset re-pointed at a form-phase coefficient bundle.

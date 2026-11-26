@@ -8,7 +8,7 @@ scheme is a correct integrator and (b) the ``_kick``/``_drift`` extraction left
 ``velocity_verlet_step`` behaviourally unchanged.
 
 All quantities here are mechanical and mass-in-amu (the module's locked unit
-contract, ``SLICE2_GOALS_baoab_ion_stepper.md`` §2): velocities in A/ps, masses
+contract, ``docs/physics/baoab.md``): velocities in A/ps, masses
 in amu, gamma in amu/ps, dissipated energy in amu*A^2/ps^2. No kg, no eV.
 """
 

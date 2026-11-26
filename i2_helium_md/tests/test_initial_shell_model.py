@@ -297,7 +297,7 @@ class TestDressedSeed:
 
 
 # ===========================================================================
-# The bare arm (THESIS_FINAL_GOALS G8): n_0 = 0, E_int(0) = 0
+# The bare arm (THESIS_FINAL_GOALS.md G8 (tag thesis-final)): n_0 = 0, E_int(0) = 0
 # ===========================================================================
 class TestBareArm:
     def test_bare_requires_biphasic(self):

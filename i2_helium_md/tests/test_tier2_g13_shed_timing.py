@@ -1,7 +1,7 @@
 """Pure helpers of scripts/post_processing/tier2_g13_shed_timing.py.
 
 Synthetic arrays only (no run directories): the exit-column rule of
-THESIS_DISCUSSION §12.2 (last outward crossing, first stored column after
+THESIS_DISCUSSION.md §12.2 (tag thesis-final) (last outward crossing, first stored column after
 it) and the one-event-per-unit-change reading of the n_shell history.
 """
 

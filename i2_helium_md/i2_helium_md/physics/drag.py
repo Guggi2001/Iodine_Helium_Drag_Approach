@@ -7,7 +7,7 @@ This module is the pure-physics swap-point content: three config-free,
 ``collisions.py`` is left intact and importable -- this module is **additive
 and parallel**, not a replacement.
 
-Friction convention (unified, ``DRAG_PORT_DESIGN_DECISIONS.md`` §1.2)
+Friction convention (unified, docs/physics.md §1)
 ---------------------------------------------------------------------
 ``gamma(v)`` is a **force coefficient** with units ``amu/ps``, defined
 ``gamma(v) = |F_drag(v)| / v``, so the friction force is ``gamma(v) * v`` with
@@ -17,7 +17,7 @@ the BAOAB damping exponent ``e^(-gamma*dt/m)`` (Slice 2, not here). Because
 never takes ``m``. Mass enters only at the integrator's O-step, as one explicit
 division by ``m(t)``.
 
-Governing equations (realised forms; METHOD_B §10.3 dimensional analysis)
+Governing equations (realised forms; docs/physics.md §3)
 ---------------------------------------------------------------------------
 With ``depth = r_atom - r_droplet`` (negative inside the droplet, positive
 outside -- the same convention as :func:`i2_helium_md.physics.potentials.droplet_potential`)::
@@ -44,9 +44,9 @@ outside -- the same convention as :func:`i2_helium_md.physics.potentials.droplet
         # is new.
 
 All unit checks balance to a force / force coefficient; see
-``SLICE1_GOALS_gated_drag_module.md`` §3 and METHOD_B §10.3. The drag opposes
+``docs/physics/drag_module.md`` and docs/physics.md §3. The drag opposes
 motion; these functions return the **positive magnitude** form and the consumer
-applies ``-F_drag`` along ``v_hat`` at the integrator (Slice 2).
+applies ``-F_drag`` along ``v_hat`` at the integrator (``physics/baoab.py``).
 
 ``gamma`` is exposed via its **closed form** per form, *never* via
 ``|F_drag|/v``: the two are analytically equal, but the division manufactures a
@@ -55,7 +55,7 @@ applies ``-F_drag`` along ``v_hat`` at the integrator (Slice 2).
 ``capped_cubic``).
 
 The forms ``power_law``, ``capped_linear_quadratic``, ``pure_linear`` and the
-reserved ``threshold`` were removed in handover P5 (no thesis law uses them).
+reserved ``threshold`` were removed in handover P5 (no thesis law uses them; tag thesis-final).
 """
 
 from __future__ import annotations
@@ -69,7 +69,7 @@ from ._gates import _erf_complement
 
 
 # Drag-form tags: LINEAR_CUBIC (Slice 1; the CC bundle), LINEAR_QUADRATIC
-# (METHOD_B §10 form phase; B2 and B3) and CAPPED_CUBIC (Tier-2 Addendum I
+# (docs/calibration.md (Tier-0 ridge); B2 and B3) and CAPPED_CUBIC (Tier-2 Addendum I
 # §I.10 Slice T1: locked pure cubic in-band + a softened high-v tail; h405).
 LINEAR_CUBIC = "linear_cubic"
 LINEAR_QUADRATIC = "linear_quadratic"
@@ -88,7 +88,7 @@ REALIZED_FORMS: tuple[str, ...] = (LINEAR_CUBIC, LINEAR_QUADRATIC, CAPPED_CUBIC)
 
 _VALID_MASS_MODELS = ("constant", "time_resolved")
 
-# How the coefficients were extracted (provenance, METHOD_B doc §6):
+# How the coefficients were extracted (provenance, docs/calibration.md (Tier-0 ridge)):
 # "force_balance" = Method A (direct F_drag-vs-v regression, the original
 # pipeline); "trajectory_matching" = Method B (joint {a, b, E_bind} fit by
 # forward-integrated trajectory RMSE); "free_form" = NOT extracted -- a
@@ -140,7 +140,7 @@ class DragCoefficients:
         guard, never by this module.
     extraction_gate_steepness_angstrom : float or None
         The density/drag-gate width [A] the coefficients were extracted under
-        (THESIS_FINAL_GOALS G4.3 change 4), or ``None`` for a pre-G4 bundle,
+        (docs/calibration.md), or ``None`` for a pre-G4 bundle,
         which the config-load §6.5.2 guard reads as the legacy 14.2 A
         (gate tied to the potential width). **Provenance only.**
     bundle_id : str or None
@@ -284,7 +284,7 @@ def drag_force(v, depth, coeffs: DragCoefficients, steepness: float) -> np.ndarr
                                                                     (v >  v_c)
 
     Returns the **positive magnitude** form (drag opposes motion); the consumer
-    applies ``-F_drag`` along ``v_hat`` at the integrator (Slice 2).
+    applies ``-F_drag`` along ``v_hat`` at the integrator (``physics/baoab.py``).
     ``capped_cubic`` is continuous at ``v_c`` and byte-identical to the locked
     pure cubic (``linear_cubic`` with ``a = 0``) everywhere in-band -- only the
     high-v tail above the TDDFT-calibrated band is new (§I.10 Slice T1).

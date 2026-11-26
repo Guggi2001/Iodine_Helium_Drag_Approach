@@ -1,10 +1,10 @@
-"""G6 chord-map figure (THESIS_FINAL_GOALS G6): chord -> (n, KE) at B2.
+"""G6 chord-map figure (THESIS_FINAL_GOALS.md G6 (tag thesis-final)): chord -> (n, KE) at B2.
 
 Three panels, per ion at the thesis production law B2 (pooled s1-s6), written
 twice: ``g6_chord_map_b2_only`` (B2 alone) and ``g6_chord_map_with_h405`` (the
 contrast law h405 overlaid in every panel, on the same chord bins).
 
-Both laws use ``self_bound_gate_release="decoupled"`` (THESIS_FINAL_GOALS G13):
+Both laws use ``self_bound_gate_release="decoupled"`` (docs/physics.md §4):
 the self-bound gate is lifted wherever the ion is outside the droplet
 (depth > 0), so an ion that leaves net self-unbound boils off to bare I+ in
 flight.

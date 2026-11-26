@@ -1,7 +1,7 @@
 """Tests for i2_helium_md/physics/dissociation_ladder.py (Tier-2 Phase-A Slice L).
 
 Slice L is pure, closed-form energetics, so every test is an oracle comparison
-against the golden values in ``docs/drag_port/Tier2/TIER2_PHASE_A_IMPLEMENTATION_PLAN.md``
+against the golden values in TIER2_PHASE_A_IMPLEMENTATION_PLAN.md (git history before de7fa5f, an ancestor of tag thesis-final)
 (§2/§4) -- no reference-data files. The Form-U ladder turns the sourced first rung
 ``D_0(1)`` (picture-keyed), the bulk floor ``D_floor``, and the steepness ``kappa``
 into the per-rung dissociation cost ``D_0(n)`` and its cumulative self-bound gate

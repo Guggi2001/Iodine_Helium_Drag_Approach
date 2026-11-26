@@ -76,7 +76,7 @@ _FIT_PARAM_REQUIRED_KEYS = {
 }
 
 # Additional keys a Method-B (trajectory_matching) fit_parameters.json must
-# carry (METHOD_B doc §6): the §6.5.1 coupled binding, the mass model it ran
+# carry (docs/calibration.md (Tier-0 ridge)): the §6.5.1 coupled binding, the mass model it ran
 # under, the calibration window, and the reference it was fit against.
 _FIT_PARAM_METHOD_B_KEYS = (
     "extraction_mass_model",
@@ -189,7 +189,7 @@ def load_drag_coefficients(
     # jointly-validated binding" is honestly represented as None and handled
     # by the §6.5.1 guard). A Method-B file must declare itself and carry the
     # full joint-calibration provenance.
-    # Optional G4 stamps (THESIS_FINAL_GOALS G4.3 changes 4/6): absent in every
+    # Optional G4 stamps (docs/calibration.md): absent in every
     # pre-G4 file, which therefore loads exactly as before (None = legacy; the
     # §6.5.2 guard reads a None gate stamp as the 14.2 A legacy width).
     gate_stamp = raw.get("drag_gate_steepness_angstrom")
@@ -335,7 +335,7 @@ def single_pulse_droplet_distribution(**overrides) -> SimConfig:
 # were fit at this value; it is the exact provenance the loader cross-checks.
 _DRAG_M_EFF_AMU = 202.953908
 
-# Named drag-bundle catalog (THESIS_FINAL_GOALS G4.3 change 6): bundle id ->
+# Named drag-bundle catalog (docs/calibration.md): bundle id ->
 # directory relative to ``REFERENCE_DRAG_ROOT``. The id is what
 # ``SimConfig.drag_bundle`` selects (key set == ``config._DRAG_BUNDLES``, enforced
 # by a test). The three thesis laws: LQ = B2 (production), LQ_eff = B3 (effective
@@ -442,7 +442,7 @@ def load_capped_cc(*, expected_m_eff_amu: float = _DRAG_M_EFF_AMU) -> DragCoeffi
     )
 
 
-# Validated preset drag bundle (METHOD_B §9.7 verdict + §10 decision,
+# Validated preset drag bundle (docs/calibration.md (Tier-0 ridge),
 # 2026-06-12): the cross-case shared-form joint refit passed every
 # pre-registered band, and the pure-cubic variant (a = 0 exactly,
 # gamma = g*b*v**2) is the chosen production candidate. One size-independent
@@ -463,7 +463,7 @@ def single_pulse_N2000_drag(**overrides) -> SimConfig:
     """:func:`single_pulse_N2000` (9 A) wired with the validated drag law.
 
     Loads the shared Method-B ``CC`` bundle, uncapped (trajectory-matching
-    joint refit over both HeDFT cases, METHOD_B §9.7) and exposes it via
+    joint refit over both HeDFT cases, docs/calibration.md (Tier-0 ridge)) and exposes it via
     ``drag_coefficients`` + the mass surface; the ion stage dispatches to the
     BAOAB drag path. The jointly calibrated effective binding stamped in the
     bundle is wired into ``binding_energy_I_ion_eV`` directly from the loaded
@@ -569,8 +569,8 @@ def _thesis_battery_base(member: str) -> SimConfig:
         detection_droplet_retained_policy="exclude_all_coupled",
         detection_coulomb_closure="partner_aware",
         self_bound_gate_release="decoupled",
-        # Stored by the thesis runs but without effect here (hard-sphere path
-        # not entered).
+        # Landau cutoff of the neutral-stage collisions, as the thesis runs
+        # store it; changes no array at production kinematics (docs/physics.md §2).
         v_limit_m_per_s=58.0,
     )
 

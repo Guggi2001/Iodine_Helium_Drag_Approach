@@ -2,13 +2,13 @@ r"""Tests for i2_helium_md/physics/internal_energy_budget.py (Tier-2 Phase-A Sli
 
 Slice U is the pure, stateless per-channel ``E_int`` bookkeeping layer (no reservoir
 state, no RNG, no integrator, no mass and no velocity). Every test is an oracle /
-identity comparison against the MASS §6 budget rules and the golden values in
-``docs/drag_port/Tier2/TIER2_PHASE_A_IMPLEMENTATION_PLAN.md`` (§2.2 U, §3, §4). It
+identity comparison against the docs/physics.md §4 budget rules and the golden values in
+TIER2_PHASE_A_IMPLEMENTATION_PLAN.md (§2.2 U, §3, §4; git history before de7fa5f, an ancestor of tag thesis-final). It
 consumes Slice L's rungs (``d0_of_n``/``ladder_cumsum``) and Slice K's binding split
 (``e_bind_pair_eV``/``e_electrostriction_eV``); independence tests stub those calls to
 prove U composes its neighbours only through the documented surface.
 
-Encoded form (plan §2.2 U; MASS §6)
+Encoded form (plan §2.2 U; docs/physics.md §4)
 -----------------------------------
     S2 onset:        E_int(0)      = f_int * E_avail^ion
     S1 pickup:       dE_int        = +f_ret * D_0(n+1)   (bath gets (1-f_ret)*D_0(n+1))
@@ -16,8 +16,8 @@ Encoded form (plan §2.2 U; MASS §6)
     reconstruction:  E_int         = E_solv.struct - E_bind^pair(N) - E_elec(N)   (post-t* only)
     f_int floor:     f_int^floor   = Sigma(n*) / E_avail^ion
 
-Scenario-keyed budgets (MASS §6 S2, CALIBRATION row 15): 0.80 eV validation (d=9 A),
-2.70 eV production (R_e). f_int floor bands (plan §4, MASS row 14): @0.80 eV X2
+Scenario-keyed budgets (docs/physics.md §4, docs/calibration.md (parameter provenance)): 0.80 eV validation (d=9 A),
+2.70 eV production (R_e). f_int floor bands (plan §4, docs/calibration.md (parameter provenance)): @0.80 eV X2
 0.31-0.35 / mix 0.21-0.24; @2.70 eV X2 0.09-0.10 / mix ~0.065 (advisory, not enforced).
 """
 
@@ -48,7 +48,7 @@ PICTURES = ("statistical_mixture", "x2_only")
 E_AVAIL_VALIDATION = 0.80  # eV, d = 9 A
 E_AVAIL_PRODUCTION = 2.70  # eV, R_e
 
-# Scenario-keyed f_int floor bands (plan §4 / MASS row 14): (lo, hi) per picture, on
+# Scenario-keyed f_int floor bands (plan §4 / docs/calibration.md (parameter provenance)): (lo, hi) per picture, on
 # round(floor, 2). Mirrors the Slice-L band-membership convention -- the rounded
 # kappa-endpoints ARE the MASS-stated band edges (e.g. kappa=5 mix Sigma(21)=0.19306
 # -> /0.80 = 0.2413 -> 0.24). The 2.70 eV mix band is MASS's "~0.065" at 2 decimals.
@@ -76,7 +76,7 @@ def test_onset_full_f_int_is_e_avail():
 
 
 def test_onset_does_not_enforce_floor():
-    # The self-unbound floor is advisory (MASS S2 / CALIBRATION row 14, "not a
+    # The self-unbound floor is advisory (docs/calibration.md (parameter provenance), "not a
     # constraint"): a sub-floor f_int is accepted, not rejected. e_int_onset_eV is
     # pure arithmetic and must not consult f_int_floor.
     floor = f_int_floor(e_avail_eV=0.80, picture="x2_only", kappa=1.0)
@@ -146,7 +146,7 @@ def test_shed_is_negative():
 
 
 # ---------------------------------------------------------------------------
-# Jump-consistency (MASS §6): at a shed the K1 E_int drain exactly offsets the
+# Jump-consistency (docs/physics.md §4): at a shed the K1 E_int drain exactly offsets the
 # pair-binding gain, so the (pair + E_int) sub-sum is neutral (cold-shed identity).
 # This is the variable-swap check expressed on the Slice-K split.
 # ---------------------------------------------------------------------------

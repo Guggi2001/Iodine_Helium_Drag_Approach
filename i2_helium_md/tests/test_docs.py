@@ -339,6 +339,8 @@ def retired_problems(doc: Doc) -> list[str]:
 
 #: This file names made-up docs in its self-tests; the scan skips it.
 SELF = "tests/test_docs.py"
+#: Made-up file names that tests create in temporary projects; not docs.
+FIXTURE_FILES = frozenset({"notes.md"})
 MD_NAME = re.compile(r"(?<![\w.-])[\w.-]+\.md(?!\w)")
 
 
@@ -348,7 +350,8 @@ def missing_doc_problems() -> list[str]:
     names the tag that holds it (P6 E1)."""
     names = {PurePosixPath(f).name for f in repo_files() if f.endswith(".md")}
     def known(token):
-        return token in names or any(name.endswith(" " + token) for name in names)
+        return (token in names or token in FIXTURE_FILES
+                or any(name.endswith(" " + token) for name in names))
     found = []
     for path in sorted(f for f in repo_files() if f.endswith((".py", ".md")) and f != SELF):
         for n, line in enumerate((ROOT / path).read_text(encoding="utf-8").splitlines(), 1):

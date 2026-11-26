@@ -1,4 +1,4 @@
-"""Stage-I event log (``simulation/stage1_events.py``, THESIS_DISCUSSION §16).
+"""Stage-I event log (``simulation/stage1_events.py``, THESIS_DISCUSSION.md §16 (tag thesis-final)).
 
 * Recorder unit behaviour: a same-step shed + pickup gives two rows in the
   frozen shed-then-pickup order with a chained occupancy; crossings carry the

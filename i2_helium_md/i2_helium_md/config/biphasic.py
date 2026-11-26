@@ -24,7 +24,7 @@ if TYPE_CHECKING:
 # by ``rho_He/rho_bulk`` from the SAME erf-complement surface drag+pickup share
 # (``tau_eff = tau/rho_ratio``), so cooling switches off once the complex is ejected
 # into vacuum (no droplet bath to radiate into). A first-class interchangeable model
-# arm (DRAG_PORT_DESIGN_DECISIONS); reuses ``drag_gate_steepness(cfg)`` -- no new
+# arm (docs/physics.md §6); reuses ``drag_gate_steepness(cfg)`` -- no new
 # steepness knob. A residual out-of-bubble floor ``rho_min`` is a deferred OQ.
 CoolingSpatialGate = Literal["none", "density_scaled"]
 
@@ -56,7 +56,7 @@ DetectionDropletRetainedPolicy = Literal[
     "refuse", "exclude", "exclude_all_coupled"
 ]
 
-# Detector-stage fix (TIER2_DetectorStageFix.md §2e / §5.4 D1, 2026-09-30):
+# Detector-stage fix (docs/physics.md §5, 2026-09-30):
 # the residual pair Coulomb at the detection-stage handover. ``none`` (byte-
 # inert default) carries the handover velocities verbatim -- the E2-era
 # behaviour, where an 8 ns E2 had already spent almost all of it.
@@ -68,7 +68,7 @@ DetectionDropletRetainedPolicy = Literal[
 # ~0.5 ns, E2 skipped). Valid only under the ``co_moving`` shed convention.
 DetectionCoulombClosure = Literal["none", "partner_aware"]
 
-# THESIS_FINAL_GOALS G13 (RQ3, user 2026-10-26): where the self-bound gate
+# docs/physics.md §4 (RQ3, user 2026-10-26): where the self-bound gate
 # (shedding suppressed while E_int >= Sigma(n)) stops acting. The gate is
 # argued from droplet confinement, which ends once the complex is outside.
 # ``never`` (byte-inert default): the gate acts everywhere; an ion ejected net
@@ -106,7 +106,7 @@ EvaporationShedConvention = Literal["cold", "co_moving"]
 # (check_initial_shell_config). A first-order occupancy statement, not
 # shell-restructuring dynamics — under-dressed ions may re-fill via the live
 # pickup channel (a reported twin-divergence candidate, plan §T5 boundary).
-# ``bare`` (THESIS_FINAL_GOALS G8, the bare-start screen): n_0 = 0 for every
+# ``bare`` (THESIS_FINAL_GOALS.md G8 (tag thesis-final), the bare-start screen): n_0 = 0 for every
 # ion -- born with no shell, dressed only by the live pickup channel. Requires
 # the T6 ``sigma_proportional`` law, which then gives E_int(0) = 0 (no shell,
 # no reservoir); the guard refuses ``constant`` so the onset cannot silently
@@ -297,7 +297,7 @@ def check_initial_shell_config(cfg: "SimConfig") -> None:
     3. ``bare`` requires ``internal_energy_partition_law='sigma_proportional'``:
        a bare ion has no shell to hold the S2 onset, and the T6 p-law gives
        ``Sigma(0)/Sigma(n*) = 0`` -> ``E_int(0) = 0``. Under ``constant`` the
-       full onset would stay on the bare ion (THESIS_FINAL_GOALS G8 "Case 2",
+       full onset would stay on the bare ion (THESIS_FINAL_GOALS.md G8 "Case 2" (tag thesis-final),
        deliberately not offered).
 
     ``density_tied`` under center-pinned births (``single_initial_position=
@@ -435,11 +435,11 @@ def check_internal_energy_budget_config(cfg: "SimConfig") -> None:
     **bounded-when-set** load-time fail-loud check:
 
     * ``None`` -> no-op (the field is not yet pinned).
-    * set -> must satisfy ``0 <= f <= 1`` (the hard cap; MASS S2 / CALIBRATION rows
-      14 (f_int) and 13 (f_ret)).
+    * set -> must satisfy ``0 <= f <= 1`` (the hard cap; docs/calibration.md,
+      parameter provenance of f_int and f_ret).
 
     The soft ~0.2 ``f_int`` ceiling and the self-unbound floor ``Sigma(n*)/E_avail``
-    are **advisory, not constraints** (MASS S2) and are deliberately NOT enforced --
+    are **advisory, not constraints** (docs/calibration.md (parameter provenance)) and are deliberately NOT enforced --
     Tier 2 may probe sub-floor / above-ceiling values.
 
     Raises
@@ -598,7 +598,7 @@ def check_detection_config(cfg: "SimConfig") -> None:
        biphasic evaporation cascade (``E_int`` reservoir + RRK channel), which
        no other scenario carries.
     2. ``detection_time_ps`` set and > 0 -- **Sourced calibration data with no
-       baked-in default** (8.53e6 ps TOF flight time, CALIBRATION_MAP row 24);
+       baked-in default** (8.53e6 ps TOF flight time, docs/calibration.md (parameter provenance));
        the constant is data, not code, so it must be supplied explicitly.
     3. ``detection_time_ps`` beyond the earliest possible handover on the
        absolute time axis, ``ion_simulation_time`` (the stage seeds from the
@@ -616,7 +616,7 @@ def check_detection_config(cfg: "SimConfig") -> None:
        ``evaporation_shed_convention == "co_moving"``: under ``co_moving`` a
        later shed never changes velocity, so closing the pair Coulomb at
        handover is exactly what an integrated flight would give
-       (TIER2_DetectorStageFix.md §2e); under ``cold`` every shed rescales v
+       (docs/physics.md §5); under ``cold`` every shed rescales v
        and the order of closure and kicks matters -- unvalidated, refused.
 
     The stage seeds directly from ``ion.npz``; the P1-P3 handover guard is
@@ -666,7 +666,7 @@ def check_detection_config(cfg: "SimConfig") -> None:
         raise ValueError(
             "detection_stage_enabled=True requires detection_time_ps to be set "
             "and > 0: the detector arrival time is Sourced calibration data "
-            "(8.53e6 ps TOF flight time, CALIBRATION_MAP row 24) with no "
+            "(8.53e6 ps TOF flight time, docs/calibration.md (parameter provenance)) with no "
             f"baked-in default; got detection_time_ps={cfg.detection_time_ps!r}."
         )
 
@@ -697,12 +697,12 @@ def check_detection_config(cfg: "SimConfig") -> None:
             "handover state to its Coulomb asymptote once, which equals the "
             "integrated flight only when later sheds leave v unchanged; under "
             f"{cfg.evaporation_shed_convention!r} every shed rescales v "
-            "(TIER2_DetectorStageFix.md §5.4 D1)."
+            "(docs/physics.md §5)."
         )
 
 
 def check_self_bound_gate_release(cfg: "SimConfig") -> None:
-    """Validate ``cfg.self_bound_gate_release`` (THESIS_FINAL_GOALS G13).
+    """Validate ``cfg.self_bound_gate_release`` (docs/physics.md §4).
 
     Rejects an unknown value; otherwise ``never`` (the default) always
     passes. ``decoupled`` requires ``mass_scenario == "biphasic"``: the

@@ -283,7 +283,7 @@ def run_ion_propagation(
             if cfg.mass_scenario == "biphasic":
                 # Fold the pair-binding potential E_bind^pair(n) = -Sigma(n) into the
                 # freshly-recomputed MD E_pot (a pure function of the post-event n), so
-                # the +/- D_0 pickup/shed bookings close the 5-term invariant (MASS §6;
+                # the +/- D_0 pickup/shed bookings close the 5-term invariant (docs/physics.md §4;
                 # the t0 seed lives in build_initial_ion_state).
                 new_state = replace(
                     new_state,

@@ -1,7 +1,7 @@
 """Detection-stage summary for one finished Tier-2 confirmation run.
 
 The detector-facing counterpart of ``plot_run_summary.py``
-(`TIER2_DETECTION_SUMMARY_SPEC.md`, delivered 2026-07-22): every panel is
+(TIER2_DETECTION_SUMMARY_SPEC.md (tag thesis-final), delivered 2026-07-22): every panel is
 rendered from the **detection stage** (``detection.npz``, t_detect), the
 asymptotic state of the Tier-2 physics — under the drag + biphasic mass
 mechanism the ion keeps evolving long after the MD window (E2 relaxation

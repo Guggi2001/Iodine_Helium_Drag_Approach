@@ -2,7 +2,7 @@ r"""Tests for i2_helium_md/physics/solvation_cooling.py (Tier-2 Phase-A Slice K)
 
 Slice K is pure, closed-form energetics (no integrator state, no RNG, no mass and
 no velocity), so every test is an oracle / identity comparison against the golden
-values in ``docs/drag_port/Tier2/TIER2_PHASE_A_IMPLEMENTATION_PLAN.md`` (§2.2 K, §4).
+values in TIER2_PHASE_A_IMPLEMENTATION_PLAN.md (§2.2 K, §4; git history before de7fa5f, an ancestor of tag thesis-final).
 It consumes Slice L's ``ladder_cumsum`` for ``Sigma(n)``; one independence test
 stubs that call to prove K depends on L only through the cumulative gate.
 

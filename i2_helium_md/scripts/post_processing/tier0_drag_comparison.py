@@ -1,7 +1,7 @@
 """Tier-0 TDDFT drag comparison for one finished drag run.
 
 Implements the §6.4 Tier-0 validation step specified in
-``TIER0_COMPARISON_spec.md``: score a deterministic, fixed-``m_eff``,
+TIER0_COMPARISON_spec.md (tag thesis-final): score a deterministic, fixed-``m_eff``,
 ``linear_cubic`` drag run against the TDDFT distance + velocity-magnitude
 reference traces **inside the extraction window only**, and report the numbers
 that set (or check) the Tier-0 acceptance thresholds.
@@ -305,7 +305,7 @@ def score(
     The **GATE** is the in-window |v2| RMSE against the *same-smoothed* reference
     (``cleaned_data_long.csv``, column ``cleaned_SG``) -- the very quantity the
     Method-B trajectory-matching extraction minimised, so the comparison scores
-    what the coefficients were fit to (METHOD_B_trajectory_matching_extraction.md
+    what the coefficients were fit to (docs/calibration.md (Tier-0 ridge)
     §6). The raw-HeDFT distance + I1/I2 velocity-magnitude RMSEs are retained as
     reported-not-gated diagnostics (there is no smoothed distance or smoothed I1
     reference; the smoothed metric is intrinsically I2-velocity-only).

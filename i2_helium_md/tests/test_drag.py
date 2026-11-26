@@ -6,7 +6,7 @@ extracted law: re-evaluating ``drag_force`` with the in-hand 9 A {a, b} on the
 extraction's own trusted-interior (v, F_drag) scatter reproduces it.
 
 Reference values are the Method-A force-balance coefficients of both bubble sizes
-(``SLICE1_GOALS_gated_drag_module.md`` §6-§7), kept here as literals; their export
+(``docs/physics/drag_module.md``), kept here as literals; their export
 is in git tag ``pre-drag-cleanup``.
 """
 
@@ -60,7 +60,7 @@ def test_deep_inside_gate_is_unity():
 
 
 # ===========================================================================
-# Dissipativity (SLICE1 §7) + guard-not-vacuous (§8)
+# Dissipativity (docs/physics/drag_module.md) + guard-not-vacuous (§8)
 # ===========================================================================
 @pytest.mark.parametrize("case", CASES)
 class TestDissipativity:
@@ -73,7 +73,7 @@ class TestDissipativity:
         assert np.all(F * v >= 0.0)
 
     def test_guard_not_vacuous_b_nonnegative(self, case):
-        """SLICE1 §8: confirm the in-hand {a,b} actually satisfy a>0, b>=0.
+        """docs/physics/drag_module.md: confirm the in-hand {a,b} actually satisfy a>0, b>=0.
 
         With b >= 0 there is no turnover speed v_dagger = sqrt(-a/b), so the
         dissipativity assertion above is testing a real (non-empty) condition.
@@ -86,7 +86,7 @@ class TestDissipativity:
 
 
 # ===========================================================================
-# Spatial gate (SLICE1 §7)
+# Spatial gate (docs/physics/drag_module.md)
 # ===========================================================================
 class TestSpatialGate:
     def test_limits(self):
@@ -125,7 +125,7 @@ class TestSpatialGate:
 
 
 # ===========================================================================
-# FDT-coupling carrier: gamma carries the SAME gate as force (SLICE1 §7, §5.2)
+# FDT-coupling carrier: gamma carries the SAME gate as force (docs/physics/drag_module.md)
 # ===========================================================================
 @pytest.mark.parametrize("case", CASES)
 class TestFdtCouplingCarrier:
@@ -146,7 +146,7 @@ class TestFdtCouplingCarrier:
 
 
 # ===========================================================================
-# Low-velocity regularity (SLICE1 §7)
+# Low-velocity regularity (docs/physics/drag_module.md)
 # ===========================================================================
 @pytest.mark.parametrize("case", CASES)
 class TestLowVelocityRegularity:
@@ -164,9 +164,8 @@ class TestLowVelocityRegularity:
 
         For linear_cubic, F_drag -> 0 as v -> 0, so computing gamma by division
         would be 0/0. The module's closed form gives the finite g*a instead.
-        (The genuine v->0 divergence belongs to a hypothetical power_law n<1
-        law, which the §3.3 config guard refuses -- the realised power_law is
-        bounded to n >= 1; see TestFormPhaseFamilies.)
+        None of the implemented forms diverges at rest (see
+        TestFormPhaseFamilies and TestCappedCubic).
         """
         coeffs = _load_linear_cubic_bundle(case)
         assert float(drag_force(0.0, -40.0, coeffs, STEEPNESS_A)) == pytest.approx(0.0)
@@ -174,7 +173,7 @@ class TestLowVelocityRegularity:
 
 
 # ===========================================================================
-# Mass-agnosticism (SLICE1 §7)
+# Mass-agnosticism (docs/physics/drag_module.md)
 # ===========================================================================
 class TestMassAgnosticism:
     def test_no_function_accepts_a_mass_argument(self):
@@ -185,7 +184,7 @@ class TestMassAgnosticism:
 
 
 # ===========================================================================
-# Form dispatch (METHOD_B §10)
+# Form dispatch (docs/calibration.md (Tier-0 ridge))
 # ===========================================================================
 def _bundle(form: str, coeffs: dict) -> DragCoefficients:
     return DragCoefficients(
@@ -212,10 +211,10 @@ class TestFormDispatch:
 
 
 # ===========================================================================
-# METHOD_B §10 form-phase families: closed forms, v=0 regularity, nesting
+# docs/calibration.md (Tier-0 ridge) form-phase families: closed forms, v=0 regularity, nesting
 # ===========================================================================
 class TestFormPhaseFamilies:
-    """linear_quadratic governing equations (METHOD_B §10.3)."""
+    """linear_quadratic governing equations (docs/physics.md §3)."""
 
     V = np.linspace(0.2, 6.0, 25)         # away from v=0 (division is legal)
     DEPTHS = np.array([-40.0, -5.0, 0.0, 10.0])
@@ -450,7 +449,7 @@ class TestCappedCubic:
 
 
 # ===========================================================================
-# Coefficient-bundle type validation (SLICE1 §6)
+# Coefficient-bundle type validation (docs/physics/drag_module.md)
 # ===========================================================================
 class TestDragCoefficientsType:
     @pytest.mark.parametrize("case", CASES)

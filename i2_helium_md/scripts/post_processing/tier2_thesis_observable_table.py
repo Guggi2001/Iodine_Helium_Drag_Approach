@@ -1,10 +1,10 @@
-"""THESIS_DISCUSSION §15 — per-n profile and extra observables, B2 / B3 / h405 vs experiment.
+"""THESIS_DISCUSSION.md §15 (tag thesis-final) — per-n profile and extra observables, B2 / B3 / h405 vs experiment.
 
 Zero-MD. Reads the thesis production pools (``data/runs/{B2,B3,h405}_N6000_pooled``,
-``self_bound_gate_release = decoupled``, THESIS_FINAL_GOALS G13) with the
+``self_bound_gate_release = decoupled``, docs/physics.md §4) with the
 scorer's reader (``read_confirmation_detection``, ``solvated_renormalized``)
 and the v2 references the scorer uses (``integrated_i_he_abundance.csv``,
-``IHe_KED_reference.csv``). Writes the two blocks of THESIS_DISCUSSION §15
+``IHe_KED_reference.csv``). Writes the two blocks of THESIS_DISCUSSION.md §15 (tag thesis-final)
 that are not columns of ``g13_decoupled_table.csv``:
 
 * per n = 1-20: solvated share f(n) (share of n among n >= 1) and mean KE(n)

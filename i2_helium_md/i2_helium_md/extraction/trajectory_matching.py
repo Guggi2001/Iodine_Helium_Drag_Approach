@@ -6,12 +6,12 @@ energy** by minimizing the forward-integrated, from-onset, in-window trajectory
 RMSE of the ensemble-mean clean-atom speed ``|v2|`` against the same-smoothed
 long reference (``data/reference/TDDFT/<case>/cleaned_data_long.csv``), plus an
 escape penalty that steers the optimizer away from trapping binding depths
-(``TIER0_FINDINGS.md`` -> "Correct drag traps the ions"). Driver:
+(TIER0_FINDINGS.md (tag thesis-final) -> "Correct drag traps the ions"). Driver:
 ``scripts/extraction/method_b_g412_ridge.py`` (the m = 21 ridge and the 9 A
 exit bound); :func:`evaluate_form_objective` also scores the thesis laws in
 ``scripts/post_processing/tier0_thesis_figure.py``.
 
-Method spec: ``METHOD_B_trajectory_matching_extraction.md``. Key properties:
+Method spec: ``docs/calibration.md`` (Tier-0 ridge). Key properties:
 
 * **From-onset objective** -- each evaluation is a full ion-stage forward
   integration from the explosion onset (t=0 on the reference clock), scored
@@ -29,7 +29,7 @@ Units: ``a`` [amu/ps], ``c`` [amu/A], ``E_bind`` [eV], speeds [A/ps], times
 
 The Method-A force balance, the §9 shared-form refits and the §10 form
 discrimination (``power_law`` and the other variants) were removed in handover
-P5 (C6.3); their results stay in the Tier-0 logs.
+P5 (C6.3); they and their results are in tag thesis-final.
 """
 
 from __future__ import annotations
@@ -56,7 +56,7 @@ from ..simulation.ion import run_ion_propagation
 from ..simulation.neutral import run_neutral_propagation
 
 # Static solvation energy of I+ in the droplet [eV] -- the physical UPPER
-# BOUND for the effective binding (TIER0_FINDINGS §"Correct drag traps the
+# BOUND for the effective binding (TIER0_FINDINGS.md (tag thesis-final) §"Correct drag traps the
 # ions": the dynamical escape barrier is below the static value, never above).
 E_BIND_STATIC_EV = 0.308
 
@@ -125,7 +125,7 @@ def build_case_setup(
         Extra ``SimConfig`` fields applied to the case preset before
         validation and before the neutral run -- the Tier-0 refit's spatial
         gate pass-through (``drag_spatial_gate`` / ``drag_gate_steepness``,
-        THESIS_FINAL_GOALS G4.3 change 1). ``_run_and_score`` derives every
+        docs/calibration.md). ``_run_and_score`` derives every
         candidate config from ``cfg_base``, so the overrides reach every
         evaluation. ``None`` (default) leaves the preset unchanged.
 
@@ -151,7 +151,7 @@ def build_case_setup(
         # every evaluation with the candidate coefficients (stamped with this
         # same gate width and cfg_base.m_eff_amu). Re-stamp it so the §6.5.2
         # gate guard and the §6.5 mass guard accept cfg_base under a
-        # non-legacy gate / extraction mass (THESIS_FINAL_GOALS G11.2);
+        # non-legacy gate / extraction mass (docs/calibration.md);
         # a0/b0 below are not fit anchors (the shared refit takes them from
         # the 18 A Method-A bundle).
         cfg = replace(
@@ -315,7 +315,7 @@ _VARIANT_FORM = {LQ_FIXED_C: LINEAR_QUADRATIC}
 
 
 # Anchor keys required per variant (pre-registered constants from the driver's
-# USER SETTINGS, METHOD_B §10.4.1 -- never a runtime bundle read).
+# USER SETTINGS, docs/calibration.md (Tier-0 ridge) -- never a runtime bundle read).
 _VARIANT_ANCHOR_KEYS = {LQ_FIXED_C: ("a0", "c_fixed")}
 
 

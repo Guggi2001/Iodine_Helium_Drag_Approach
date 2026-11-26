@@ -1,6 +1,6 @@
 """Residual pair-Coulomb closure at the detection handover (§5.4 D1-D4, D8).
 
-TIER2_DetectorStageFix.md §2e / §5.4. Validation order (CLAUDE.md): the pure
+docs/physics.md §5 Validation order (CLAUDE.md): the pure
 closure maths against a direct high-accuracy ODE integration of the same
 point-charge problem (the asymptote must be a constant of the motion and the
 integrated velocity must approach it), then the stage wiring on tiny synthetic

@@ -9,7 +9,7 @@ gate, then the saturating RRK shed of the top rung. Like the pickup channel this
 ``E_int`` state persistence, no schema I/O, and no 5-term closure (those are the Phase-C
 schema + generative driver).
 
-Encoded form (TIER2_PHASE_B_IMPLEMENTATION_PLAN.md §2.2 (Q); MASS §4/§R9)
+Encoded form (docs/physics.md §4)
 ------------------------------------------------------------------------
 Shedding happens in the band ``D_0(n) < E_int < Sigma(n)``:
 
@@ -114,7 +114,7 @@ def effective_dof(n):
     r"""Classical-RRK effective mode count ``s`` for the I+He_n complex (``n >= 2``).
 
     ``s = 3N - 5 = 4`` for ``n = 2`` (the linear 3-atom complex I+He_2 = ion + 2 He;
-    CALIBRATION_MAP row 10 "n=2 linear +1") and ``s = 3n - 3`` for ``n >= 3`` (the
+    docs/calibration.md (parameter provenance)) and ``s = 3n - 3`` for ``n >= 3`` (the
     nonlinear full complex, MASS A11). ``s`` is always ``>= 4`` here, so the RRK bracket
     exponent ``s - 1 >= 3`` never diverges.
 
@@ -233,8 +233,8 @@ def rrk_rate(E_int_eV, n, *, nu: float, picture: str = "statistical_mixture",
         ``ladder_cumsum``; ``picture``/``kappa`` are ignored when set.
     gate_lifted : bool or array_like of bool, optional
         Where True, the ``n >= 2`` self-bound gate is lifted: ``k`` is the RRK
-        bracket above the top rung whatever ``Sigma(n)`` (THESIS_FINAL_GOALS
-        G13 -- the gate is argued from droplet confinement, so the caller lifts
+        bracket above the top rung whatever ``Sigma(n)`` (docs/physics.md
+        §4 -- the gate is argued from droplet confinement, so the caller lifts
         it outside). Broadcast with ``E_int_eV``/``n``. Default ``False`` ->
         the delivered gating, bit-identical. ``n = 1`` and ``n <= 0`` lanes
         are unaffected (they carry no self-bound gate).

@@ -1,32 +1,29 @@
-"""Terminal I+He_n integer-n size-distribution extractor (Tier-2 Phase E, Slice E1).
+"""Terminal I+He_n integer-n size-distribution extractor.
 
-From a finished generative (``biphasic_energy_gated``) ion run -- or the E2
-post-ejection relaxation result -- build the simulated I+He_n size distribution
-on integer-n support. This is the direct counterpart of the experimental
-abundance reference ``data/reference/integrated_i_he_abundance.csv`` (loaded by
-E3), and the object the E4 Wasserstein comparison scores.
+From a finished biphasic (``mass_scenario="biphasic"``) ion run or its detection
+result, build the simulated I+He_n size distribution on integer-n support. This
+is the direct counterpart of the experimental abundance reference
+``data/reference/integrated_i_he_abundance.csv`` (loaded by
+``postprocess.abundance_loader``), and the object the Wasserstein comparison of
+``postprocess.distribution_compare`` scores.
 
-The native Poisson spread of the terminal shell count (MASS doc Sec.2.2) is
+The native Poisson spread of the terminal shell count (docs/physics.md §4) is
 preserved: the distribution is a histogram over the integer shell count itself,
 never a binning of a continuous endpoint.
 
-Three input modes, duck-typed on the terminal shell-count column:
+Two input modes, duck-typed on the terminal shell-count column:
 
 * **sim-end** -- a raw :class:`~i2_helium_md.simulation.checkpoint.IonCheckpoint`
   (any object exposing ``n_shell (2N, T)``). The terminal column ``n_shell[:, -1]``
-  is the R5 *upper bound* on the true terminal ``n`` (the cascade continues past
-  the 20 ps ion stage; MASS doc Sec.R5). ``source = "sim_end"``.
-* **relaxed** -- an E2 ``RelaxationResult`` (any object exposing
-  ``terminal_n (2N,)``), the matched-time terminal ``n``. ``source = "relaxed"``.
-* **detected** -- a Slice-DS ``DetectionResult`` (``terminal_n`` plus the
-  disambiguating ``state_reason``), the detector-arrival terminal ``n`` at the
-  Sourced ``t_detect``. ``source = "detected"`` -- the Tier-2 arbitration
-  observable; the relaxed read is a convergence diagnostic beside it.
+  is an *upper bound* on the true terminal ``n``: the cascade continues past the
+  end of the ion stage (docs/physics.md §5). ``source = "sim_end"``.
+* **detected** -- a :class:`~i2_helium_md.simulation.detection_stage.DetectionResult`
+  (``terminal_n`` plus ``state_reason``), the terminal ``n`` at the detector
+  arrival time ``t_detect``. ``source = "detected"`` -- the thesis observable.
 
-The inference has one blind spot: a relaxation checkpoint **reloaded from
-``relaxation.npz``** is itself a v7 ``IonCheckpoint`` and would be inferred
-``"sim_end"`` although its terminal column is the matched-time relaxed ``n``.
-Callers on that path pass the explicit ``source_tag="relaxed"`` override.
+The E2 relaxed read that once shared ``terminal_n`` was removed with the E2
+stage in handover P5; an object with ``terminal_n`` but no ``state_reason`` is
+refused.
 
 Both iodine fragments of every molecule are counted: the I2 Coulomb explosion
 yields two I+ ions, each carrying its own He shell, and each is an independent
@@ -45,7 +42,7 @@ from ..simulation.detection_stage import RETAINED_REASONS
 # List form of the shared retained vocabulary, for ``np.isin``.
 _RETAINED_LIST: tuple[str, ...] = tuple(sorted(RETAINED_REASONS))
 
-# Langmuir occupancy cap / initial shell count n* (MASS doc Sec.11; the runs
+# Langmuir occupancy cap / initial shell count n* (docs/physics.md §4; the runs
 # start at n0 = n* = 21). n = n* is a legal simulated terminal outcome; n > n*
 # is forbidden by the cap, so its appearance signals upstream corruption.
 # Single source: physics/constants.py (the value the pickup channel enforces
@@ -53,12 +50,9 @@ _RETAINED_LIST: tuple[str, ...] = tuple(sorted(RETAINED_REASONS))
 from ..physics.constants import N_STAR
 from ..physics.shell_schedule import complex_mass_amu
 
-# Legal provenance tags for ShellDistribution.source (the E4/F3 pairing
-# discriminator): the R5 sim-end upper bound, the E2 matched-time result, and
-# the Slice-DS detector-arrival read (the Tier-2 arbitration observable; the
-# relaxed read is demoted to a convergence diagnostic once a detected read
-# exists -- TIER2_DETECTION_STAGE_DESIGN.md §3.5).
-_SOURCE_TAGS: tuple[str, ...] = ("sim_end", "relaxed", "detected")
+# Legal provenance tags for ShellDistribution.source: the sim-end upper bound
+# and the detector-arrival read (the thesis observable).
+_SOURCE_TAGS: tuple[str, ...] = ("sim_end", "detected")
 
 
 @dataclass(frozen=True)
@@ -74,11 +68,9 @@ class ShellDistribution:
     fraction : np.ndarray, shape (Nn,), float
         ``counts`` normalized by its own sum; sums to 1.
     source : str
-        Provenance tag: ``"sim_end"`` (the R5 sim-end upper bound, from a raw
-        ``IonCheckpoint``), ``"relaxed"`` (the E2 matched-time terminal ``n``;
-        a convergence diagnostic once a detected read exists), or
-        ``"detected"`` (the Slice-DS detector-arrival read -- the Tier-2
-        arbitration observable). E4/F3 pair scores per run by this tag.
+        Provenance tag: ``"sim_end"`` (the sim-end upper bound, from a raw
+        ``IonCheckpoint``) or ``"detected"`` (the detector-arrival read of a
+        ``DetectionResult`` -- the thesis observable).
     """
 
     n_values: np.ndarray
@@ -100,9 +92,8 @@ class ShellDistribution:
 
         ``mean = sum n*fraction``; ``spread = sqrt(sum fraction*(n-mean)^2)`` --
         the **population** standard deviation of the size distribution (weights
-        already sum to 1). Single source of truth for the terminal-``n`` moments
-        reported by both the F3 scoreboard and the staircase-probe report, so the
-        two never diverge on the spread convention (CLAUDE.md Principle 1).
+        already sum to 1). Single source of truth for the terminal-``n`` moments,
+        so no report diverges on the spread convention (CLAUDE.md Principle 1).
         """
         n = self.n_values.astype(float)
         p = self.fraction.astype(float)
@@ -114,9 +105,8 @@ class ShellDistribution:
 def _terminal_n_and_source(source) -> tuple[np.ndarray, str]:
     """Extract the terminal per-atom shell-count vector and the provenance tag.
 
-    Dispatches by attribute presence (not ``isinstance``) so the sim-end mode
-    lands with E1 and the relaxed mode is admitted once E2 ships its
-    ``RelaxationResult`` -- no import of the not-yet-built type.
+    Dispatches by attribute presence (not ``isinstance``), so stubs and
+    reloaded files work without importing the result types.
 
     Returns
     -------
@@ -127,7 +117,8 @@ def _terminal_n_and_source(source) -> tuple[np.ndarray, str]:
     ValueError
         If ``n_shell`` is not 2-D, or either input carries no atoms/steps.
     TypeError
-        If ``source`` exposes neither ``n_shell`` nor ``terminal_n``.
+        If ``source`` exposes neither ``n_shell`` nor ``terminal_n``, or
+        ``terminal_n`` without ``state_reason``.
     """
     n_shell = getattr(source, "n_shell", None)
     if n_shell is not None:
@@ -150,29 +141,31 @@ def _terminal_n_and_source(source) -> tuple[np.ndarray, str]:
             raise ValueError(
                 "empty ensemble: terminal_n has size 0, nothing to histogram."
             )
-        # A DetectionResult also exposes terminal_n; its state_reason array
-        # is the attribute that separates the detector-arrival read from
-        # E2's matched-time relaxed read. Retained rows (RETAINED_REASONS:
-        # the V0-2 exclude-policy class plus the exclude_all_coupled marginal
-        # class) carry the verbatim in-droplet handover state, not a detector
-        # arrival -- they are excluded from the IHe_n read here, the single
-        # histogram source (review fix 2026-07-18).
+        # A DetectionResult carries terminal_n with its state_reason array.
+        # Retained rows (RETAINED_REASONS: droplet_retained and
+        # droplet_retained_marginal) carry the in-droplet handover state, not a
+        # detector arrival -- they are excluded from the IHe_n read here, the
+        # single histogram source.
         reasons = getattr(source, "state_reason", None)
-        if reasons is not None:
-            keep = ~np.isin(np.asarray(reasons).ravel(), _RETAINED_LIST)
-            if not np.any(keep):
-                raise ValueError(
-                    "empty detected ensemble: every ion is retained "
-                    f"({', '.join(_RETAINED_LIST)}); nothing reaches the "
-                    "detector to histogram."
-                )
-            return arr[keep], "detected"
-        return arr, "relaxed"
+        if reasons is None:
+            raise TypeError(
+                "source exposes 'terminal_n' without 'state_reason': only a "
+                "DetectionResult carries terminal_n (the E2 relaxed read was "
+                f"removed in handover P5); got {type(source).__name__}."
+            )
+        keep = ~np.isin(np.asarray(reasons).ravel(), _RETAINED_LIST)
+        if not np.any(keep):
+            raise ValueError(
+                "empty detected ensemble: every ion is retained "
+                f"({', '.join(_RETAINED_LIST)}); nothing reaches the "
+                "detector to histogram."
+            )
+        return arr[keep], "detected"
 
     raise TypeError(
         "source must expose either 'n_shell' (IonCheckpoint, sim-end mode) or "
-        f"'terminal_n' (RelaxationResult relaxed mode / DetectionResult "
-        f"detected mode); got {type(source).__name__}."
+        "'terminal_n' with 'state_reason' (DetectionResult, detected mode); "
+        f"got {type(source).__name__}."
     )
 
 
@@ -188,23 +181,16 @@ def compute_terminal_shell_distribution(
     ----------
     source
         Either an ``IonCheckpoint`` (``n_shell (2N, T)`` -> sim-end upper bound)
-        or an E2 ``RelaxationResult`` (``terminal_n (2N,)`` -> matched time).
-        A ``DetectionResult`` is admitted through the same ``terminal_n``
-        duck-type; its retained ions (``RETAINED_REASONS`` -- the V0-2
-        exclude-policy class and the ``exclude_all_coupled`` marginal class)
-        are excluded from the histogram -- they never reach the detector.
+        or a ``DetectionResult`` (``terminal_n (2N,)`` + ``state_reason``). The
+        retained ions of a ``DetectionResult`` (``RETAINED_REASONS``) are
+        excluded from the histogram -- they never reach the detector.
     n_max
         Upper edge of the integer support (default :data:`N_STAR` = 21). ``n =
         n_max`` is a legal outcome; ``n > n_max`` fails loud.
     source_tag
-        Explicit provenance override, one of ``"sim_end"`` / ``"relaxed"`` /
-        ``"detected"``. ``None`` (default) infers the tag from the input type
-        (a ``DetectionResult``'s ``state_reason`` attribute marks it
-        ``"detected"``). **Required for a relaxation checkpoint reloaded from
-        ``relaxation.npz``**: that is a bona fide v7 ``IonCheckpoint``, so the
-        duck-typed inference would tag its matched-time terminal column
-        ``"sim_end"`` and F3 would pair the two scores wrongly -- pass
-        ``source_tag="relaxed"`` there.
+        Explicit provenance override, ``"sim_end"`` or ``"detected"``. ``None``
+        (default) infers the tag from the input type. The override changes
+        only the tag, never the histogram.
 
     Returns
     -------
@@ -214,11 +200,10 @@ def compute_terminal_shell_distribution(
     Raises
     ------
     ValueError
-        Non-finite terminal count; a fractional ``n`` (violates the v7
-        int-valued contract -> upstream corruption); an ``n`` outside
+        Non-finite terminal count; a fractional ``n`` (violates the
+        int-valued ``n_shell`` contract -> upstream corruption); an ``n`` outside
         ``[0, n_max]`` (``n > n_max`` violates the Langmuir cap); an empty
-        ensemble; or a ``source_tag`` outside the legal tags
-        (``"sim_end"`` / ``"relaxed"`` / ``"detected"``).
+        ensemble; or a ``source_tag`` outside ``"sim_end"`` / ``"detected"``.
     TypeError
         If ``source`` is neither input mode.
     """

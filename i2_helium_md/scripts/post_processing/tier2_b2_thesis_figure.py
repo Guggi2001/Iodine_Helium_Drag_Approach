@@ -2,7 +2,7 @@
 
 Four figures, rendered from the pooled N = 6000 B2 thesis container
 (``B2_N6000_pooled``, s1-s6, ``self_bound_gate_release = decoupled``,
-THESIS_FINAL_GOALS G13) at the thesis text width
+docs/physics.md §4) at the thesis text width
 (``TEXTWIDTH_CM``) and written to ``data/figures/thesis_results_discussion/``. Pipeline
 vocabulary (scored / detected read, median anchor provenance, chi^2,
 smoothing window) lives in the captions, not on the figures:
@@ -25,7 +25,7 @@ smoothing window) lives in the captions, not on the figures:
   through the Jacobian P(E) = P(v) / (m v), ``ked_traces``), <E> markers,
   per-n range. ``x_axis = "v"`` restores P(v) in Å/ps with v(<E>) markers.
 * **B2-4** -- B2-3 on the 2-D detector projection (discussion figure,
-  ``THESIS_DISCUSSION.md`` §13; 2-D is a diagnostic, not a score); stays
+  THESIS_DISCUSSION.md §13 (tag thesis-final); 2-D is a diagnostic, not a score); stays
   on the speed axis (the 2-D P(E) is centre-fill dominated at low E).
 
 Structure: a **data layer** (``*_data`` functions; numbers only, every

@@ -1,5 +1,5 @@
 """``DetectedEnsembleView`` — the checkpoint-shaped detected ensemble
-(`TIER2_DETECTION_SUMMARY_SPEC.md` §3, as amended 2026-07-22).
+(TIER2_DETECTION_SUMMARY_SPEC.md §3 (tag thesis-final), as amended 2026-07-22).
 
 The view duck-types exactly the ``IonCheckpoint`` surface the shared
 mass-gated diagnostics read (``mass_final_kg`` (2N,),

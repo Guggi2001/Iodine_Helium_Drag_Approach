@@ -13,8 +13,8 @@ Covers, in build order:
   isolated pickup / shed events (the driver arm folds ``e_bind_pair(n)`` into E_pot).
 * **Regression** -- ``fixed`` dispatch stays bit-identical (biphasic never entered).
 
-The accounting oracle is ``scratchpad/sliceG_accounting.md`` (the worked 5-term
-per-channel closure).
+The accounting oracle is the worked 5-term per-channel closure of the Slice-G
+build (a scratch note, never committed); the closure is stated in docs/physics.md §4.
 """
 
 from __future__ import annotations
@@ -325,7 +325,7 @@ def _five_term_residual(state, new, cfg):
 
     Sums dE_kin (mechanical) + the e_bind_pair(n) E_pot fold delta (the driver's
     booking, recomputed here from n_shell) + dE_dissip + dE_mass_transfer + dE_int.
-    Zero to machine precision when the step's bookings close (MASS §6).
+    Zero to machine precision when the step's bookings close (docs/physics.md §4).
     """
     from i2_helium_md.physics.solvation_cooling import e_bind_pair_eV
 
@@ -620,7 +620,7 @@ class TestScopeAcceptsBiphasic:
 # Slice-G review extension (2026-07-02): plan-spec oracles not previously
 # covered -- the both-fire one-event order, the frozen RNG draw-order
 # composition lock, the gate opening at t_x, E_int >= 0 under events, and the
-# fail-loud guards of biphasic_step (TIER2_PHASE_C_IMPLEMENTATION_PLAN.md §3
+# fail-loud guards of biphasic_step (TIER2_PHASE_C_IMPLEMENTATION_PLAN.md §3, git history before de7fa5f, an ancestor of tag thesis-final;
 # Slice G "Oracle values / analytic limits").
 # ===========================================================================
 class TestBothFireShedThenPickup:

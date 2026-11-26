@@ -101,7 +101,7 @@ def _make_form_stub_run_fn(
     """Form-generic stub: deviations linear in the two form coefficients + E.
 
     Mirrors :func:`_make_stub_run_fn` with the coefficient keys parameterized
-    (``("a", "c")`` for linear_quadratic, ``("C", "n")`` for power_law).
+    (for example ``("a", "c")`` for linear_quadratic).
     """
     t_grid = np.asarray(t_grid, dtype=float)
     ref_speed = np.asarray(ref_speed, dtype=float)

@@ -2,9 +2,9 @@
 
 Continues the post-ejection evaporation cascade from the seed checkpoint's
 final state to the detector arrival time ``cfg.detection_time_ps`` (Sourced:
-8.53e6 ps TOF flight, CALIBRATION_MAP row 24) with an **event-driven
+8.53e6 ps TOF flight, docs/calibration.md (parameter provenance)) with an **event-driven
 (Gillespie) solver**: exponential waiting times per shed, ≤ ~n_h events per
-ion, *any* detection time reachable. Design: ``TIER2_DETECTION_STAGE_DESIGN.md``.
+ion, *any* detection time reachable. Design: docs/physics.md §5.
 
 Exactness (P1-P3, design §2.1)
 ------------------------------
@@ -37,7 +37,7 @@ suppressed or frozen ion is suppressed/frozen **forever** (permanent states,
 §2.3) -- a claim that is true precisely because the guard has verified the
 cooling and exposure channels are dead.
 
-Self-bound gate release (THESIS_FINAL_GOALS G13)
+Self-bound gate release (docs/physics.md §4)
 ------------------------------------------------
 ``cfg.self_bound_gate_release`` sets where the self-bound gate (argued from
 droplet confinement) stops acting. ``"never"`` (default) is the permanent
@@ -77,7 +77,7 @@ E_mass_transfer + E_int`` closes across the stage boundary: per fire
 form). ``E_dissip`` never moves (P3: zero cooling drain). ``E_kin`` at
 detection is recomputed from the terminal ``(m, v)`` by the existing idiom.
 
-Residual pair-Coulomb closure (TIER2_DetectorStageFix.md §2e / §5.4)
+Residual pair-Coulomb closure (docs/physics.md §5)
 --------------------------------------------------------------------
 Under ``cfg.detection_coulomb_closure == "partner_aware"`` every free
 (non-retained) ion is mapped to its exact Coulomb asymptote before the event
@@ -103,7 +103,7 @@ molecule being slow escapers at ``t_h``.
 
 Seeding (design §1 item 5)
 --------------------------
-``seed_ckpt`` is ``ion.npz``, a v7 ``IonCheckpoint``. The seed-coherence
+``seed_ckpt`` is ``ion.npz``, an ``IonCheckpoint`` (schema v8). The seed-coherence
 guards apply (biphasic scenario; the ``mass_history_kg[:, -1] ==
 mass_final_kg`` stride guard); the P1-P3 guard is the sole physics defense.
 
@@ -118,7 +118,7 @@ contract exists).
 Artifact
 --------
 ``detection.npz`` -- a small dedicated file (NOT an ``IonCheckpoint``; schema
-v7 untouched): per-ion terminal arrays + the ragged per-ion event records as
+untouched): per-ion terminal arrays + the ragged per-ion event records as
 flat arrays with ``(2N+1,)`` offsets. ``allow_pickle=False``; shape-validated
 on load.
 """
@@ -169,7 +169,7 @@ DETECTION_STREAM_KEY: int = 0xD5_2026
 EPS_DRAIN: float = 1e-6
 
 #: Largest allowed well-term gap ``|U(depth) - E_bind|`` [eV] for an ion the
-#: Coulomb closure maps to infinity (TIER2_DetectorStageFix.md §5.4 D3). The
+#: Coulomb closure maps to infinity (docs/physics.md §5). The
 #: closure omits the rest of the well climb, so this bounds its error; ~1e-6 of
 #: a typical fragment KE, far below the closure's own post-handover mass-change
 #: error (p95 0.2 %). Every read at t_h = 500 ps gave 0 to machine precision.
@@ -214,7 +214,7 @@ RETAINED_MARGINAL_REASON: str = "droplet_retained_marginal"
 _RETAINED_REASON_LIST: tuple[str, ...] = tuple(sorted(RETAINED_REASONS))
 
 # detection.npz schema (this artifact's own version counter; it is NOT an
-# IonCheckpoint and does not participate in the v5->v6->v7 cascade).
+# IonCheckpoint and does not participate in its migration cascade).
 _DETECTION_SCHEMA_VERSION: int = 1
 
 # Non-array scalar fields of the artifact (unwrapped from 0-d arrays on load).
@@ -323,7 +323,7 @@ class DetectionResult:
 
         ``compute_terminal_shell_distribution`` duck-types on a
         ``terminal_n``-bearing input; the presence of :attr:`state_reason`
-        disambiguates the ``"detected"`` provenance from E2's ``"relaxed"``.
+        is what marks the ``"detected"`` provenance (and is required).
         """
         return self.n_detected
 
@@ -410,7 +410,7 @@ def run_detection_stage(
     Parameters
     ----------
     seed_ckpt : IonCheckpoint
-        A finished ``biphasic`` v7 checkpoint (``ion.npz``, design §1 item 5).
+        A finished ``biphasic`` checkpoint (``ion.npz``, design §1 item 5).
         The stage seeds from its **final** stored column.
     cfg : SimConfig
         The run config. Must have ``detection_stage_enabled=True`` and pass
@@ -589,7 +589,7 @@ def run_detection_stage(
     partner = np.concatenate([np.arange(num_molecules, two_n),
                               np.arange(num_molecules)])
 
-    # ---- Marginal-partner safeguard (TIER2_DetectorStageFix.md §5.4 D4) --
+    # ---- Marginal-partner safeguard (docs/physics.md §5) --
     # Marginal = both fragments of a molecule trapped (§2f, 0 exceptions in
     # 88 finished runs). A marginal ion whose partner escaped is an unbound
     # escaper the handover cut off -> refuse, whatever the path or closure.
@@ -601,7 +601,7 @@ def run_detection_stage(
             f"{idx.size} droplet_retained_marginal ion(s) have a free (escaped) "
             f"partner at t_h={t_h} ps -- the signature of an unbound slow "
             "escaper cut off by too early a handover (marginal ions otherwise "
-            "always come as trapped pairs, TIER2_DetectorStageFix.md §2f). "
+            "always come as trapped pairs, docs/limits_and_open_questions.md (C3)). "
             f"Ion ids: {idx.tolist()}. Remedy: raise ion_simulation_time so "
             "these ions decouple."
         )
@@ -785,7 +785,7 @@ class EscapeEnergetics:
         Exact only for frictionless flight after handover (true outside
         helium, where the drag gate vanishes) and only for the equal-mass
         split -- the per-fragment asymptote is the ``partner_aware`` Coulomb
-        closure's job (TIER2_DetectorStageFix.md §2e). Meaningless for
+        closure's job (docs/physics.md §5). Meaningless for
         ``bound`` ions.
     asymptotic_ke_ceiling_eV : np.ndarray
         The same quantity on the full-credit split, i.e. an upper bound:
@@ -814,7 +814,7 @@ def _conservatively_bound(seed, seed_ckpt, cfg: SimConfig) -> np.ndarray:
     without friction an ion escapes iff its total energy clears the
     **effective potential** along the outward path, and any drag only makes
     escape harder, so a ``bound`` verdict holds a fortiori with drag
-    (TIER2_DetectorStageFix.md §2f). The test:
+    (docs/limits_and_open_questions.md (C3)). The test:
 
         E_tot = E_kin + U(depth)   must reach every
         V_eff(r') = U(r' - R) + L^2 / (2 m r'^2)   for r' >= r,

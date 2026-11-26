@@ -5,7 +5,7 @@ the shared mass-gated diagnostics read (``select_final_mass_gate`` and
 every consumer built on it: final-velocity histograms, ihe_ked fragment
 moments, paper-v2/v4 VMI and covariance selections), so the legacy
 plotting recipes run **verbatim** on the detection-stage ensemble — rule 1
-with zero recipe duplication (`TIER2_DETECTION_SUMMARY_SPEC.md` §3, as
+with zero recipe duplication (TIER2_DETECTION_SUMMARY_SPEC.md §3 (tag thesis-final), as
 amended 2026-07-22).
 
 Forcing rules (the spec's detected-ensemble conventions):

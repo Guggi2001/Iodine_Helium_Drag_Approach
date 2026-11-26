@@ -3,7 +3,7 @@
 Config-construction + guard tests only (no run, no trajectory), mirroring
 ``test_helium_density_config.py``. The guard is a load-time fail-loud enum reject
 arm (``Literal`` is not runtime-enforced -- this is the recovery for that, mirroring
-the ``helium_density_profile`` / ``mass_scenario`` reject arms). The
+the ``mass_scenario`` and ``dissociation_ladder`` reject arms). The
 ``cooling_spatial_gate`` field selects whether the K2 Newton-cooling drain is
 spatially gated by the shared erf-complement He-density surface: ``none`` (default,
 byte-identical to the locked ungated bath dissipation) or ``density_scaled`` (cooling

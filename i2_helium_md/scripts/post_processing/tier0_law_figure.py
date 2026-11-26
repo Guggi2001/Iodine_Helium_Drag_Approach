@@ -1,6 +1,6 @@
 """Tier-0 law figure in the thesis style: B2 (and B3 / CC5.4) vs TDDFT.
 
-Plot-only twin of ``tier0_thesis_figure`` (THESIS_FINAL_GOALS G11.4 step 3):
+Plot-only twin of ``tier0_thesis_figure`` (docs/calibration.md):
 it runs **no MD**. It reads the Tier-0 series and scores that script writes
 (committed ``data/figures/thesis_microscopic_calibration/tier0_B2_B3_h405_{series,scores}.csv``),
 the TDDFT references and the drag-law coefficients, and draws three panels at

@@ -26,7 +26,7 @@ The legacy ``simulation_image.m`` velocity overlay against the
 ``vmi_summary`` CSVs was retired 2026-07-14 in favor of the frozen
 ``data/reference/ihe_ked/`` per-fragment reference (mean-KE table +
 trusted 2-D/3-D curves for n = 0..4); see
-``docs/superpowers/specs/2026-07-14-ihe-ked-run-summary-design.md``.
+``docs/superpowers/specs/2026-07-14-ihe-ked-run-summary-design.md`` (tag thesis-final).
 
 Out of scope (deferred per CLAUDE.md): Abel inversion, pump-probe,
 effusive / gas-phase comparison, live-debug 3D animations.

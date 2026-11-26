@@ -1,4 +1,4 @@
-"""Tier-0 thesis runs (THESIS_FINAL_GOALS G11.4 step 3): B2 / B3 / h405 vs TDDFT.
+"""Tier-0 thesis runs (docs/calibration.md): B2 / B3 / h405 vs TDDFT.
 
 Integrates 18 A in memory, reads the finished 9 A runs (made by
 ``scripts/gen_tier0_runs.py``) and writes their series + scores; the thesis

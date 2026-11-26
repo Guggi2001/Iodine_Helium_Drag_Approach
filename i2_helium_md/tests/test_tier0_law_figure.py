@@ -124,7 +124,7 @@ class TestRidge:
         ridge = mod.read_ridge(data["coeffs"]["B2"])
         cs = [c for c, _, _ in ridge]
         assert cs == sorted(cs) and 1.6 in cs
-        # the 9 Å bound cuts the steepest point only (c 7.224, THESIS_DISCUSSION §0)
+        # the 9 Å bound cuts the steepest point only (c 7.224, THESIS_DISCUSSION.md §0 (tag thesis-final))
         assert [c for c, _, ok in ridge if not ok] == [7.224]
 
     def test_rejects_a_b2_that_is_not_the_ridge_b2(self, mod, data):

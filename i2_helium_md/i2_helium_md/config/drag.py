@@ -2,7 +2,7 @@
 
 The drag-form, spatial-gate and mass-scenario enums, the bundle ids (current and
 historical), the gate-steepness resolver and the drag config-load guard
-(DRAG_PORT_DESIGN_DECISIONS.md §3.3 + §6.5). Pure cfg logic: no I/O, no mass.
+(docs/calibration.md, guards). Pure cfg logic: no I/O, no mass.
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ if TYPE_CHECKING:
 
 
 # ---------------------------------------------------------------------------
-# Drag-model enum aliases (Slice 3, DRAG_PORT_DESIGN_DECISIONS.md §1-§6).
+# Drag-model enum aliases (docs/physics.md §3 and §6).
 #
 # Named module-scope ``Literal`` aliases
 # house style: a single source of truth for each enum's *members* (greppable,
@@ -43,7 +43,7 @@ _MASS_COEFFICIENT_CONSISTENCY_TOL_AMU = 8.0
 
 # The non-``fixed`` mass scenario (it requires time-resolved coefficients, or the
 # §6.6 mid-window defence via allow_inconsistent_mass_pairing=True). A/B retired
-# 2026-06-23/24; the Tier-1a anchored_discrete scenario in handover P5.
+# 2026-06-23/24; the Tier-1a anchored_discrete scenario in handover P5 (tag thesis-final).
 _EVOLVING_MASS_SCENARIOS = ("biphasic",)
 
 # Recognised drag-form members (reuses the drag.py tags -- no duplicate string
@@ -56,7 +56,7 @@ _KNOWN_DRAG_FORMS = (
     CAPPED_CUBIC,
 )
 
-# Drag-bundle selector enum (THESIS_FINAL_GOALS G4.3 change 6): the three thesis
+# Drag-bundle selector enum (docs/calibration.md): the three thesis
 # laws. The id -> directory mapping lives in ``presets.DRAG_BUNDLE_CATALOG`` (the
 # config layer does no I/O); a test asserts the two key sets are identical.
 _DRAG_BUNDLES = ("LQ", "LQ_eff", "CC")
@@ -144,12 +144,12 @@ def drag_gate_steepness(cfg: "SimConfig") -> float:
         f"drag_spatial_gate={gate!r} is not supported on the Tier-0 drag path; "
         "use 'density_proportional', 'erf_tied', or 'erf_independent'. "
         "'sharp' (G1) is discarded -- a discontinuous force breaks the BAOAB "
-        "O-step (DRAG_PORT_DESIGN_DECISIONS.md §5.4)."
+        "O-step (docs/physics.md §3)."
     )
 
 
 # ---------------------------------------------------------------------------
-# Drag config-load guard (Slice 3, DRAG_PORT_DESIGN_DECISIONS.md §3.3 + §6.5)
+# Drag config-load guard (docs/calibration.md, guards)
 # ---------------------------------------------------------------------------
 def check_drag_config(cfg: "SimConfig") -> None:
     """Validate the drag surface of ``cfg`` at config-load (§3.3 + §6.5).
@@ -166,7 +166,7 @@ def check_drag_config(cfg: "SimConfig") -> None:
     Slice 4 stepper builds from ``cfg.drag_form`` while consuming ``coeffs``, so
     they must name the same form), then:
 
-    1. **Per-form dissipativity (§3.3, relaxed per METHOD_B §9.5)** -- the
+    1. **Per-form dissipativity (§3.3, relaxed per docs/calibration.md (Tier-0 ridge))** -- the
        only live, non-vacuous refusal on Tier-0-reachable input. For
        ``linear_cubic`` requires ``a >= 0`` (``a = 0`` is the pure-cubic
        variant: ``gamma = g*(a + b*v^2) >= 0`` still vanishes only at
@@ -196,7 +196,7 @@ def check_drag_config(cfg: "SimConfig") -> None:
        under ``allow_unvalidated_binding_pairing`` (used deliberately by the
        Method-B fit loop, which by construction evaluates not-yet-validated
        pairings).
-    4. **Gate <-> bundle consistency (§6.5.2, THESIS_FINAL_GOALS G4.3)** --
+    4. **Gate <-> bundle consistency (§6.5.2, docs/calibration.md)** --
        the coefficients were extracted under one density/drag-gate width, so
        the run's resolved :func:`drag_gate_steepness` must equal the bundle's
        ``extraction_gate_steepness_angstrom`` stamp (1e-9 A, a wiring
@@ -257,7 +257,7 @@ def check_drag_config(cfg: "SimConfig") -> None:
         if a < 0.0:
             raise ValueError(
                 f"linear_cubic drag requires a >= 0 (dissipative at low v; "
-                f"a = 0 is the METHOD_B §9.5 pure-cubic variant), got a={a!r}"
+                f"a = 0 is the docs/calibration.md (Tier-0 ridge) pure-cubic variant), got a={a!r}"
             )
         if a == 0.0 and not (b > 0.0):
             raise ValueError(
@@ -275,13 +275,13 @@ def check_drag_config(cfg: "SimConfig") -> None:
         cc = float(c["c"])
         # §10.3 dissipativity arm (mirrors the §9.5 linear_cubic relaxation):
         # a >= 0, c >= 0, a + c > 0. gamma = g*(a + c*v) >= 0 with no
-        # turnover; pure-quadratic (METHOD_B §10, the Method-A n~+2
+        # turnover; pure-quadratic (docs/calibration.md (Tier-0 ridge), the Method-A n~+2
         # hypothesis) is the a == 0, c > 0 corner.
         if a < 0.0 or cc < 0.0:
             raise ValueError(
                 f"linear_quadratic drag requires a >= 0 and c >= 0 "
                 f"(dissipative; a = 0 is the pure-quadratic variant, "
-                f"METHOD_B §10.3), got a={a!r}, c={cc!r}"
+                f"docs/physics.md §3), got a={a!r}, c={cc!r}"
             )
         if not (a + cc > 0.0):
             raise ValueError(
@@ -312,7 +312,7 @@ def check_drag_config(cfg: "SimConfig") -> None:
                 f"capped_cubic drag requires -4 <= p_tail <= 0 (tail force "
                 f"F ~ v^(p_tail+1) must not grow with v — dissipative "
                 f"softening only; the continuous range was adjudicated for "
-                f"the low-n KE axis, TIER2_SENSITIVITY_ATLAS_PLAN §3.5h, "
+                f"the low-n KE axis, TIER2_SENSITIVITY_ATLAS_PLAN.md §3.5h (tag thesis-final), "
                 f"2026-07-29, superseding the Step-1c set {{0, -1}}), "
                 f"got p_tail={p_tail!r}"
             )
@@ -354,7 +354,7 @@ def check_drag_config(cfg: "SimConfig") -> None:
 
     # --- 3. Drag <-> binding consistency (§6.5.1) ---
     # The drag coefficients and the effective droplet binding are a
-    # jointly-calibrated COUPLED PAIR (TIER0_FINDINGS "Correct drag traps the
+    # jointly-calibrated COUPLED PAIR (TIER0_FINDINGS.md (tag thesis-final) "Correct drag traps the
     # ions"): an in-window-correct drag delivers sub-barrier surface KE, so the
     # binding the run uses must be the one the coefficients were jointly
     # validated with. Enforced like the §6.5 mass arm.

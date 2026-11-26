@@ -139,7 +139,7 @@ def build_drag_cfg(
         identity stays exact and ``validate()`` passes with no escape hatch.
         Default ``None`` = use the bundle's stamped binding.
     m_eff_amu : float or None
-        Optional fixed ion mass [amu] (THESIS_FINAL_GOALS G11.2: the Tier-0
+        Optional fixed ion mass [amu] (docs/calibration.md: the Tier-0
         extraction mass as a parameter). The cfg's ``m_eff_amu`` /
         ``mass_initial_amu`` and the run cfg's ``extraction_mass_amu`` stamp
         are all set to it (the §6.5 fixed-mass guard needs the pair equal).

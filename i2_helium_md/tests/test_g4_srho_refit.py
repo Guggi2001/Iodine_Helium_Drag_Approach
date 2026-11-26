@@ -1,4 +1,4 @@
-"""THESIS_FINAL_GOALS G4: Tier-0 refit surface at the sourced density width.
+"""THESIS_FINAL_GOALS.md G4 (tag thesis-final): Tier-0 refit surface at the sourced density width.
 
 Covers the G4.3 code changes, all without production MD:
 
