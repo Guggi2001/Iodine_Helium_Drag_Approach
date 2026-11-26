@@ -104,8 +104,8 @@ def load_drag_coefficients(
     file without one is a legacy ``linear_cubic`` bundle and loads exactly as
     before (loader contract unchanged). Realised forms and their per-form
     coefficient keys come from the drag module's single-source tables
-    (``linear_cubic`` {a, b}, ``linear_quadratic`` {a, c}, ``power_law``
-    {C, n}; METHOD_B §10.3).
+    (``linear_cubic`` {a, b}, ``linear_quadratic`` {a, c}, ``capped_cubic``
+    {b, v_c, p_tail}).
 
     Parameters
     ----------
@@ -161,7 +161,7 @@ def load_drag_coefficients(
     if form not in REALIZED_FORMS:
         raise ValueError(
             f"drag coefficient file {json_path} declares form {form!r}; "
-            f"loadable forms are {REALIZED_FORMS} ('threshold' is reserved)"
+            f"loadable forms are {REALIZED_FORMS}"
         )
     required = _FIT_PARAM_REQUIRED_KEYS[form]
 

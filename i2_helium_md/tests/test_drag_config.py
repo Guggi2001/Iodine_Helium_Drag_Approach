@@ -37,8 +37,6 @@ from i2_helium_md.physics.drag import (
     DragCoefficients,
     LINEAR_CUBIC,
     LINEAR_QUADRATIC,
-    POWER_LAW,
-    PURE_LINEAR,
 )
 
 # The frozen 9 A extraction mass; both cases share it (verified on disk).
@@ -189,33 +187,6 @@ class TestFormPhaseDissipativityGuard:
         with pytest.raises(ValueError, match=r"a \+ c > 0"):
             check_drag_config(self._cfg(LINEAR_QUADRATIC, {"a": 0.0, "c": 0.0}))
 
-    # --- power_law: C > 0, n >= 1 ---
-    def test_pl_interior_passes(self):
-        check_drag_config(self._cfg(POWER_LAW, {"C": 10.36, "n": 2.056}))
-
-    def test_pl_n_equal_one_boundary_passes(self):
-        # n = 1 is the locked lower fit bound (§10.4.1); gamma -> g*C at rest.
-        check_drag_config(self._cfg(POWER_LAW, {"C": 3.0, "n": 1.0}))
-
-    def test_pl_nonpositive_C_refused(self):
-        for C in (0.0, -2.0):
-            with pytest.raises(ValueError, match="C > 0"):
-                check_drag_config(self._cfg(POWER_LAW, {"C": C, "n": 2.0}))
-
-    def test_pl_n_below_one_refused(self):
-        # n < 1 diverges at rest (would need the inert §3.8 floor) -> refused.
-        with pytest.raises(ValueError, match="n >= 1"):
-            check_drag_config(self._cfg(POWER_LAW, {"C": 10.0, "n": 0.5}))
-
-    # --- pure_linear: a > 0 (the whole dissipativity condition; free-form
-    #     linear ring instrument, TIER2_FREEFORM_LINEAR_TWIN_SWEEP_PLAN §6.1) ---
-    def test_pure_linear_positive_a_passes(self):
-        check_drag_config(self._cfg(PURE_LINEAR, {"a": 27.5}))
-
-    def test_pure_linear_nonpositive_a_refused(self):
-        for a in (0.0, -1.0):
-            with pytest.raises(ValueError, match="a > 0"):
-                check_drag_config(self._cfg(PURE_LINEAR, {"a": a}))
 
 
 # ---------------------------------------------------------------------------
@@ -293,9 +264,9 @@ class TestDragFormGuard:
             check_drag_config(cfg)
 
     def test_drag_form_coeffs_mismatch_rejected(self):
-        # coeffs are linear_cubic but the field claims threshold -> mismatch.
+        # coeffs are linear_cubic but the field claims linear_quadratic -> mismatch.
         cfg = SimConfig(
-            drag_form="threshold", drag_coefficients=_constant_coeffs()
+            drag_form="linear_quadratic", drag_coefficients=_constant_coeffs()
         )
         with pytest.raises(ValueError, match="does not match coefficient form"):
             check_drag_config(cfg)
@@ -564,11 +535,6 @@ _LQ_JSON = {
     "a": 4.0, "c": 11.0, "a_err": 0.5, "c_err": 0.8, "meff_amu": _M_EFF,
     **_METHOD_B_PROVENANCE,
 }
-_PL_JSON = {
-    "form": "power_law",
-    "C": 10.36, "n": 2.056, "C_err": 1.2, "n_err": 0.3, "meff_amu": _M_EFF,
-    **_METHOD_B_PROVENANCE,
-}
 
 
 class TestLoaderFormGeneric:
@@ -584,12 +550,6 @@ class TestLoaderFormGeneric:
         assert coeffs.coefficients == {"a": 4.0, "c": 11.0}
         assert coeffs.extraction_method == "trajectory_matching"
         assert coeffs.effective_binding_energy_I_ion_eV == 0.21
-
-    def test_power_law_round_trip(self, tmp_path):
-        self._write(tmp_path, _PL_JSON)
-        coeffs = load_drag_coefficients(tmp_path, expected_m_eff_amu=_M_EFF)
-        assert coeffs.form == POWER_LAW
-        assert coeffs.coefficients == {"C": 10.36, "n": 2.056}
 
     def test_capped_cubic_round_trip(self, tmp_path):
         self._write(
@@ -611,14 +571,6 @@ class TestLoaderFormGeneric:
         coeffs = load_drag_coefficients(tmp_path, expected_m_eff_amu=_M_EFF)
         assert coeffs.form == LINEAR_CUBIC
 
-    def test_reserved_threshold_form_refused(self, tmp_path):
-        self._write(
-            tmp_path,
-            {"form": "threshold", "F_sat": 1.0, "v0": 1.0, "meff_amu": _M_EFF},
-        )
-        with pytest.raises(ValueError, match="reserved"):
-            load_drag_coefficients(tmp_path, expected_m_eff_amu=_M_EFF)
-
     def test_unknown_form_refused(self, tmp_path):
         self._write(tmp_path, {**_LEGACY_JSON, "form": "exotic"})
         with pytest.raises(ValueError, match="declares form"):
@@ -635,7 +587,7 @@ class TestLoaderFormGeneric:
             load_drag_coefficients(tmp_path, expected_m_eff_amu=_M_EFF)
 
     def test_method_b_provenance_required_for_new_forms_too(self, tmp_path):
-        payload = dict(_PL_JSON)
+        payload = dict(_LQ_JSON)
         del payload["effective_binding_energy_I_ion_eV"]
         self._write(tmp_path, payload)
         with pytest.raises(ValueError, match="Method-B keys"):
@@ -712,8 +664,7 @@ class TestDragPresets:
 class TestEnumCompleteness:
     def test_all_members_present(self):
         assert set(typing.get_args(DragForm)) == {
-            "linear_cubic", "linear_quadratic", "threshold", "power_law",
-            "capped_cubic", "capped_linear_quadratic", "pure_linear",
+            "linear_cubic", "linear_quadratic", "capped_cubic",
         }
         assert set(typing.get_args(DragSpatialGate)) == {
             "density_proportional", "erf_tied", "erf_independent", "sharp"

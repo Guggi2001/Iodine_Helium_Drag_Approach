@@ -19,13 +19,9 @@ import numpy as np
 from .physics.constants import EV, K_B, NU_EVAP_PER_PS, S_ABS_EV
 from .physics.drag import (
     CAPPED_CUBIC,
-    CAPPED_LINEAR_QUADRATIC,
     DragCoefficients,
     LINEAR_CUBIC,
     LINEAR_QUADRATIC,
-    POWER_LAW,
-    PURE_LINEAR,
-    THRESHOLD,
 )
 
 
@@ -49,10 +45,7 @@ CollisionMode = Literal[1, 2, 3]
 # *inert* member, not the design's "primary" (a default config must do nothing
 # surprising).
 # ---------------------------------------------------------------------------
-DragForm = Literal[
-    "linear_cubic", "linear_quadratic", "threshold", "power_law",
-    "capped_cubic", "capped_linear_quadratic", "pure_linear"
-]
+DragForm = Literal["linear_cubic", "linear_quadratic", "capped_cubic"]
 DragSpatialGate = Literal["density_proportional", "erf_tied", "erf_independent", "sharp"]
 MassScenario = Literal["fixed", "biphasic"]
 PickupRateForm = Literal["density_only", "sweeping", "dwell_time"]
@@ -260,11 +253,7 @@ _EVOLVING_MASS_SCENARIOS = ("biphasic",)
 _KNOWN_DRAG_FORMS = (
     LINEAR_CUBIC,
     LINEAR_QUADRATIC,
-    THRESHOLD,
-    POWER_LAW,
     CAPPED_CUBIC,
-    CAPPED_LINEAR_QUADRATIC,
-    PURE_LINEAR,
 )
 
 # Drag-bundle selector enum (THESIS_FINAL_GOALS G4.3 change 6): the three thesis
@@ -380,12 +369,16 @@ RETIRED_FIELDS: dict[str, Retired] = {
     "t_star_ps": Retired(5.0),
     "anchor_mode": Retired("time"),
     "anchor_n_final": Retired(14),
+    # Task 6b: the low-velocity floor existed for power_law n < 1 only; never read.
+    "drag_low_v_floor": Retired(0.0),
 }
 
 #: Live field -> values it can no longer take. A stored run that used one cannot
 #: be rebuilt, so it does not load (handover P5).
 RETIRED_VALUES: dict[str, tuple] = {
     "mass_scenario": ("anchored_discrete",),   # Tier 1a, retired 2026-10-13
+    # Task 6b: drag forms no thesis law uses (counterfactual instruments).
+    "drag_form": ("power_law", "pure_linear", "capped_linear_quadratic", "threshold"),
 }
 
 
@@ -585,7 +578,6 @@ class SimConfig:
     # from; resolved to a directory in presets. Default = the frozen preset law.
     drag_bundle: str = "CC"
     allow_inconsistent_gate_pairing: bool = False        # §6.5.2 refuse -> warn downgrade
-    drag_low_v_floor: float = 0.0         # A/ps; inert for linear_cubic (power_law n<0 only)
 
     # -- Coulomb energy available per ion (birth internal-energy normalisation) --
     coulomb_available_eV: float = 0.80    # eV; provenance stamp (d=9A); NO hard refuse (plan §8)
@@ -1903,26 +1895,6 @@ def check_drag_config(cfg: "SimConfig") -> None:
                 f"linear_quadratic drag requires a + c > 0 (a zero-drag law "
                 f"is not a drag law), got a={a!r}, c={cc!r}"
             )
-    elif form == THRESHOLD:  # unreachable: NotImplemented upstream
-        if not (float(c["F_sat"]) > 0.0 and float(c["v0"]) > 0.0):
-            raise ValueError("threshold drag requires F_sat > 0, v0 > 0")
-    elif form == POWER_LAW:
-        C = float(c["C"])
-        n = float(c["n"])
-        # §10.3: C > 0 keeps the law strictly dissipative for v > 0; n >= 1
-        # keeps gamma = g*C*v**(n-1) finite at v = 0 (an n < 1 law would
-        # diverge at rest and activate the §3.8 drag_low_v_floor obligation
-        # -- the floor stays inert, refused here instead).
-        if not (C > 0.0):
-            raise ValueError(
-                f"power_law drag requires C > 0 (dissipative), got C={C!r}"
-            )
-        if not (n >= 1.0):
-            raise ValueError(
-                f"power_law drag requires n >= 1 (gamma finite at v = 0; "
-                f"METHOD_B §10.3 -- n < 1 would need the inert §3.8 "
-                f"low-velocity floor), got n={n!r}"
-            )
     elif form == CAPPED_CUBIC:
         # Tier-2 Addendum I §I.10 Slice T1: locked pure cubic in-band, tail
         # gamma = b*v_c^2*(v/v_c)^p_tail above the cap. gamma >= 0 everywhere
@@ -1950,51 +1922,6 @@ def check_drag_config(cfg: "SimConfig") -> None:
                 f"the low-n KE axis, TIER2_SENSITIVITY_ATLAS_PLAN §3.5h, "
                 f"2026-07-29, superseding the Step-1c set {{0, -1}}), "
                 f"got p_tail={p_tail!r}"
-            )
-    elif form == CAPPED_LINEAR_QUADRATIC:
-        # Atlas §6.6 counterfactual instrument (2026-07-24): the lq in-band
-        # dissipativity arm (mirrors linear_quadratic: a >= 0, c >= 0,
-        # a + c > 0) plus the capped-tail conditions (mirrors capped_cubic:
-        # v_c > 0, p_tail in the adjudicated {0, -1} set).
-        a = float(c["a"])
-        cc = float(c["c"])
-        v_c = float(c["v_c"])
-        p_tail = float(c["p_tail"])
-        if a < 0.0 or cc < 0.0:
-            raise ValueError(
-                f"capped_linear_quadratic drag requires a >= 0 and c >= 0 "
-                f"(dissipative; METHOD_B §10.3), got a={a!r}, c={cc!r}"
-            )
-        if not (a + cc > 0.0):
-            raise ValueError(
-                f"capped_linear_quadratic drag requires a + c > 0 (a "
-                f"zero-drag law is not a drag law), got a={a!r}, c={cc!r}"
-            )
-        if not (v_c > 0.0):
-            raise ValueError(
-                f"capped_linear_quadratic drag requires v_c > 0 (the cap is "
-                f"a speed; v_c = inf is the linear_quadratic byte-identity "
-                f"limit), got v_c={v_c!r}"
-            )
-        if p_tail not in (0.0, -1.0):
-            raise ValueError(
-                f"capped_linear_quadratic drag requires p_tail in {{0, -1}} "
-                f"(the Step-1c-surviving tail set carried over to the atlas "
-                f"§6.6 instrument; any other exponent needs a fresh "
-                f"adjudication), got p_tail={p_tail!r}"
-            )
-    elif form == PURE_LINEAR:
-        # Free-form linear ring instrument (TIER2_FREEFORM_LINEAR_TWIN_SWEEP
-        # _PLAN §1/§6.1, 2026-07-31): gamma = g*a, the one-parameter
-        # constant-gamma family. a > 0 is the whole dissipativity condition
-        # (a = 0 would be a zero-drag law, not a drag law; there is no
-        # second coefficient to carry it).
-        a = float(c["a"])
-        if not (a > 0.0):
-            raise ValueError(
-                f"pure_linear drag requires a > 0 (one-parameter "
-                f"constant-gamma family; a zero-drag law is not a drag "
-                f"law), got a={a!r}"
             )
     else:  # pragma: no cover -- membership already enforced above
         raise ValueError(f"unknown drag form {form!r}")

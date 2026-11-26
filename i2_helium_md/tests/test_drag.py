@@ -19,12 +19,8 @@ import pytest
 
 from i2_helium_md.physics.drag import (
     CAPPED_CUBIC,
-    CAPPED_LINEAR_QUADRATIC,
     LINEAR_CUBIC,
     LINEAR_QUADRATIC,
-    POWER_LAW,
-    PURE_LINEAR,
-    THRESHOLD,
     DragCoefficients,
     drag_force,
     drag_gamma,
@@ -189,7 +185,7 @@ class TestMassAgnosticism:
 
 
 # ===========================================================================
-# Form dispatch: threshold reserved; lq/pl realised (SLICE1 §5, METHOD_B §10)
+# Form dispatch (METHOD_B §10)
 # ===========================================================================
 def _bundle(form: str, coeffs: dict) -> DragCoefficients:
     return DragCoefficients(
@@ -201,20 +197,10 @@ def _bundle(form: str, coeffs: dict) -> DragCoefficients:
 
 
 class TestFormDispatch:
-    def test_threshold_raises_not_implemented(self):
-        bundle = _bundle(THRESHOLD, {"F_sat": 1.0, "v0": 1.0})
-        v = np.array([1.0])
-        depth = np.array([-10.0])
-        with pytest.raises(NotImplementedError):
-            drag_force(v, depth, bundle, STEEPNESS_A)
-        with pytest.raises(NotImplementedError):
-            drag_gamma(v, depth, bundle, STEEPNESS_A)
-
     @pytest.mark.parametrize(
         "form,coeffs",
         [
             (LINEAR_QUADRATIC, {"a": 1.0, "c": 1.0}),
-            (POWER_LAW, {"C": 6.15, "n": 2.6}),
         ],
     )
     def test_form_phase_families_are_realised(self, form, coeffs):
@@ -229,7 +215,7 @@ class TestFormDispatch:
 # METHOD_B §10 form-phase families: closed forms, v=0 regularity, nesting
 # ===========================================================================
 class TestFormPhaseFamilies:
-    """linear_quadratic / power_law governing equations (METHOD_B §10.3)."""
+    """linear_quadratic governing equations (METHOD_B §10.3)."""
 
     V = np.linspace(0.2, 6.0, 25)         # away from v=0 (division is legal)
     DEPTHS = np.array([-40.0, -5.0, 0.0, 10.0])
@@ -239,8 +225,6 @@ class TestFormPhaseFamilies:
         [
             (LINEAR_QUADRATIC, {"a": 4.0, "c": 11.0}),
             (LINEAR_QUADRATIC, {"a": 0.0, "c": 11.0}),   # pure-quadratic
-            (POWER_LAW, {"C": 10.36, "n": 2.056}),
-            (POWER_LAW, {"C": 3.0, "n": 1.0}),           # n = 1 boundary
         ],
     )
     def test_gamma_closed_form_equals_force_over_v(self, form, coeffs):
@@ -264,18 +248,6 @@ class TestFormPhaseFamilies:
             2.0 + 3.0 * v, rel=1e-12
         )
 
-    def test_power_law_explicit_values(self):
-        # F = g*C*v^n, gamma = g*C*v^(n-1) at unit gate (deep inside).
-        bundle = _bundle(POWER_LAW, {"C": 5.0, "n": 2.5})
-        d = -400.0
-        v = 3.0
-        assert float(drag_force(v, d, bundle, STEEPNESS_A)) == pytest.approx(
-            5.0 * v**2.5, rel=1e-12
-        )
-        assert float(drag_gamma(v, d, bundle, STEEPNESS_A)) == pytest.approx(
-            5.0 * v**1.5, rel=1e-12
-        )
-
     def test_linear_quadratic_gamma_finite_at_rest(self):
         # gamma -> g*a at v = 0 (closed form; division would be 0/0).
         bundle = _bundle(LINEAR_QUADRATIC, {"a": 4.0, "c": 11.0})
@@ -285,24 +257,10 @@ class TestFormPhaseFamilies:
             assert np.isfinite(gam0)
             assert float(gam0) == pytest.approx(g * 4.0)
 
-    def test_power_law_gamma_at_rest_n_above_one_is_zero(self):
-        bundle = _bundle(POWER_LAW, {"C": 10.0, "n": 2.5})
-        gam0 = drag_gamma(0.0, -40.0, bundle, STEEPNESS_A)
-        assert float(gam0) == 0.0
-
-    def test_power_law_gamma_at_rest_n_equal_one_is_g_times_C(self):
-        # numpy 0.0**0.0 == 1.0 realizes the n = 1 limit exactly.
-        bundle = _bundle(POWER_LAW, {"C": 10.0, "n": 1.0})
-        for d in (-40.0, 0.0):
-            g = spatial_gate(d, STEEPNESS_A)
-            gam0 = drag_gamma(0.0, d, bundle, STEEPNESS_A)
-            assert float(gam0) == pytest.approx(g * 10.0)
-
     @pytest.mark.parametrize(
         "form,coeffs",
         [
             (LINEAR_QUADRATIC, {"a": 4.0, "c": 11.0}),
-            (POWER_LAW, {"C": 10.36, "n": 2.056}),
         ],
     )
     def test_dissipative_and_gate_shared(self, form, coeffs):
@@ -315,52 +273,6 @@ class TestFormPhaseFamilies:
             assert np.all(F >= 0.0)
             assert np.all(gam >= 0.0)
             np.testing.assert_allclose(F, gam * self.V, rtol=1e-12)
-
-
-class TestNestingIdentities:
-    """§10.3 cross-check obligations: power_law nests both incumbents EXACTLY.
-
-    power_law(n=2, C=c) == linear_quadratic(a=0, c)   (pure-quadratic)
-    power_law(n=3, C=b) == linear_cubic(a=0, b)       (pure-cubic)
-
-    Analytical identities -- tight tolerance (rtol 1e-12; the only float
-    difference is x*x*x vs x**3.0 evaluation order).
-    """
-
-    V = np.linspace(0.0, 6.0, 31)          # includes v = 0
-    DEPTHS = np.array([-40.0, -5.0, 0.0, 10.0])
-
-    def test_power_law_n2_equals_pure_quadratic(self):
-        c = 11.016050300970692              # the locked c0 scale (§10.4.1)
-        pl = _bundle(POWER_LAW, {"C": c, "n": 2.0})
-        lq = _bundle(LINEAR_QUADRATIC, {"a": 0.0, "c": c})
-        for d in self.DEPTHS:
-            np.testing.assert_allclose(
-                drag_force(self.V, d, pl, STEEPNESS_A),
-                drag_force(self.V, d, lq, STEEPNESS_A),
-                rtol=1e-12, atol=0.0,
-            )
-            np.testing.assert_allclose(
-                drag_gamma(self.V, d, pl, STEEPNESS_A),
-                drag_gamma(self.V, d, lq, STEEPNESS_A),
-                rtol=1e-12, atol=0.0,
-            )
-
-    def test_power_law_n3_equals_pure_cubic(self):
-        b = 2.5153654   # the shared_pure_cubic production scale
-        pl = _bundle(POWER_LAW, {"C": b, "n": 3.0})
-        lc = _bundle(LINEAR_CUBIC, {"a": 0.0, "b": b})
-        for d in self.DEPTHS:
-            np.testing.assert_allclose(
-                drag_force(self.V, d, pl, STEEPNESS_A),
-                drag_force(self.V, d, lc, STEEPNESS_A),
-                rtol=1e-12, atol=0.0,
-            )
-            np.testing.assert_allclose(
-                drag_gamma(self.V, d, pl, STEEPNESS_A),
-                drag_gamma(self.V, d, lc, STEEPNESS_A),
-                rtol=1e-12, atol=0.0,
-            )
 
 
 # ===========================================================================
@@ -630,186 +542,16 @@ class TestSpatialGateSingleSource:
             spatial_gate(0.0, -1.0)
 
 
-class TestCappedLinearQuadratic:
-    """Atlas §6.6 counterfactual form: gamma = g*(a + c*v) (v <= v_c),
-    g*(a + c*v_c)*(v/v_c)^p (v > v_c); F = gamma*v. Mirrors the
-    ``capped_cubic`` tail conventions exactly (shared tail scaffold), and the
-    in-band branch must be the SAME arithmetic as ``linear_quadratic`` --
-    the byte-identity the twin/MD comparison rides on. Analytical pins tight
-    (rtol 1e-12); byte-identity exact (``==``).
-    """
+class TestFreeFormProvenance:
+    """The ``free_form`` extraction-method vocabulary of DragCoefficients."""
 
-    A = 9.805022771384936e-05  # amu/ps (the shared lq artifact value)
-    C = 12.792201727123915     # amu/A  (the shared lq artifact value)
-    V_C = 9.0                  # A/ps   (spot-check case-A cap)
-    DEPTHS = np.array([-400.0, -5.0, 0.0, 10.0])
-    V = np.array([0.0, 0.5, 2.0, 9.0, 9.5, 10.5, 12.0])
-
-    def _capped(self, p_tail, v_c=V_C, a=A, c=C):
-        return _bundle(
-            CAPPED_LINEAR_QUADRATIC,
-            {"a": a, "c": c, "v_c": v_c, "p_tail": p_tail},
-        )
-
-    # --- closed-form pins per branch ---
-    def test_in_band_explicit_values(self):
-        bundle = self._capped(p_tail=-1.0)
-        d, v = -400.0, 2.0
-        assert float(drag_force(v, d, bundle, STEEPNESS_A)) == pytest.approx(
-            self.A * v + self.C * v**2, rel=1e-12
-        )
-        assert float(drag_gamma(v, d, bundle, STEEPNESS_A)) == pytest.approx(
-            self.A + self.C * v, rel=1e-12
-        )
-
-    def test_tail_pm1_constant_force(self):
-        # p_tail = -1: F = g*(a + c*v_c)*v_c CONSTANT above the cap.
-        bundle = self._capped(p_tail=-1.0)
-        d = -400.0
-        F_sat = (self.A + self.C * self.V_C) * self.V_C
-        for v in (10.5, 12.0):
-            assert float(drag_force(v, d, bundle, STEEPNESS_A)) == pytest.approx(
-                F_sat, rel=1e-12
-            )
-            assert float(drag_gamma(v, d, bundle, STEEPNESS_A)) == pytest.approx(
-                F_sat / v, rel=1e-12
-            )
-
-    def test_in_band_byte_identity_with_linear_quadratic(self):
-        # v <= v_c must be the SAME arithmetic as the delivered lq branch
-        # (exact ==, no tolerance): the Tier-0 lq artifact semantics carry.
-        capped = self._capped(p_tail=-1.0)
-        lq = _bundle(LINEAR_QUADRATIC, {"a": self.A, "c": self.C})
-        v_in = self.V[self.V <= self.V_C]
-        for d in self.DEPTHS:
-            np.testing.assert_array_equal(
-                np.asarray(drag_force(v_in, d, capped, STEEPNESS_A)),
-                np.asarray(drag_force(v_in, d, lq, STEEPNESS_A)),
-            )
-            np.testing.assert_array_equal(
-                np.asarray(drag_gamma(v_in, d, capped, STEEPNESS_A)),
-                np.asarray(drag_gamma(v_in, d, lq, STEEPNESS_A)),
-            )
-
-    def test_v_c_inf_byte_identity_with_linear_quadratic(self):
-        # v_c = inf never enters the tail branch: full byte-identity.
-        capped = self._capped(p_tail=-1.0, v_c=np.inf)
-        lq = _bundle(LINEAR_QUADRATIC, {"a": self.A, "c": self.C})
-        for d in self.DEPTHS:
-            np.testing.assert_array_equal(
-                np.asarray(drag_force(self.V, d, capped, STEEPNESS_A)),
-                np.asarray(drag_force(self.V, d, lq, STEEPNESS_A)),
-            )
-
-    @pytest.mark.parametrize("p_tail", [0.0, -1.0, -2.0, -3.0])
-    def test_continuous_at_the_cap(self, p_tail):
-        bundle = self._capped(p_tail=p_tail)
-        d = -5.0
-        g = float(spatial_gate(d, STEEPNESS_A))
-        expected = g * (self.A + self.C * self.V_C)
-        eps = 1e-9
-        for v in (self.V_C - eps, self.V_C, self.V_C + eps):
-            assert float(drag_gamma(v, d, bundle, STEEPNESS_A)) == pytest.approx(
-                expected, rel=1e-6
-            )
-
-    @pytest.mark.parametrize("p_tail", [0.0, -1.0, -2.0, -3.0])
-    def test_dissipative_gate_shared_and_gamma_is_force_over_v(self, p_tail):
-        bundle = self._capped(p_tail=p_tail)
-        for d in self.DEPTHS:
-            F = drag_force(self.V, d, bundle, STEEPNESS_A)
-            gam = drag_gamma(self.V, d, bundle, STEEPNESS_A)
-            assert np.all(F >= 0.0)
-            assert np.all(gam >= 0.0)
-            np.testing.assert_allclose(F, gam * self.V, rtol=1e-12)
-
-    @pytest.mark.parametrize("p_tail", [0.0, -1.0, -2.0, -3.0])
-    def test_no_floating_point_warnings_across_the_cap(self, p_tail):
-        # Mixed arrays (rest + in-band + tail) and v_c = inf: no singular
-        # intermediate may be touched (errstate-raise makes leaks fatal).
-        for v_c in (self.V_C, np.inf):
-            bundle = self._capped(p_tail=p_tail, v_c=v_c)
-            with np.errstate(all="raise"):
-                drag_force(self.V, -5.0, bundle, STEEPNESS_A)
-                drag_gamma(self.V, -5.0, bundle, STEEPNESS_A)
-
-    def test_gamma_at_rest_is_regular_a(self):
-        # v = 0 sits in-band: gamma -> g*a (the lq rest limit), never the tail.
-        bundle = self._capped(p_tail=-1.0)
-        gam0 = float(drag_gamma(0.0, -400.0, bundle, STEEPNESS_A))
-        assert gam0 == pytest.approx(self.A, rel=1e-12)
-
-
-class TestPureLinear:
-    """Free-form linear ring form (TIER2_FREEFORM_LINEAR_TWIN_SWEEP_PLAN §1):
-    gamma = g*a constant in v, F = g*a*v. The family is exactly the a-corner
-    of ``linear_cubic`` (b = 0) -- the identity is locked EXACTLY (``==``),
-    because the MD ring's twin comparison rides on the form being nothing
-    but the constant-gamma law. Analytical pins tight (rtol 1e-12).
-    """
-
-    A = 27.5                    # amu/ps (a ring sub-plateau value)
-    DEPTHS = np.array([-400.0, -40.0, -5.0, 0.0, 10.0])
-    V = np.linspace(0.0, 14.0, 29)   # includes v = 0 and fast-class speeds
-
-    def _lin(self, a=A):
-        return _bundle(PURE_LINEAR, {"a": a})
-
-    def test_explicit_values_at_unit_gate(self):
-        bundle = self._lin()
-        d, v = -400.0, 3.0
-        assert float(drag_force(v, d, bundle, STEEPNESS_A)) == pytest.approx(
-            self.A * v, rel=1e-12
-        )
-        assert float(drag_gamma(v, d, bundle, STEEPNESS_A)) == pytest.approx(
-            self.A, rel=1e-12
-        )
-
-    def test_gamma_constant_in_v_and_regular_at_rest(self):
-        # The defining property of the family: one number sets the force at
-        # every velocity. gamma(v) is exactly constant across the whole grid
-        # (including v = 0 -- no 0/0; closed form).
-        bundle = self._lin()
-        for d in self.DEPTHS:
-            g = spatial_gate(d, STEEPNESS_A)
-            gam = np.asarray(drag_gamma(self.V, d, bundle, STEEPNESS_A))
-            np.testing.assert_array_equal(gam, np.full_like(self.V, g * self.A))
-
-    def test_exact_identity_with_linear_cubic_b0(self):
-        # pure_linear(a) == linear_cubic(a, b = 0) bitwise, force AND gamma:
-        # the a-corner nesting identity (the §10.3 obligation pattern).
-        lin = self._lin()
-        lc = _bundle(LINEAR_CUBIC, {"a": self.A, "b": 0.0})
-        for d in self.DEPTHS:
-            np.testing.assert_array_equal(
-                np.asarray(drag_force(self.V, d, lin, STEEPNESS_A)),
-                np.asarray(drag_force(self.V, d, lc, STEEPNESS_A)),
-            )
-            np.testing.assert_array_equal(
-                np.asarray(drag_gamma(self.V, d, lin, STEEPNESS_A)),
-                np.asarray(drag_gamma(self.V, d, lc, STEEPNESS_A)),
-            )
-
-    def test_dissipative_and_gate_shared(self):
-        # F >= 0 magnitude convention; gamma carries the SAME gate as the
-        # force (FDT coupling carrier, §5.2): F == gamma * v on the grid.
-        bundle = self._lin()
-        for d in self.DEPTHS:
-            F = np.asarray(drag_force(self.V, d, bundle, STEEPNESS_A))
-            gam = np.asarray(drag_gamma(self.V, d, bundle, STEEPNESS_A))
-            assert np.all(F >= 0.0)
-            assert np.all(gam >= 0.0)
-            np.testing.assert_allclose(F, gam * self.V, rtol=1e-12)
-
-    def test_requires_coefficient_a(self):
-        with pytest.raises(ValueError, match="missing"):
-            _bundle(PURE_LINEAR, {})
+    A = 27.5  # amu/ps
 
     def test_free_form_extraction_method_accepted(self):
         # The ring bundles carry the honest provenance vocabulary.
         bundle = DragCoefficients(
-            form=PURE_LINEAR,
-            coefficients={"a": self.A},
+            form=LINEAR_CUBIC,
+            coefficients={"a": self.A, "b": 0.0},
             extraction_mass_model="constant",
             extraction_mass_amu=202.953908,
             extraction_method="free_form",
@@ -822,8 +564,8 @@ class TestPureLinear:
         # binding: a stamp would claim a nonexistent §6.5.1 validation.
         with pytest.raises(ValueError, match="free_form"):
             DragCoefficients(
-                form=PURE_LINEAR,
-                coefficients={"a": self.A},
+                form=LINEAR_CUBIC,
+                coefficients={"a": self.A, "b": 0.0},
                 extraction_mass_model="constant",
                 extraction_mass_amu=202.953908,
                 extraction_method="free_form",

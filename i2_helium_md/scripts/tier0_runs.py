@@ -126,7 +126,7 @@ def build_drag_cfg(
     coeff_overrides : Mapping[str, float] or None
         Optional per-coefficient overrides. Keys **must** be a subset of the
         bundle form's coefficient keys (``linear_cubic`` {a, b},
-        ``linear_quadratic`` {a, c}, ``power_law`` {C, n}); an unknown key is a
+        ``linear_quadratic`` {a, c}); an unknown key is a
         hard error. Default ``None`` = use the committed coefficients exactly.
     e_bind_override : float or None
         Optional effective-binding override [eV]. When given it is wired into

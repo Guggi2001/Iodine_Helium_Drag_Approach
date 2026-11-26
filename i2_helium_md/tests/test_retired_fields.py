@@ -115,6 +115,7 @@ SWITCHED_ON = [
     ("allow_gate_onset_override", True, {}),
     ("t_star_ps", 0.5, {}),
     ("anchor_mode", "onset_strip", {}),
+    ("drag_low_v_floor", 0.5, {}),
 ]
 
 
@@ -153,3 +154,10 @@ def test_anchored_discrete_no_longer_loads(tmp_path):
 def test_retired_values_belong_to_live_fields():
     live = {f.name for f in dataclasses.fields(SimConfig)}
     assert set(config.RETIRED_VALUES) <= live
+
+
+@pytest.mark.parametrize("form", ["power_law", "pure_linear", "capped_linear_quadratic",
+                                  "threshold"])
+def test_removed_drag_forms_no_longer_load(tmp_path, form):
+    with pytest.raises(ValueError, match=form):
+        _stored(tmp_path, drag_form=form).load_cfg()

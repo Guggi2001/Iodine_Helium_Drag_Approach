@@ -737,9 +737,7 @@ def _check_drag_scope(cfg: SimConfig, initial_mass_kg: np.ndarray) -> None:
         )
     if cfg.drag_form not in REALIZED_FORMS:
         unsupported.append(
-            f"drag_form={cfg.drag_form!r} (realised forms: {REALIZED_FORMS}; "
-            "'threshold' is reserved and raises NotImplementedError in "
-            "physics/drag.py)"
+            f"drag_form={cfg.drag_form!r} (realised forms: {REALIZED_FORMS})"
         )
     if cfg.effusive_dynamics:
         unsupported.append("effusive_dynamics")

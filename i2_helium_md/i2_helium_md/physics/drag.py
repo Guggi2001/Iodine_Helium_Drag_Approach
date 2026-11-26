@@ -30,16 +30,6 @@ outside -- the same convention as :func:`i2_helium_md.physics.potentials.droplet
     linear_quadratic {a [amu/ps], c [amu/A]}:
         F_drag = g * (a*v + c*v**2)                  # [c*v**2] = amu*A/ps^2 OK
         gamma  = g * (a + c*v)                       # [c*v]    = amu/ps     OK
-    power_law        {C [amu*A^(1-n)*ps^(n-2)], n [dimensionless]}:
-        F_drag = g * C * v**n                        # amu*A/ps^2 by [C]
-        gamma  = g * C * v**(n-1)                    # amu/ps     by [C]
-    pure_linear      {a [amu/ps]}:
-        F_drag = g * a * v                           # amu*A/ps^2
-        gamma  = g * a                               # amu/ps
-        # the constant-gamma one-parameter family (free-form linear ring,
-        # TIER2_FREEFORM_LINEAR_TWIN_SWEEP_PLAN §1/§6.1): exactly the
-        # a-corner of linear_cubic (b = 0), kept as its own tag so the
-        # cfg.json names the family; identity locked by test.
     capped_cubic     {b [amu*ps/A^2], v_c [A/ps], p_tail [dimensionless]}:
         v <= v_c:  F_drag = g * b*v**3               # the LOCKED pure cubic
                    gamma  = g * b*v**2               # amu/ps
@@ -58,20 +48,14 @@ All unit checks balance to a force / force coefficient; see
 motion; these functions return the **positive magnitude** form and the consumer
 applies ``-F_drag`` along ``v_hat`` at the integrator (Slice 2).
 
-Nesting identities (the §10.3 cross-check obligations, exact by construction):
-``power_law(n=2, C=c) == linear_quadratic(a=0, c)`` (pure-quadratic) and
-``power_law(n=3, C=b) == linear_cubic(a=0, b)`` (pure-cubic).
-
 ``gamma`` is exposed via its **closed form** per form, *never* via
 ``|F_drag|/v``: the two are analytically equal, but the division manufactures a
 ``0/0`` singularity at ``v -> 0`` that the closed forms do not have
-(``gamma -> g*a`` for ``linear_cubic``/``linear_quadratic``; ``gamma -> 0`` for
-``power_law`` with ``n > 1`` and ``-> g*C`` at ``n = 1``). The §3.3 config
-guard enforces ``n >= 1``; an ``n < 1`` law would diverge at rest and would
-activate the §3.8 ``drag_low_v_floor`` obligation (the floor stays inert).
+(``gamma -> g*a`` for ``linear_cubic``/``linear_quadratic``, ``-> 0`` for
+``capped_cubic``).
 
-``threshold`` remains reserved behind the same dispatch and raises
-:class:`NotImplementedError`; see ``SLICE1_GOALS_gated_drag_module.md`` §5.
+The forms ``power_law``, ``capped_linear_quadratic``, ``pure_linear`` and the
+reserved ``threshold`` were removed in handover P5 (no thesis law uses them).
 """
 
 from __future__ import annotations
@@ -84,52 +68,23 @@ import numpy as np
 from ._gates import _erf_complement
 
 
-# Drag-form tags. LINEAR_CUBIC (Slice 1), LINEAR_QUADRATIC and POWER_LAW
-# (METHOD_B §10 form phase), CAPPED_CUBIC (Tier-2 Addendum I §I.10
-# Slice T1: locked pure cubic in-band + {0, -1}-exponent high-v tail),
-# CAPPED_LINEAR_QUADRATIC (atlas §6.6 MD spot-check, 2026-07-24: the lq
-# in-band law under the same tail convention -- counterfactual instrument,
-# never preset-wired), and PURE_LINEAR (free-form linear twin-sweep MD ring,
-# TIER2_FREEFORM_LINEAR_TWIN_SWEEP_PLAN §6.1, 2026-07-31: the constant-gamma
-# one-parameter family gamma = g*a -- counterfactual instrument, never
-# preset-wired; exactly the a-corner of LINEAR_CUBIC, kept as its own tag so
-# a cfg.json names the family it belongs to) are realised; THRESHOLD stays
-# reserved behind the dispatch (see :func:`_raise_unrealised_form`).
+# Drag-form tags: LINEAR_CUBIC (Slice 1; the CC bundle), LINEAR_QUADRATIC
+# (METHOD_B §10 form phase; B2 and B3) and CAPPED_CUBIC (Tier-2 Addendum I
+# §I.10 Slice T1: locked pure cubic in-band + a softened high-v tail; h405).
 LINEAR_CUBIC = "linear_cubic"
 LINEAR_QUADRATIC = "linear_quadratic"
-THRESHOLD = "threshold"
-POWER_LAW = "power_law"
 CAPPED_CUBIC = "capped_cubic"
-CAPPED_LINEAR_QUADRATIC = "capped_linear_quadratic"
-PURE_LINEAR = "pure_linear"
 
 # Required coefficient keys per form (variable arity by form, §3.8).
-# POWER_LAW's amplitude key is "C" (METHOD_B §10.3/§10.5 raw-{C, n} stamp);
-# the historical Method-A export 18A/power/fit_parameters.json keeps its
-# legacy "gamma" key -- it is frozen evidence read once for the locked C0
-# anchor constant, never loaded through load_drag_coefficients.
 _REQUIRED_COEFF_KEYS: dict[str, tuple[str, ...]] = {
     LINEAR_CUBIC: ("a", "b"),            # amu/ps, amu*ps/A^2
     LINEAR_QUADRATIC: ("a", "c"),        # amu/ps, amu/A
-    THRESHOLD: ("F_sat", "v0"),          # amu*A/ps^2, A/ps
-    POWER_LAW: ("C", "n"),               # amu*A^(1-n)*ps^(n-2), dimensionless
     CAPPED_CUBIC: ("b", "v_c", "p_tail"),  # amu*ps/A^2, A/ps, dimensionless
-    # amu/ps, amu/A, A/ps, dimensionless
-    CAPPED_LINEAR_QUADRATIC: ("a", "c", "v_c", "p_tail"),
-    PURE_LINEAR: ("a",),                 # amu/ps
 }
 
-# The forms with realised force/gamma branches below -- the single source for
-# the loader's form acceptance and the Slice-4 driver's scope guard. THRESHOLD
-# is deliberately absent (reserved; out of the METHOD_B §10 form-phase scope).
-REALIZED_FORMS: tuple[str, ...] = (
-    LINEAR_CUBIC,
-    LINEAR_QUADRATIC,
-    POWER_LAW,
-    CAPPED_CUBIC,
-    CAPPED_LINEAR_QUADRATIC,
-    PURE_LINEAR,
-)
+# The realised forms -- the single source for the loader's form acceptance and
+# the driver's scope guard.
+REALIZED_FORMS: tuple[str, ...] = (LINEAR_CUBIC, LINEAR_QUADRATIC, CAPPED_CUBIC)
 
 _VALID_MASS_MODELS = ("constant", "time_resolved")
 
@@ -137,9 +92,8 @@ _VALID_MASS_MODELS = ("constant", "time_resolved")
 # "force_balance" = Method A (direct F_drag-vs-v regression, the original
 # pipeline); "trajectory_matching" = Method B (joint {a, b, E_bind} fit by
 # forward-integrated trajectory RMSE); "free_form" = NOT extracted -- a
-# counterfactual free-form parameter selected by a twin-scan instrument
-# (first use: the pure_linear MD ring, TIER2_FREEFORM_LINEAR_TWIN_SWEEP_PLAN
-# §6.1; the mass fields then describe the selection instrument's context and
+# counterfactual free-form parameter selected by a twin-scan instrument (the
+# mass fields then describe the selection instrument's context and
 # effective_binding_energy_I_ion_eV must be None -- no §6.5.1 joint
 # calibration exists to claim).
 _VALID_EXTRACTION_METHODS = ("force_balance", "trajectory_matching", "free_form")
@@ -156,14 +110,11 @@ class DragCoefficients:
     Attributes
     ----------
     form : str
-        Drag-form tag, one of ``{LINEAR_CUBIC, LINEAR_QUADRATIC, THRESHOLD,
-        POWER_LAW}``. ``THRESHOLD`` is reserved (not realised).
+        Drag-form tag, one of ``{LINEAR_CUBIC, LINEAR_QUADRATIC, CAPPED_CUBIC}``.
     coefficients : Mapping[str, float]
         Form-tagged, variable-arity coefficients. ``LINEAR_CUBIC``:
         ``{"a": <amu/ps>, "b": <amu*ps/A^2>}``; ``LINEAR_QUADRATIC``:
-        ``{"a": <amu/ps>, "c": <amu/A>}``; ``POWER_LAW``:
-        ``{"C": <amu*A^(1-n)*ps^(n-2)>, "n": <dimensionless>}``;
-        ``CAPPED_CUBIC``: ``{"b": <amu*ps/A^2>, "v_c": <A/ps>,
+        ``{"a": <amu/ps>, "c": <amu/A>}``; ``CAPPED_CUBIC``: ``{"b": <amu*ps/A^2>, "v_c": <A/ps>,
         "p_tail": <dimensionless, -4 <= p_tail <= 0 (config-load guard;
         §3.5h adjudication 2026-07-29)>}``.
     extraction_mass_model : str
@@ -277,16 +228,7 @@ class DragCoefficients:
 
 
 def _raise_unrealised_form(form: str) -> None:
-    """Raise for any form not realised (explicit, never silent)."""
-    if form == THRESHOLD:
-        raise NotImplementedError(
-            f"drag form {THRESHOLD!r} is reserved but not realised (explicitly "
-            f"out of the METHOD_B §10 form-phase scope; see "
-            f"DRAG_PORT_DESIGN_DECISIONS.md §3.7). Realised forms: "
-            f"{LINEAR_CUBIC!r}, {LINEAR_QUADRATIC!r}, {POWER_LAW!r}, "
-            f"{CAPPED_CUBIC!r}."
-        )
-    # DragCoefficients.__post_init__ already rejects unknown forms; defensive.
+    """Raise for a form without a branch (``DragCoefficients`` already rejects them)."""
     raise ValueError(f"unknown drag form {form!r}")
 
 
@@ -337,14 +279,8 @@ def drag_force(v, depth, coeffs: DragCoefficients, steepness: float) -> np.ndarr
 
         linear_cubic:     F_drag = g(depth) * (a*v + b*v**3)
         linear_quadratic: F_drag = g(depth) * (a*v + c*v**2)
-        power_law:        F_drag = g(depth) * C * v**n
-        pure_linear:      F_drag = g(depth) * a*v
         capped_cubic:     F_drag = g(depth) * b*v**3                (v <= v_c)
                           F_drag = g(depth) * b*v_c**2 * v * (v/v_c)**p_tail
-                                                                    (v >  v_c)
-        capped_linear_quadratic:
-                          F_drag = g(depth) * (a*v + c*v**2)        (v <= v_c)
-                          F_drag = g(depth) * (a + c*v_c) * v * (v/v_c)**p_tail
                                                                     (v >  v_c)
 
     Returns the **positive magnitude** form (drag opposes motion); the consumer
@@ -360,7 +296,7 @@ def drag_force(v, depth, coeffs: DragCoefficients, steepness: float) -> np.ndarr
     depth : array_like
         ``r_atom - r_droplet`` in Angstrom (negative inside).
     coeffs : DragCoefficients
-        Form-tagged coefficient bundle (``threshold`` is reserved).
+        Form-tagged coefficient bundle.
     steepness : float
         Gate width in Angstrom (> 0).
 
@@ -369,10 +305,6 @@ def drag_force(v, depth, coeffs: DragCoefficients, steepness: float) -> np.ndarr
     np.ndarray
         Drag-force magnitude in amu*A/ps^2.
 
-    Raises
-    ------
-    NotImplementedError
-        If ``coeffs.form`` is the reserved ``threshold`` form.
     """
     v = np.asarray(v, dtype=float)
     g = spatial_gate(depth, steepness)
@@ -384,13 +316,6 @@ def drag_force(v, depth, coeffs: DragCoefficients, steepness: float) -> np.ndarr
         a = float(coeffs.coefficients["a"])
         c = float(coeffs.coefficients["c"])
         return g * (a * v + c * v**2)
-    if coeffs.form == POWER_LAW:
-        C = float(coeffs.coefficients["C"])
-        n = float(coeffs.coefficients["n"])
-        return g * C * v**n
-    if coeffs.form == PURE_LINEAR:
-        a = float(coeffs.coefficients["a"])
-        return g * (a * v)
     if coeffs.form == CAPPED_CUBIC:
         b = float(coeffs.coefficients["b"])
         v_c = float(coeffs.coefficients["v_c"])
@@ -402,19 +327,6 @@ def drag_force(v, depth, coeffs: DragCoefficients, steepness: float) -> np.ndarr
             return g * (b * v**3)
         tail, v_t, tail_pow = masked
         return g * np.where(tail, b * v_c**2 * v_t * tail_pow, b * v**3)
-    if coeffs.form == CAPPED_LINEAR_QUADRATIC:
-        a = float(coeffs.coefficients["a"])
-        c = float(coeffs.coefficients["c"])
-        v_c = float(coeffs.coefficients["v_c"])
-        p_tail = float(coeffs.coefficients["p_tail"])
-        masked = _capped_cubic_tail_factor(v, v_c, p_tail)
-        if masked is None:
-            # In-band everywhere (v_c = inf byte-identity with linear_quadratic).
-            return g * (a * v + c * v**2)
-        tail, v_t, tail_pow = masked
-        return g * np.where(
-            tail, (a + c * v_c) * v_t * tail_pow, a * v + c * v**2
-        )
     _raise_unrealised_form(coeffs.form)
 
 
@@ -449,21 +361,13 @@ def drag_gamma(v, depth, coeffs: DragCoefficients, steepness: float) -> np.ndarr
 
         linear_cubic:     gamma = g(depth) * (a + b*v**2)
         linear_quadratic: gamma = g(depth) * (a + c*v)
-        power_law:        gamma = g(depth) * C * v**(n-1)
-        pure_linear:      gamma = g(depth) * a
         capped_cubic:     gamma = g(depth) * b*v**2                 (v <= v_c)
                           gamma = g(depth) * b*v_c**2 * (v/v_c)**p_tail
-                                                                    (v >  v_c)
-        capped_linear_quadratic:
-                          gamma = g(depth) * (a + c*v)              (v <= v_c)
-                          gamma = g(depth) * (a + c*v_c) * (v/v_c)**p_tail
                                                                     (v >  v_c)
 
     Exposed via the **closed form**, *not* ``|F_drag|/v``: analytically equal,
     but the division is singular at ``v -> 0`` where the closed forms are
-    regular (``gamma -> g*a`` for ``linear_cubic``/``linear_quadratic``;
-    ``gamma -> 0`` for ``power_law`` with ``n > 1``, ``-> g*C`` at ``n = 1`` --
-    the §3.3 guard enforces ``n >= 1``, where ``v**(n-1)`` is finite at rest).
+    regular (``gamma -> g*a`` for ``linear_cubic``/``linear_quadratic``).
     Later consumed by *both* the O-step rate ``gamma/m`` and the FDT noise
     amplitude ``sqrt(2*gamma*kB*Teff)``; carries the **same** ``g(depth)`` as
     :func:`drag_force` (hard FDT coupling, §5.2), so the noise the future
@@ -476,7 +380,7 @@ def drag_gamma(v, depth, coeffs: DragCoefficients, steepness: float) -> np.ndarr
     depth : array_like
         ``r_atom - r_droplet`` in Angstrom (negative inside).
     coeffs : DragCoefficients
-        Form-tagged coefficient bundle (``threshold`` is reserved).
+        Form-tagged coefficient bundle.
     steepness : float
         Gate width in Angstrom (> 0).
 
@@ -486,10 +390,6 @@ def drag_gamma(v, depth, coeffs: DragCoefficients, steepness: float) -> np.ndarr
         Friction force-coefficient in amu/ps. Finite at ``v = 0`` for every
         realised form within its guard-validated coefficient domain.
 
-    Raises
-    ------
-    NotImplementedError
-        If ``coeffs.form`` is the reserved ``threshold`` form.
     """
     v = np.asarray(v, dtype=float)
     g = spatial_gate(depth, steepness)
@@ -501,17 +401,6 @@ def drag_gamma(v, depth, coeffs: DragCoefficients, steepness: float) -> np.ndarr
         a = float(coeffs.coefficients["a"])
         c = float(coeffs.coefficients["c"])
         return g * (a + c * v)
-    if coeffs.form == POWER_LAW:
-        C = float(coeffs.coefficients["C"])
-        n = float(coeffs.coefficients["n"])
-        # n >= 1 (guard-enforced) keeps v**(n-1) finite at v = 0; numpy's
-        # 0.0**0.0 == 1.0 realizes the n = 1 limit gamma -> g*C exactly.
-        return g * C * v ** (n - 1.0)
-    if coeffs.form == PURE_LINEAR:
-        a = float(coeffs.coefficients["a"])
-        # full_like keeps the v-broadcast shape the other closed forms have;
-        # the value is bitwise linear_cubic(a, b = 0)'s g*(a + 0.0).
-        return g * np.full_like(v, a)
     if coeffs.form == CAPPED_CUBIC:
         b = float(coeffs.coefficients["b"])
         v_c = float(coeffs.coefficients["v_c"])
@@ -524,16 +413,4 @@ def drag_gamma(v, depth, coeffs: DragCoefficients, steepness: float) -> np.ndarr
             return g * (b * v**2)
         tail, _v_t, tail_pow = masked
         return g * np.where(tail, b * v_c**2 * tail_pow, b * v**2)
-    if coeffs.form == CAPPED_LINEAR_QUADRATIC:
-        a = float(coeffs.coefficients["a"])
-        c = float(coeffs.coefficients["c"])
-        v_c = float(coeffs.coefficients["v_c"])
-        p_tail = float(coeffs.coefficients["p_tail"])
-        masked = _capped_cubic_tail_factor(v, v_c, p_tail)
-        if masked is None:
-            # In-band everywhere (v_c = inf byte-identity with
-            # linear_quadratic); v = 0 sits here, clear of the tail power.
-            return g * (a + c * v)
-        tail, _v_t, tail_pow = masked
-        return g * np.where(tail, (a + c * v_c) * tail_pow, a + c * v)
     _raise_unrealised_form(coeffs.form)
