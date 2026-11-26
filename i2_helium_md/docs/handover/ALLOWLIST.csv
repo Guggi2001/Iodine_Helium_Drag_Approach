@@ -360,7 +360,6 @@ tests/test_battery_score.py,test,,,rewire,reads options that change: self_bound_
 tests/test_bimodal_gaussian_fit.py,test,,,keep,
 tests/test_biphasic_config.py,test,,,rewire,"covers kept and removed code, or imports a moved script"
 tests/test_biphasic_step.py,test,,,rewire,reads options that change: allow_gate_onset_override cooling_spatial_gate dissociation_ladder gate_onset_override_eV he_capture_velocity helium_density_profile ladder_electronic_picture mass_scenario noise_form pickup_occupancy_cap pickup_rate_form
-tests/test_birth_position_law.py,test,,,rewire,reads options that change: birth_position_law
 tests/test_boltzmann_overlay.py,test,,,keep,[U] 2026-11-25: future work (VMI / covariance)
 tests/test_checkpoint.py,test,,,rewire,"covers kept and removed code, or imports a moved script"
 tests/test_collisions.py,test,,,keep,
@@ -375,8 +374,6 @@ tests/test_distribution_compare.py,test,,,rewire,reads options that change: vali
 tests/test_drag.py,test,,,rewire,"covers kept and removed code, or imports a moved script"
 tests/test_drag_bundle_ids.py,test,,,rewire,"covers kept and removed code, or imports a moved script; needs deleted: gen_tier2_g413_ridge_battery"
 tests/test_drag_config.py,test,,,rewire,"covers kept and removed code, or imports a moved script"
-tests/test_droplet_prior_config.py,test,,,rewire,reads options that change: droplet_prior_delta droplet_prior_mean_N droplet_size_prior droplet_size_sampler_mode
-tests/test_droplet_prior_sampler.py,test,,,rewire,loads the twin by path; needs deleted: tier2_h2b_forward_model
 tests/test_droplet_sizes.py,test,,,keep,
 tests/test_energy_balance.py,test,,,keep,[U] energy balance stays in plot_run_summary
 tests/test_evaporation.py,test,,,keep,
@@ -465,17 +462,11 @@ SimConfig.R0_GS_angstrom,option,,B2=2.666; B3=2.666; h405=2.666; T0_18A=18.0; T0
 SimConfig.deltaR0_angstrom,option,,B2=0.0; B3=0.0; h405=0.0; T0_18A=0.0; T0_18A_stuck=0.0; T0_9A=0.0; T0_9A_h405=0.0; HS_9A=0.0; HS_18A=0.0; HS_long_preset=0.0,keep,
 SimConfig.T_particles_K,option,,B2=0.4; B3=0.4; h405=0.4; T0_18A=0.4; T0_18A_stuck=0.4; T0_9A=0.4; T0_9A_h405=0.4; HS_9A=0.4; HS_18A=0.4; HS_long_preset=0.4,keep,
 SimConfig.single_initial_position,option,,B2=False; B3=False; h405=False; T0_18A=True; T0_18A_stuck=True; T0_9A=True; T0_9A_h405=True; HS_9A=True; HS_18A=True; HS_long_preset=False,keep,
-SimConfig.birth_position_law,option,,B2=boltzmann; B3=boltzmann; h405=boltzmann; T0_18A=boltzmann; T0_18A_stuck=boltzmann; T0_9A=boltzmann; T0_9A_h405=boltzmann; HS_9A=boltzmann; HS_18A=boltzmann; HS_long_preset=boltzmann,rewire,single value: field goes
-SimConfig.initial_position_margin_angstrom,option,,B2=0.0; B3=0.0; h405=0.0; T0_18A=0.0; T0_18A_stuck=0.0; T0_9A=0.0; T0_9A_h405=0.0; HS_9A=0.0; HS_18A=0.0; HS_long_preset=0.0,keep,
 SimConfig.partner_interaction,option,,B2=True; B3=True; h405=True; T0_18A=True; T0_18A_stuck=True; T0_9A=True; T0_9A_h405=True; HS_9A=True; HS_18A=True; HS_long_preset=True,keep,
 SimConfig.use_single_droplet_size,option,,B2=False; B3=False; h405=False; T0_18A=True; T0_18A_stuck=True; T0_9A=True; T0_9A_h405=True; HS_9A=True; HS_18A=True; HS_long_preset=False,keep,
 SimConfig.single_droplet_size,option,,B2=2000; B3=2000; h405=2000; T0_18A=2000; T0_18A_stuck=2000; T0_9A=2000; T0_9A_h405=2000; HS_9A=2000; HS_18A=2000; HS_long_preset=2000,keep,
 SimConfig.p_source_mbar,option,,B2=40.0; B3=40.0; h405=40.0; T0_18A=40.0; T0_18A_stuck=40.0; T0_9A=40.0; T0_9A_h405=40.0; HS_9A=40.0; HS_18A=40.0; HS_long_preset=40.0,keep,
 SimConfig.T_source_K,option,,B2=14.0; B3=14.0; h405=14.0; T0_18A=14.0; T0_18A_stuck=14.0; T0_9A=14.0; T0_9A_h405=14.0; HS_9A=14.0; HS_18A=14.0; HS_long_preset=14.0,keep,
-SimConfig.droplet_size_prior,option,,B2=legacy; B3=legacy; h405=legacy; T0_18A=legacy; T0_18A_stuck=legacy; T0_9A=legacy; T0_9A_h405=legacy; HS_9A=legacy; HS_18A=legacy; HS_long_preset=legacy,rewire,single value: field goes
-SimConfig.droplet_prior_mean_N,option,,B2=2000.0; B3=2000.0; h405=2000.0; T0_18A=2000.0; T0_18A_stuck=2000.0; T0_9A=2000.0; T0_9A_h405=2000.0; HS_9A=2000.0; HS_18A=2000.0; HS_long_preset=2000.0,rewire,read only by the non-legacy priors; follows droplet_size_prior
-SimConfig.droplet_prior_delta,option,,B2=0.625; B3=0.625; h405=0.625; T0_18A=0.625; T0_18A_stuck=0.625; T0_9A=0.625; T0_9A_h405=0.625; HS_9A=0.625; HS_18A=0.625; HS_long_preset=0.625,rewire,read only by the non-legacy priors; follows droplet_size_prior
-SimConfig.droplet_size_sampler_mode,option,,B2=post_pickup; B3=post_pickup; h405=post_pickup; T0_18A=post_pickup; T0_18A_stuck=post_pickup; T0_9A=post_pickup; T0_9A_h405=post_pickup; HS_9A=post_pickup; HS_18A=post_pickup; HS_long_preset=post_pickup,rewire,single value post_pickup: field goes
 SimConfig.potential_steepness,option,,B2=14.2; B3=14.2; h405=14.2; T0_18A=14.2; T0_18A_stuck=14.2; T0_9A=14.2; T0_9A_h405=14.2; HS_9A=14.2; HS_18A=14.2; HS_long_preset=14.2,keep,
 SimConfig.potential_steepness_molecule,option,,B2=14.3324; B3=14.3324; h405=14.3324; T0_18A=14.3324; T0_18A_stuck=14.3324; T0_9A=14.3324; T0_9A_h405=14.3324; HS_9A=14.3324; HS_18A=14.3324; HS_long_preset=14.3324,keep,
 SimConfig.binding_energy_I_atom_K,option,,B2=318.43; B3=318.43; h405=318.43; T0_18A=318.43; T0_18A_stuck=318.43; T0_9A=318.43; T0_9A_h405=318.43; HS_9A=318.43; HS_18A=318.43; HS_long_preset=318.43,keep,

@@ -118,6 +118,9 @@ SWITCHED_ON = [
     ("drag_low_v_floor", 0.5, {}),
     ("effusive_dynamics", True, {}),
     ("hard_sphere_collision_mode", 1, {}),
+    ("birth_position_law", "uniform_volume", {}),
+    ("droplet_size_sampler_mode", "raw", {}),
+    ("droplet_prior_delta", 0.8, {"droplet_size_prior": "kornilov_lognormal"}),
 ]
 
 

@@ -542,7 +542,6 @@ def _thesis_battery_base(member: str) -> SimConfig:
         R0_GS_angstrom=2.666,
         single_initial_position=False,
         use_single_droplet_size=False,
-        droplet_size_sampler_mode="post_pickup",
         binding_energy_molecule_K=313.2,
         # Drag acts where helium is: 3.5 A density gate.
         drag_spatial_gate="erf_independent",

@@ -258,7 +258,7 @@ def law_columns(cfg) -> dict[str, Any]:
             "e_bind_eV": float(cfg.binding_energy_I_ion_eV),
             "E0_eV": float(cfg.internal_energy_partition_fraction * cfg.coulomb_available_eV),
             "tau_ps": float(cfg.internal_energy_cooling_tau_ps),
-            "sampler": cfg.droplet_size_sampler_mode,
+            "sampler": "post_pickup",
             "gate_A": float(cfg.drag_gate_steepness)}
 
 
@@ -291,7 +291,7 @@ def score_pool(pool_dir: Path, label: str) -> dict[str, float | int | str]:
     read = read_confirmation_detection(
         load_detection_result(pool_dir / "detection.npz"), label=label)
     return {
-        **score_row(label, "pooled", cfg.droplet_size_sampler_mode, "-", read, ab, ked),
+        **score_row(label, "pooled", "post_pickup", "-", read, ab, ked),
         **tail_columns(read, ked),
         **law_columns(cfg),
         "num_molecules": int(cfg.num_molecules),

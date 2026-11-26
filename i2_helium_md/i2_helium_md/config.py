@@ -14,8 +14,6 @@ import warnings
 from dataclasses import MISSING, dataclass, field, replace
 from typing import Literal, Optional
 
-import numpy as np
-
 from .physics.constants import EV, K_B, NU_EVAP_PER_PS, S_ABS_EV
 from .physics.drag import (
     CAPPED_CUBIC,
@@ -131,13 +129,6 @@ DetectionCoulombClosure = Literal["none", "partner_aware"]
 # detection stage alike. epsilon = 0, so a lifted cascade runs to bare I+.
 SelfBoundGateRelease = Literal["never", "decoupled"]
 
-# Slice T7 (Tier-2 plan §I.11): birth-position law for the molecule centre.
-# ``boltzmann`` is the delivered thermal sampler (byte-inert default);
-# ``uniform_volume`` is the 1D twin's L1 ensemble law — p(r) ∝ r² on
-# [0, R − margin], hard surface margin, no smoothing. A twin-parity /
-# capability arm, not a physical claim (plan §I.11.0 NB 2026-07-16).
-BirthPositionLaw = Literal["boltzmann", "uniform_volume"]
-
 # OQ-J adjudication (2026-07-17; Tier-2 plan §I.11.2 item 1, findings §4n/I59):
 # the velocity/momentum convention of the generative evaporation channel.
 # ``cold`` (byte-inert default) leaves the shed He at rest in the LAB frame —
@@ -184,54 +175,6 @@ InitialShellModel = Literal["full", "density_tied", "bare"]
 # biphasic column-0 seed only (the E_int(0) onset). Biphasic-only by guard
 # (check_internal_energy_partition_config); a parameter-free arm, not a knob.
 InternalEnergyPartitionLaw = Literal["constant", "sigma_proportional"]
-
-# Slice T8 (Tier-2 plan §I.11.3; the D4 family): the droplet-size prior.
-# ``legacy`` (byte-inert default) keeps the delivered boolean-driven dispatch
-# exactly — fixed N under ``use_single_droplet_size=True``, else the ported
-# pickup-cell MC (``sampling.droplet_sizes.sample_droplet_sizes``, source-
-# correlation ⟨N⟩). The analytic arms are the Wave-10/11 closed-form family
-# every scan and the Step-1c closure basin were computed on (T8-D2, the twin's
-# convention verbatim): ``kornilov_lognormal`` draws lnN ~ Normal(mu_ln, δ)
-# with mu_ln = ln(droplet_prior_mean_N) − δ²/2 (Kornilov 2009 width δ);
-# ``pickup_weighted_lognormal`` is that family × N^(2/3) (geometric pickup
-# cross-section bias), drawn exactly as the shifted ln-normal
-# mu_ln' = mu_ln + (2/3)δ² — deliberately NOT re-centered (the realized-mean
-# shift ≈ ⟨N⟩·e^(2δ²/3) IS the pickup physics). Both truncated to the twin's
-# proposal window below (T8-D3, exact inverse-CDF draw — no importance
-# weighting on the MD side). Read by ``simulation.initial_state`` only; the
-# per-molecule radii then flow through the delivered per-ion plumbing
-# (birth laws, gate depths, T5 dressing, relaxation, detection) unchanged.
-DropletSizePrior = Literal[
-    "legacy", "kornilov_lognormal", "pickup_weighted_lognormal"
-]
-
-# Atlas stage 2b / G0-1 (TIER2_SENSITIVITY_ATLAS_PLAN §3.2, §3.5): which
-# distribution the ``legacy`` sampled-size branch returns. Before this field the
-# mode was hardcoded ``"post_pickup"`` at the one call site
-# (``simulation.initial_state``), so ``"raw"`` was unreachable from config even
-# though ``sampling.droplet_sizes.sample_droplet_sizes`` has always supported it.
-#
-# * ``post_pickup`` (default — byte-inert): the pickup + evaporation chain, i.e.
-#   the raw ln-normal biased by the geometric pickup cross-section N^(2/3). This
-#   is what legacy MATLAB production and the ``main``-branch port ran
-#   (realized N̄ ≈ 16.4k, R̄ ≈ 54 Å at 40 bar / 14 K).
-# * ``raw``: the raw source-correlation ln-normal, no pickup weighting
-#   (N̄ ≈ 12.6k, R̄ ≈ 49.4 Å at the same source conditions). Identified as the
-#   parent document's own droplet ensemble: its quoted R range 34–68.3 Å matches
-#   the raw q05/q95 (34.9 / 68.7 Å), not post-pickup's (37.7 / 74.1 Å)
-#   — D0 §15.5/§15.6.
-#
-# Read only by the ``legacy`` sampled branch (``droplet_size_prior="legacy"``
-# with ``use_single_droplet_size=False``); guard-refused off-default elsewhere,
-# so it cannot ride silently inert (the T7 margin-under-boltzmann precedent).
-DropletSizeSamplerMode = Literal["raw", "post_pickup"]
-
-# The analytic-prior truncation window [He atoms] — the uniform-in-lnN proposal
-# support of the forward-model twin (removed in handover P4; the window stays
-# the T8 prior's definition). Discarded mass is closed-form (``analytic_prior_truncated_mass``):
-# ≈ 0.14 % at δ = 0.625, ≈ 1.5 % at δ = 0.80 about ⟨N⟩ = 2000.
-DROPLET_PRIOR_N_LO = 250.0
-DROPLET_PRIOR_N_HI = 16000.0
 
 # Mass<->coefficient consistency band (§6.5/§6.6). A *physical* statement -- the
 # drag curve is mass-insensitive within ~1-2 He -- NOT a user knob. 8.0 amu is
@@ -379,6 +322,14 @@ RETIRED_FIELDS: dict[str, Retired] = {
     "custom_DFT_start": Retired(False),
     "hard_sphere_collision_mode": Retired(3),
     "scattering_probability": Retired(0.004),
+    # Task 7b: sampler selectors with one stored value. The birth law is the
+    # thermal (Boltzmann) sampler, droplet sizes the legacy post-pickup chain.
+    "birth_position_law": Retired("boltzmann"),
+    "initial_position_margin_angstrom": Retired(0.0),
+    "droplet_size_prior": Retired("legacy"),
+    "droplet_prior_mean_N": Retired(2000.0, ignored_when=("droplet_size_prior", "legacy")),
+    "droplet_prior_delta": Retired(0.625, ignored_when=("droplet_size_prior", "legacy")),
+    "droplet_size_sampler_mode": Retired("post_pickup"),
 }
 
 #: The drag surface set together with ``drag_coefficients`` (C5.3).
@@ -536,11 +487,6 @@ class SimConfig:
     deltaR0_angstrom: float = 0.0       # width of initial R distribution
     T_particles_K: float = 0.4          # translational temperature in droplet
     single_initial_position: bool = True    # all at droplet center
-    # Slice T7: molecule-centre birth law + hard surface margin [Å].
-    # The margin is read only under ``uniform_volume`` (guard-refused
-    # otherwise — no silent carry); firm band {3, 4.67, 6} Å (H.2b D5).
-    birth_position_law: BirthPositionLaw = "boltzmann"
-    initial_position_margin_angstrom: float = 0.0
     partner_interaction: bool = True    # include I-I X potential
 
     # ------------------------------------------------------------------
@@ -554,18 +500,6 @@ class SimConfig:
     # bar. The name stays as-is because renaming it changes cfg.json.
     p_source_mbar: float = 40.0
     T_source_K: float = 14.0            # nozzle temperature
-    # Slice T8 (plan §I.11.3): analytic droplet-size prior (the D4 family).
-    # The family parameters are read only under the analytic arms
-    # (guard-refused off-default under ``legacy`` — no silent carry);
-    # δ family {0.40, 0.625, 0.80} Sourced (Kornilov 2009), ⟨N⟩ = 2000 the
-    # D4 pin. See the ``DropletSizePrior`` block for the exact law.
-    droplet_size_prior: DropletSizePrior = "legacy"
-    droplet_prior_mean_N: float = 2000.0
-    droplet_prior_delta: float = 0.625
-    # Atlas G0-1: which distribution the legacy sampled-size branch returns.
-    # Default "post_pickup" reproduces every pre-field run bit-for-bit; "raw"
-    # is the parent document's ensemble. Read only by that branch (guarded).
-    droplet_size_sampler_mode: DropletSizeSamplerMode = "post_pickup"
 
     # droplet solvation potential
     potential_steepness: float = 14.2                # atoms
@@ -851,8 +785,6 @@ class SimConfig:
             raise ValueError("num_molecules must be positive")
         if self.dt_neutral <= 0 or self.dt_ion <= 0:
             raise ValueError("timesteps must be positive")
-        check_birth_position_config(self)
-        check_droplet_prior_config(self)
         check_drag_config(self)
         check_ladder_config(self)
         check_solvation_cooling_config(self)
@@ -913,62 +845,6 @@ def _require_pairing(
         raise ValueError(
             f"{field}={trigger!r} requires {dep_field}={dep_value!r}: {reason}; "
             f"got {dep_field}={actual!r}."
-        )
-
-
-# ---------------------------------------------------------------------------
-# Slice T7 birth-position-law config-load guard (Tier-2 plan §I.11)
-# ---------------------------------------------------------------------------
-_KNOWN_BIRTH_POSITION_LAWS = ("boltzmann", "uniform_volume")
-
-
-def check_birth_position_config(cfg: "SimConfig") -> None:
-    """Validate the birth-position surface of ``cfg`` at config-load (Slice T7).
-
-    Rules
-    -----
-    1. ``birth_position_law`` must be a known selector (typo guard).
-    2. ``initial_position_margin_angstrom`` must be finite and >= 0.
-    3. The margin belongs to the ``uniform_volume`` law only: a non-zero
-       margin under ``boltzmann`` is refused loudly (no silent carry —
-       CLAUDE.md rule 2 convention).
-    4. ``uniform_volume`` under ``single_initial_position=True`` is refused
-       (review fix 2026-07-18): ``build_initial_state`` zeroes ``r0`` after
-       sampling, so the advertised law would be silently inert on positions
-       while still shifting the RNG draw stream (the uniform draw count
-       differs from the Boltzmann rejection sampler's) — the run would
-       reproduce neither the boltzmann leg nor the uniform_volume one.
-
-    The margin-vs-droplet-radius bound is enforced at sampling time
-    (:func:`i2_helium_md.sampling.radial_positions.sample_radial_positions`),
-    where the per-molecule radii are known.
-    """
-    _reject_unknown_enum(
-        cfg.birth_position_law,
-        _KNOWN_BIRTH_POSITION_LAWS,
-        field="birth_position_law",
-    )
-    margin = cfg.initial_position_margin_angstrom
-    if not np.isfinite(margin) or margin < 0.0:
-        raise ValueError(
-            "initial_position_margin_angstrom must be finite and >= 0; "
-            f"got {margin!r}"
-        )
-    if cfg.birth_position_law == "boltzmann" and margin != 0.0:
-        raise ValueError(
-            "initial_position_margin_angstrom is defined for "
-            "birth_position_law='uniform_volume' only; got "
-            f"margin={margin} under 'boltzmann' (set the margin to 0.0 "
-            "or select the uniform_volume law)"
-        )
-    if cfg.birth_position_law == "uniform_volume" and cfg.single_initial_position:
-        raise ValueError(
-            "birth_position_law='uniform_volume' requires "
-            "single_initial_position=False: build_initial_state zeroes r0 "
-            "under single_initial_position=True, so the uniform_volume law "
-            "would be silently inert on positions while still shifting the "
-            "RNG draw stream (set single_initial_position=False or keep the "
-            "boltzmann default)"
         )
 
 
@@ -1241,8 +1117,8 @@ def check_initial_shell_config(cfg: "SimConfig") -> None:
     ``density_tied`` under center-pinned births (``single_initial_position=
     True``) is deliberately **legal**: the arm is then *physically* inert
     (``rho_hat(center) ≈ 1`` → ``n_0 = 21`` exactly — the H.3b wiring
-    oracle), and unlike the T7 ``uniform_volume`` case there is no RNG
-    draw-stream shift, so nothing is silently broken.
+    oracle) and there is no RNG draw-stream shift, so nothing is silently
+    broken.
 
     Raises
     ------
@@ -1320,100 +1196,6 @@ def check_internal_energy_partition_config(cfg: "SimConfig") -> None:
             "silently inert otherwise (keep the 'constant' default there)"
         ),
     )
-
-
-# ---------------------------------------------------------------------------
-# Tier-2 Slice T8 droplet-size-prior config-load guard (plan §I.11.3)
-# ---------------------------------------------------------------------------
-_KNOWN_DROPLET_SIZE_PRIORS = (
-    "legacy", "kornilov_lognormal", "pickup_weighted_lognormal"
-)
-_KNOWN_DROPLET_SIZE_SAMPLER_MODES = ("raw", "post_pickup")
-
-
-def check_droplet_prior_config(cfg: "SimConfig") -> None:
-    """Validate the droplet-size-prior surface of ``cfg`` at config-load (T8).
-
-    Rules
-    -----
-    1. ``droplet_size_prior`` must be a known selector (typo guard).
-    2. The analytic arms sample per-molecule sizes, so they are meaningless
-       under ``use_single_droplet_size=True`` — the fixed-size branch never
-       reads the family; refused loudly instead of silently inert (the
-       T5/T6/E2 pairing convention).
-    3. Under ``legacy`` the family parameters (``droplet_prior_mean_N``,
-       ``droplet_prior_delta``) are never read: any off-default value would
-       be silently ignored and is refused (the T7 margin-under-boltzmann
-       precedent).
-    4. Under an analytic arm the family must be well-formed: ``delta > 0``
-       and the mean inside the truncation window ``[DROPLET_PRIOR_N_LO,
-       DROPLET_PRIOR_N_HI]`` — a mean outside it would silently discard
-       most of the prior mass (no-silent-caps).
-    5. ``droplet_size_sampler_mode`` must be a known selector (typo guard),
-       and its non-default ``"raw"`` value is refused wherever the legacy
-       sampled branch does not run — under an analytic prior arm or under
-       ``use_single_droplet_size=True`` neither branch reads it, so it would
-       be silently inert (atlas G0-1; the rule-3 precedent).
-
-    Raises
-    ------
-    ValueError
-        On any of the five rules above.
-    """
-    _reject_unknown_enum(
-        cfg.droplet_size_prior,
-        _KNOWN_DROPLET_SIZE_PRIORS,
-        field="droplet_size_prior",
-    )
-    _reject_unknown_enum(
-        cfg.droplet_size_sampler_mode,
-        _KNOWN_DROPLET_SIZE_SAMPLER_MODES,
-        field="droplet_size_sampler_mode",
-    )
-    if cfg.droplet_size_sampler_mode != "post_pickup" and (
-        cfg.droplet_size_prior != "legacy" or cfg.use_single_droplet_size
-    ):
-        raise ValueError(
-            f"droplet_size_sampler_mode={cfg.droplet_size_sampler_mode!r} is "
-            f"read only by the legacy sampled-size branch "
-            f"(droplet_size_prior='legacy' with use_single_droplet_size=False); "
-            f"got droplet_size_prior={cfg.droplet_size_prior!r}, "
-            f"use_single_droplet_size={cfg.use_single_droplet_size!r}, where it "
-            f"would be silently ignored. Keep the 'post_pickup' default there."
-        )
-    for arm in ("kornilov_lognormal", "pickup_weighted_lognormal"):
-        _require_pairing(
-            field="droplet_size_prior", value=cfg.droplet_size_prior,
-            trigger=arm, dep_field="use_single_droplet_size",
-            dep_value=False, actual=cfg.use_single_droplet_size,
-            reason=(
-                "the fixed-size branch never samples droplet sizes, so the "
-                "advertised analytic family would be silently inert (keep "
-                "the 'legacy' default there)"
-            ),
-        )
-    if cfg.droplet_size_prior == "legacy":
-        if cfg.droplet_prior_mean_N != 2000.0 or cfg.droplet_prior_delta != 0.625:
-            raise ValueError(
-                f"droplet_prior_mean_N/droplet_prior_delta are read only by the "
-                f"analytic droplet_size_prior arms; under 'legacy' the "
-                f"off-default values ({cfg.droplet_prior_mean_N!r}, "
-                f"{cfg.droplet_prior_delta!r}) would be silently ignored. "
-                f"Select an analytic arm or keep the defaults (2000.0, 0.625)."
-            )
-    else:
-        if not (cfg.droplet_prior_delta > 0.0):
-            raise ValueError(
-                f"droplet_prior_delta must be > 0 for the analytic "
-                f"droplet-size priors; got {cfg.droplet_prior_delta!r}"
-            )
-        if not (DROPLET_PRIOR_N_LO < cfg.droplet_prior_mean_N < DROPLET_PRIOR_N_HI):
-            raise ValueError(
-                f"droplet_prior_mean_N must lie inside the truncation window "
-                f"({DROPLET_PRIOR_N_LO}, {DROPLET_PRIOR_N_HI}) He — outside it "
-                f"the truncated draw would silently discard most of the prior "
-                f"mass; got {cfg.droplet_prior_mean_N!r}"
-            )
 
 
 # ---------------------------------------------------------------------------

@@ -26,7 +26,6 @@ from ..physics.interactions import partner_interaction_neutral
 from ..physics.potentials import droplet_potential
 from ..sampling.droplet_sizes import (
     sample_droplet_sizes,
-    sample_droplet_sizes_analytic,
 )
 from ..sampling.orientations import sample_orientations
 from ..sampling.radial_positions import sample_radial_positions
@@ -71,21 +70,12 @@ def build_initial_state(
 
     N = cfg.num_molecules
 
-    # 1. Sample droplet sizes -> per-molecule droplet count.
-    #    Slice T8 (plan §I.11.3): the analytic D4 arms bypass the legacy
-    #    boolean dispatch entirely; under the byte-inert 'legacy' default the
-    #    branch pair below is literally the pre-T8 code.
-    if cfg.droplet_size_prior != "legacy":
-        droplet_counts = sample_droplet_sizes_analytic(cfg, rng=rng)
-    elif cfg.use_single_droplet_size:
+    # 1. Sample droplet sizes -> per-molecule droplet count: a fixed N, or
+    #    the post-pickup chain of the source distribution.
+    if cfg.use_single_droplet_size:
         droplet_counts = np.full(N, cfg.single_droplet_size, dtype=float)
     else:
-        # Atlas G0-1: the mode was hardcoded "post_pickup" here, which is also
-        # the field default -- so every pre-field run stays bit-identical while
-        # "raw" (the parent document's ensemble, D0 §15.6) becomes reachable.
-        droplet_counts = sample_droplet_sizes(
-            cfg, mode=cfg.droplet_size_sampler_mode, rng=rng
-        )
+        droplet_counts = sample_droplet_sizes(cfg, rng=rng)
 
     # 2. Convert N -> droplet radius (Angstrom). Bulk-density formula.
     droplet_radii_per_molecule = droplet_radius_bulk_angstrom(droplet_counts)
