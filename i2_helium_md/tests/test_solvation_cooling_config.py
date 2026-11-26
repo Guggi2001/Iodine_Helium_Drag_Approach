@@ -14,6 +14,7 @@ from i2_helium_md import SimConfig
 from i2_helium_md.config import check_solvation_cooling_config
 from i2_helium_md.physics.constants import N_STAR, S_ABS_EV
 from i2_helium_md.physics.solvation_cooling import e_electrostriction_eV
+from i2_helium_md.physics.dissociation_ladder import LADDER_PICTURE
 
 
 def test_default_config_cooling_surface_is_valid():
@@ -67,7 +68,7 @@ def test_electrostriction_binding_property_matches_module():
     cfg = SimConfig()
     expected = e_electrostriction_eV(
         N_STAR,
-        picture=cfg.ladder_electronic_picture,
+        picture=LADDER_PICTURE,
         kappa=cfg.ladder_steepness,
         s_abs_eV=cfg.solv_struct_asymptote_eV,
     )

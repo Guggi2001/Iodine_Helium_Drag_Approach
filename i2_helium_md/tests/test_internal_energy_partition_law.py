@@ -38,6 +38,7 @@ from i2_helium_md.simulation.checkpoint import NeutralCheckpoint
 from i2_helium_md.simulation.ion_initial_state import build_initial_ion_state
 from i2_helium_md.simulation.neutral import run_neutral_propagation
 from i2_helium_md.simulation.run_directory import RunDirectory
+from i2_helium_md.physics.dissociation_ladder import LADDER_PICTURE
 
 
 # ---------------------------------------------------------------------------
@@ -94,7 +95,7 @@ def _sigma(cfg, n):
     numerator/denominator; the independent oracle."""
     return ladder_cumsum(
         n,
-        picture=cfg.ladder_electronic_picture,
+        picture=LADDER_PICTURE,
         kappa=cfg.ladder_steepness,
         ladder=resolve_ladder(
             cfg.dissociation_ladder, cfg.tabulated_ladder_rungs_eV

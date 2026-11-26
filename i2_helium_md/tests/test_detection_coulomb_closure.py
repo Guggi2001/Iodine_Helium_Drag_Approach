@@ -33,6 +33,7 @@ from i2_helium_md.simulation.ion_propagation_step import (
 
 from tests.test_detection_stage import _detect_cfg, _far_seed, _ladder
 from i2_helium_md.physics.dissociation_ladder import d0_of_n, ladder_cumsum
+from i2_helium_md.physics.dissociation_ladder import LADDER_PICTURE
 
 # A realistic coupling: 14.4 eV*A in amu*A^3/ps^2 (~1.39e5).
 K_MD = float(_eV_to_amu_ang2_ps2(14.39964548))
@@ -419,7 +420,7 @@ class TestStageClosure:
 
 class TestMarginalPartnerSafeguard:
     def _escaped_partner_seed(self, cfg):
-        e_int = 0.5 * float(d0_of_n(21, picture=cfg.ladder_electronic_picture,
+        e_int = 0.5 * float(d0_of_n(21, picture=LADDER_PICTURE,
                                     kappa=cfg.ladder_steepness))
         seed = _far_seed(cfg, n_shell=21, E_int_eV=e_int, inside=True, speed=5.0)
         seed.positions_z[1:, 0] = 1.0e5        # ion 0's partner (2) escaped

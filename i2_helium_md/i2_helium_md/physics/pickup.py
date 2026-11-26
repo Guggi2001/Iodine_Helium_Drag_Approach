@@ -41,12 +41,9 @@ uniform ``rng.random()``; :func:`pickup_step_components` draws one vectorized
 order across the two channels is documented for one-event-per-step bookkeeping (A13) but
 is *frozen* only at the Phase-C schema/driver, not here.
 
-Rule-2 arms
------------
-Only ``pickup_rate_form="density_only"`` and ``he_capture_velocity="at_rest"`` are built.
-``sweeping`` / ``dwell_time`` (rate form) and ``thermal`` (capture velocity) are valid
-config enum members (a carrying config round-trips) but **unbuilt**: they raise
-``NotImplementedError`` lazily here, at point-of-use, never at config-load.
+The rate is density-only and the He is captured at rest (``u_He = 0``); the unbuilt
+``sweeping`` / ``dwell_time`` rate forms and the ``thermal`` capture velocity were
+removed in handover P5.
 """
 
 from __future__ import annotations
@@ -59,9 +56,6 @@ from .constants import MASS_HE_AMU, N_STAR
 from .internal_energy_budget import dE_int_pickup_eV
 from .mass_jump import capture, capture_velocity_components
 
-# Built vs. declared-but-unbuilt (rule-2) arms.
-_BUILT_PICKUP_RATE_FORM = "density_only"
-_BUILT_HE_CAPTURE_VELOCITY = "at_rest"
 _KNOWN_OCCUPANCY_CAPS = ("langmuir", "none")
 
 
@@ -98,26 +92,6 @@ class PickupResult:
     fired: bool
 
 
-def _resolve_u_he(he_capture_velocity: str) -> float:
-    """Resolve the incoming-He velocity for the capture reset [A/ps].
-
-    ``at_rest`` -> ``0.0`` (production). ``thermal`` is a Tier-3 rule-2 arm: it is a
-    valid config member (config-load accepts it) but unbuilt, so it raises
-    ``NotImplementedError`` here at point-of-use.
-    """
-    if he_capture_velocity == _BUILT_HE_CAPTURE_VELOCITY:
-        return 0.0
-    if he_capture_velocity == "thermal":
-        raise NotImplementedError(
-            "he_capture_velocity='thermal' is a declared-but-unbuilt rule-2 arm "
-            "(Tier 3); only 'at_rest' (u_He=0) is built in Phase B."
-        )
-    raise ValueError(
-        f"unknown he_capture_velocity {he_capture_velocity!r}; "
-        f"expected 'at_rest' or 'thermal'."
-    )
-
-
 def lambda_attach(
     rho_ratio,
     n,
@@ -126,7 +100,6 @@ def lambda_attach(
     n_star: int = N_STAR,
     p: float = 1.0,
     cap: str = "langmuir",
-    pickup_rate_form: str = "density_only",
 ):
     r"""Per-ion attachment rate ``lambda_0 * (rho_He/rho_bulk) * (1 - n/n*)_+^p`` [ps^-1].
 
@@ -149,9 +122,6 @@ def lambda_attach(
     cap : {"langmuir", "none"}, optional
         ``langmuir`` applies the saturation factor ``(1 - n/n*)_+^p``; ``none`` recovers
         the density-only limit (factor ``1``, cap inert).
-    pickup_rate_form : {"density_only", ...}, optional
-        Only ``density_only`` is built; ``sweeping`` / ``dwell_time`` raise
-        ``NotImplementedError`` (rule-2 arms).
 
     Returns
     -------
@@ -161,18 +131,11 @@ def lambda_attach(
 
     Raises
     ------
-    NotImplementedError
-        If ``pickup_rate_form`` is a valid-but-unbuilt rule-2 arm.
     ValueError
         If ``cap`` is not a recognised occupancy-cap selector, or ``lambda0 < 0``
         (a negative rate makes ``P_attach < 0`` -- the channel would silently
         never fire).
     """
-    if pickup_rate_form != _BUILT_PICKUP_RATE_FORM:
-        raise NotImplementedError(
-            f"pickup_rate_form={pickup_rate_form!r} is a declared-but-unbuilt rule-2 "
-            f"arm; only 'density_only' is built in Phase B (MASS §5)."
-        )
     if cap not in _KNOWN_OCCUPANCY_CAPS:
         raise ValueError(
             f"unknown pickup occupancy cap {cap!r}; expected one of {_KNOWN_OCCUPANCY_CAPS}."
@@ -254,8 +217,6 @@ def pickup_step(
     n_star: int = N_STAR,
     p: float = 1.0,
     cap: str = "langmuir",
-    pickup_rate_form: str = "density_only",
-    he_capture_velocity: str = "at_rest",
     ladder=None,
     m_he_amu: float = MASS_HE_AMU,
 ) -> PickupResult:
@@ -287,18 +248,15 @@ def pickup_step(
         Injected tabulated ladder (Slice T2, §I.10) threaded to
         ``dE_int_pickup_eV``; ``picture``/``kappa`` are ignored when set.
         ``None`` (default) is the byte-inert Form-U path.
-    n_star, p, cap, pickup_rate_form, he_capture_velocity, m_he_amu
-        Occupancy/cap/reset knobs (see :func:`lambda_attach`, :func:`_resolve_u_he`).
+    n_star, p, cap, m_he_amu
+        Occupancy/cap knobs (see :func:`lambda_attach`) and the He mass; the He is
+        captured at rest.
 
     Returns
     -------
     PickupResult
     """
-    u_he = _resolve_u_he(he_capture_velocity)
-    lam = lambda_attach(
-        rho_ratio, n, lambda0=lambda0, n_star=n_star, p=p, cap=cap,
-        pickup_rate_form=pickup_rate_form,
-    )
+    lam = lambda_attach(rho_ratio, n, lambda0=lambda0, n_star=n_star, p=p, cap=cap)
     p_attach = attach_probability(lam, dt_ps)
     fired = bool(float(rng.random()) < p_attach)
 
@@ -312,7 +270,7 @@ def pickup_step(
             fired=False,
         )
 
-    cap_res = capture(v, m_amu, m_he_amu=m_he_amu, u_he=u_he)
+    cap_res = capture(v, m_amu, m_he_amu=m_he_amu)
     dE_int = dE_int_pickup_eV(n, f_ret=f_ret, picture=picture, kappa=kappa,
                               ladder=ladder)
     return PickupResult(
@@ -342,8 +300,6 @@ def pickup_step_components(
     n_star: int = N_STAR,
     p: float = 1.0,
     cap: str = "langmuir",
-    pickup_rate_form: str = "density_only",
-    he_capture_velocity: str = "at_rest",
     ladder=None,
     m_he_amu: float = MASS_HE_AMU,
 ):
@@ -376,21 +332,17 @@ def pickup_step_components(
         Each an ``(M,)`` array (``fired`` boolean, ``n_plus`` integer), mirroring the
         tuple discipline of ``mass_jump.cold_shed_velocity_components``.
     """
-    u_he = _resolve_u_he(he_capture_velocity)
     n_arr = np.asarray(n)
     m_arr = np.asarray(m_amu, dtype=float)
 
-    lam = lambda_attach(
-        rho_ratio, n_arr, lambda0=lambda0, n_star=n_star, p=p, cap=cap,
-        pickup_rate_form=pickup_rate_form,
-    )
+    lam = lambda_attach(rho_ratio, n_arr, lambda0=lambda0, n_star=n_star, p=p, cap=cap)
     p_attach = np.asarray(attach_probability(lam, dt_ps), dtype=float)
     draws = rng.random(size=p_attach.shape)
     fired = draws < p_attach
 
     # Would-be capture for every ion (cheap, vectorized); non-fired results discarded.
     vx_c, vy_c, vz_c, m_c, dE_mt_c = capture_velocity_components(
-        vx, vy, vz, m_arr, m_he_amu=m_he_amu, u_he=u_he,
+        vx, vy, vz, m_arr, m_he_amu=m_he_amu,
     )
     dE_int_c = np.asarray(
         dE_int_pickup_eV(n_arr, f_ret=f_ret, picture=picture, kappa=kappa,

@@ -14,6 +14,7 @@ import numpy as np
 
 from i2_helium_md.physics.constants import N_STAR
 from i2_helium_md.physics.dissociation_ladder import d0_of_n, tabulated_ladder
+from i2_helium_md.physics.dissociation_ladder import LADDER_PICTURE
 
 
 def form_u_rungs(picture="statistical_mixture", kappa=1.0, length=N_STAR + 11):
@@ -26,7 +27,7 @@ def form_u_rungs(picture="statistical_mixture", kappa=1.0, length=N_STAR + 11):
 def form_u_rungs_for(cfg, length=N_STAR + 11):
     """:func:`form_u_rungs` at ``cfg``'s (picture, kappa)."""
     return form_u_rungs(
-        picture=cfg.ladder_electronic_picture,
+        picture=LADDER_PICTURE,
         kappa=cfg.ladder_steepness,
         length=length,
     )

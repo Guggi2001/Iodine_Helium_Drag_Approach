@@ -57,7 +57,7 @@ from ..physics.collisions import (
 )
 from ..physics.baoab import BaoabStep
 from ..physics.constants import EV, MASS_HE_AMU, MASS_I_ION_AMU, U
-from ..physics.dissociation_ladder import resolve_ladder
+from ..physics.dissociation_ladder import LADDER_PICTURE, resolve_ladder
 from ..physics.evaporation import evaporation_step_components
 from ..physics.helium_density import rho_he_ratio
 from ..physics.internal_energy_budget import pickup_bath_release_eV
@@ -484,9 +484,6 @@ def biphasic_step_fired(
     ------
     ValueError
         If ``state.n_shell`` is ``None`` (biphasic requires genuine occupancy state).
-    NotImplementedError
-        If ``cfg.helium_density_profile`` selects the declared-but-unbuilt
-        ``'tabulated'`` arm (a lazy point-of-use refusal, rule-2 contract).
     ValueError
         If the ladder surface is invalid (Slice T2: ``resolve_ladder`` refuses
         ``dissociation_ladder='tabulated'`` without a rung table -- no silent
@@ -511,7 +508,7 @@ def biphasic_step_fired(
     ladder = resolve_ladder(cfg.dissociation_ladder, cfg.tabulated_ladder_rungs_eV)
 
     dt = cfg.dt_ion
-    picture = cfg.ladder_electronic_picture
+    picture = LADDER_PICTURE
     kappa = cfg.ladder_steepness
     s_abs = cfg.solv_struct_asymptote_eV
     f_ret = cfg.internal_energy_retained_fraction
@@ -520,17 +517,8 @@ def biphasic_step_fired(
 
     # Helium-density spatial gate at the pre-step positions (shared drag surface),
     # computed up front because BOTH the K2 cooling arm (below) and the pickup channel
-    # read it. Only the analytic erf-complement profile is built; 'tabulated' is a
-    # valid config enum (declared rule-2 arm) whose sourced data array does not exist
-    # yet, so selecting it fails lazily here at point-of-use -- the same contract as
-    # pickup_rate_form='sweeping' / he_capture_velocity='thermal'. Pure + RNG-free, so
-    # hoisting it above the K2 block does not perturb the frozen two-draw stream.
-    if cfg.helium_density_profile != "erf_complement":
-        raise NotImplementedError(
-            f"helium_density_profile={cfg.helium_density_profile!r} is a "
-            "declared-but-unbuilt rule-2 arm for the biphasic pickup density "
-            "gate; only 'erf_complement' is built (physics/helium_density.py)."
-        )
+    # read it (the analytic erf-complement profile). Pure + RNG-free, so hoisting it
+    # above the K2 block does not perturb the frozen two-draw stream.
     depth = _depth(state.x, state.y, state.z, droplet_radii)
     rho_ratio = rho_he_ratio(depth, steepness=gate_steepness)
 
@@ -574,9 +562,7 @@ def biphasic_step_fired(
     n_p, m_p, vx_p, vy_p, vz_p, dE_int_p, dE_mt_p, fired_p = pickup_step_components(
         rng=rng, n=n_e, vx=vx_e, vy=vy_e, vz=vz_e, m_amu=m_e, rho_ratio=rho_ratio,
         lambda0=cfg.pickup_rate_coefficient, f_ret=f_ret, picture=picture, kappa=kappa,
-        dt_ps=dt, p=cfg.pickup_occupancy_exponent, cap=cfg.pickup_occupancy_cap,
-        pickup_rate_form=cfg.pickup_rate_form,
-        he_capture_velocity=cfg.he_capture_velocity, ladder=ladder,
+        dt_ps=dt, p=cfg.pickup_occupancy_exponent, ladder=ladder,
     )
     E_int = E_int + dE_int_p                                  # S1 heat (+f_ret*D_0) on fire
     E_mass_transfer = E_mass_transfer + _amu_ang2_ps2_to_eV(dE_mt_p)

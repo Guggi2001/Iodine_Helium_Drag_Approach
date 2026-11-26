@@ -288,7 +288,7 @@ def capture(
         Captured He mass [amu] (default :data:`MASS_HE_AMU`). Must be ``> 0``.
     u_he : float, optional
         Incoming He velocity [A/ps], broadcast against ``v_minus`` (default ``0.0`` --
-        the production ``he_capture_velocity="at_rest"`` arm). A ``thermal`` He velocity
+        the production capture at rest). A ``thermal`` He velocity
         is a Tier-3 rule-2 arm resolved by the caller, not here. NB a *scalar* ``u_he``
         broadcasts per-component, i.e. an He velocity vector ``(u, u, u)`` -- inert at
         ``u = 0`` but wrong for a thermal speed; the ``thermal`` arm must pass a

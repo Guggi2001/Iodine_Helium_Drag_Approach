@@ -41,7 +41,7 @@ import numpy as np
 
 from ..config import SimConfig
 from ..physics.constants import EV, MASS_HE_AMU, MASS_I_ION_AMU, U
-from ..physics.dissociation_ladder import resolve_ladder
+from ..physics.dissociation_ladder import LADDER_PICTURE, resolve_ladder
 from ..physics.helium_density import rho_he_ratio
 from ..physics.interactions import partner_interaction_ion
 from ..physics.internal_energy_budget import e_int_onset_eV, sigma_partition_factor
@@ -285,7 +285,7 @@ def build_initial_ion_state(
         # is vectorised).
         E_pot_eV[:, 0] += e_bind_pair_eV(
             n0_initial,
-            picture=cfg.ladder_electronic_picture,
+            picture=LADDER_PICTURE,
             kappa=cfg.ladder_steepness,
             ladder=resolve_ladder(
                 cfg.dissociation_ladder, cfg.tabulated_ladder_rungs_eV
@@ -305,7 +305,7 @@ def build_initial_ion_state(
         E_int_eV[:, 0] = onset * sigma_partition_factor(
             n0_initial,
             law=cfg.internal_energy_partition_law,
-            picture=cfg.ladder_electronic_picture,
+            picture=LADDER_PICTURE,
             kappa=cfg.ladder_steepness,
             ladder=resolve_ladder(
                 cfg.dissociation_ladder, cfg.tabulated_ladder_rungs_eV

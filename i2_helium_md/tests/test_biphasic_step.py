@@ -39,6 +39,7 @@ from i2_helium_md.simulation.ion_propagation_step import (
     _E_kin_eV,
 )
 from i2_helium_md.simulation.neutral import run_neutral_propagation
+from i2_helium_md.physics.dissociation_ladder import LADDER_PICTURE
 
 # Shared "minimal valid biphasic SimConfig" helper -- single source in the
 # config-guard suite (CLAUDE.md principle 1); the local wrapper only flips the
@@ -159,7 +160,7 @@ class TestBiphasicInitialState:
         cfg, ion, ion_fixed, _, e_bind_pair_eV = biphasic_init
         e_bind = e_bind_pair_eV(
             ANCHOR_N_START,
-            picture=cfg.ladder_electronic_picture,
+            picture=LADDER_PICTURE,
             kappa=cfg.ladder_steepness,
         )
         assert e_bind < 0.0  # -Sigma(21) < 0
@@ -332,7 +333,7 @@ def _five_term_residual(state, new, cfg):
         state.mass_kg, state.vx, state.vy, state.vz
     )
     e_bind = lambda ns: e_bind_pair_eV(  # noqa: E731
-        ns, picture=cfg.ladder_electronic_picture, kappa=cfg.ladder_steepness
+        ns, picture=LADDER_PICTURE, kappa=cfg.ladder_steepness
     )
     dE_pot_bind = np.asarray(e_bind(new.n_shell)) - np.asarray(e_bind(state.n_shell))
     dE_dis = new.E_dissip_eV - state.E_dissip_eV
@@ -362,8 +363,8 @@ class TestIsolatedEventClosure:
             evap_rrk_dof=1.0,                   # s=1 -> bracket=1, k=nu in band
         )
         n0 = 4
-        d0 = d0_of_n(n0, picture=cfg.ladder_electronic_picture, kappa=cfg.ladder_steepness)
-        sig = ladder_cumsum(n0, picture=cfg.ladder_electronic_picture, kappa=cfg.ladder_steepness)
+        d0 = d0_of_n(n0, picture=LADDER_PICTURE, kappa=cfg.ladder_steepness)
+        sig = ladder_cumsum(n0, picture=LADDER_PICTURE, kappa=cfg.ladder_steepness)
         e_int = 0.5 * (d0 + sig)             # safely inside the shedding band
         state = _biphasic_state(n0=n0, e_int=e_int, two_N=6)
         rng = np.random.default_rng(0)
@@ -407,8 +408,8 @@ class TestConfigThreadingThroughDriver:
         cfg_overrides.setdefault("evap_rrk_dof", 1.0)                  # s=1 -> bracket=1, k=nu in band
         cfg = _biphasic_cfg(**cfg_overrides)
         n0 = 4
-        d0 = d0_of_n(n0, picture=cfg.ladder_electronic_picture, kappa=cfg.ladder_steepness)
-        sig = ladder_cumsum(n0, picture=cfg.ladder_electronic_picture, kappa=cfg.ladder_steepness)
+        d0 = d0_of_n(n0, picture=LADDER_PICTURE, kappa=cfg.ladder_steepness)
+        sig = ladder_cumsum(n0, picture=LADDER_PICTURE, kappa=cfg.ladder_steepness)
         e_int = 0.5 * (d0 + sig)                # inside the shedding band: d0 < E_int < Sigma(n)
         state = _biphasic_state(n0=n0, e_int=e_int, two_N=6)
         return cfg, state, d0, e_int
@@ -556,17 +557,6 @@ class TestDriverGuards:
         with pytest.raises(NotImplementedError, match="drag_coefficients"):
             run_ion_propagation(cfg, _tiny_neutral())
 
-    def test_tabulated_density_profile_refused_lazily(self):
-        # 'tabulated' is a valid config enum whose sourced data array is a
-        # deferred rule-2 carry; biphasic_step must refuse it at point-of-use
-        # instead of silently substituting the analytic erf gate.
-        cfg = _biphasic_cfg(helium_density_profile="tabulated")
-        state = _biphasic_state()
-        with pytest.raises(NotImplementedError, match="helium_density_profile"):
-            biphasic_step(
-                state, rng=np.random.default_rng(0), cfg=cfg,
-                droplet_radii=np.full(6, 30.0), gate_steepness=14.2,
-            )
 
     def test_tabulated_ladder_without_rungs_refused_lazily(self):
         # Slice T2 (§I.10) supersedes the 2026-07-02 point-of-use refusal: the
@@ -652,7 +642,7 @@ class TestBothFireShedThenPickup:
             evap_rate_prefactor_per_ps=1.0e4,  # P_shed ~ 1 (certain fire)
             evap_rrk_dof=1.0,                  # s=1 -> k=nu inside the band
         )
-        picture, kappa = cfg.ladder_electronic_picture, cfg.ladder_steepness
+        picture, kappa = LADDER_PICTURE, cfg.ladder_steepness
         n0 = 4
         d0 = d0_of_n(n0, picture=picture, kappa=kappa)
         sig = ladder_cumsum(n0, picture=picture, kappa=kappa)
@@ -712,7 +702,7 @@ class TestFrozenDrawOrderComposition:
         )
         from i2_helium_md.physics.dissociation_ladder import d0_of_n, ladder_cumsum
 
-        picture, kappa = cfg.ladder_electronic_picture, cfg.ladder_steepness
+        picture, kappa = LADDER_PICTURE, cfg.ladder_steepness
         n0 = 5
         d0 = d0_of_n(n0, picture=picture, kappa=kappa)
         sig = ladder_cumsum(n0, picture=picture, kappa=kappa)
@@ -755,9 +745,7 @@ class TestFrozenDrawOrderComposition:
             lambda0=cfg.pickup_rate_coefficient,
             f_ret=cfg.internal_energy_retained_fraction,
             picture=picture, kappa=kappa, dt_ps=cfg.dt_ion,
-            p=cfg.pickup_occupancy_exponent, cap=cfg.pickup_occupancy_cap,
-            pickup_rate_form=cfg.pickup_rate_form,
-            he_capture_velocity=cfg.he_capture_velocity,
+            p=cfg.pickup_occupancy_exponent, cap="langmuir",
         )
         E_int = E_int + dE_int_p
         E_mt = E_mt + _amu_ang2_ps2_to_eV(dE_mt_p)
@@ -804,7 +792,7 @@ class TestGateOpensAtCrossing:
             evap_rate_prefactor_per_ps=1.0e4,
             evap_rrk_dof=1.0,
         )
-        picture, kappa = cfg.ladder_electronic_picture, cfg.ladder_steepness
+        picture, kappa = LADDER_PICTURE, cfg.ladder_steepness
         n0 = 4
         sig = ladder_cumsum(n0, picture=picture, kappa=kappa)
         decay = np.exp(-cfg.dt_ion / cfg.internal_energy_cooling_tau_ps)

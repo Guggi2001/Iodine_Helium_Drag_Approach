@@ -45,25 +45,6 @@ from .physics.drag import (
 DragForm = Literal["linear_cubic", "linear_quadratic", "capped_cubic"]
 DragSpatialGate = Literal["density_proportional", "erf_tied", "erf_independent", "sharp"]
 MassScenario = Literal["fixed", "biphasic"]
-PickupRateForm = Literal["density_only", "sweeping", "dwell_time"]
-
-# Tier-2 Phase-B pickup channel (Slice P). ``PickupOccupancyCap`` selects the
-# Langmuir shell-saturation factor ``(1 - n/n*)_+^p`` (``langmuir``, default) vs the
-# density-only limit (``none``, cap inert). ``HeCaptureVelocity`` selects the incoming
-# He velocity in the momentum-conserving capture reset: ``at_rest`` (default, ``u_He=0``)
-# vs ``thermal`` (a Tier-3 rule-2 arm -- declared-but-unbuilt; the pickup step raises
-# ``NotImplementedError`` if it is selected). Full member sets are declared now so the
-# enum-reject guard and the deferred arms both have types to reference.
-PickupOccupancyCap = Literal["langmuir", "none"]
-HeCaptureVelocity = Literal["at_rest", "thermal"]
-
-# Tier-2 Phase-B helium-density gate (Slice rho). Selects the ``rho_He/rho_bulk``
-# profile that gates pickup: ``erf_complement`` (default) reuses the drag
-# erf-complement surface via ``physics.helium_density.rho_he_ratio``; ``tabulated``
-# is the declared sourced-profile (baseline/TDDFT) fallback whose machinery is built
-# but whose data array is deferred (rule-2; CALIBRATION_MAP row 8). rho stays G2 --
-# this is the surface-density occupancy gate, NOT a G2->G4 drag-gate promotion.
-HeliumDensityProfile = Literal["erf_complement", "tabulated"]
 
 # Tier-2 drag-port cooling spatial gate. Selects whether the K2 Newton-cooling drain
 # (``physics.solvation_cooling.newton_cool_step``) is attenuated by the local He
@@ -76,13 +57,10 @@ HeliumDensityProfile = Literal["erf_complement", "tabulated"]
 # steepness knob. A residual out-of-bubble floor ``rho_min`` is a deferred OQ.
 CoolingSpatialGate = Literal["none", "density_scaled"]
 
-# Tier-2 Phase-A dissociation ladder (Slice L). ``LadderElectronicPicture`` must
-# list exactly the picture keys of ``physics.dissociation_ladder._FIRST_RUNG_EV``
-# (the single source of truth for D_0(1); enforced by a parity test). The
-# ``cooling_relaxed`` arm ships a provisional-average stub (rule-2; pinned at
-# Phase F). ``LadderForm`` selects the Form-U sigmoid vs the tabulated fallback.
+# Tier-2 Phase-A dissociation ladder (Slice L). ``LadderForm`` selects the Form-U
+# sigmoid vs the tabulated fallback; the electronic picture is fixed
+# (``physics.dissociation_ladder.LADDER_PICTURE``).
 LadderForm = Literal["form_u", "tabulated"]
-LadderElectronicPicture = Literal["statistical_mixture", "x2_only", "cooling_relaxed"]
 
 # T9 leg A′ (Tier-2 plan §I.11): what the detection stage does with an ion
 # that is energetically bound in the droplet well at handover (the V0-2
@@ -330,6 +308,13 @@ RETIRED_FIELDS: dict[str, Retired] = {
     "droplet_prior_mean_N": Retired(2000.0, ignored_when=("droplet_size_prior", "legacy")),
     "droplet_prior_delta": Retired(0.625, ignored_when=("droplet_size_prior", "legacy")),
     "droplet_size_sampler_mode": Retired("post_pickup"),
+    # Task 7c: the ladder picture, density profile and pickup law with one stored
+    # value (several of the other members were never built).
+    "ladder_electronic_picture": Retired("statistical_mixture"),
+    "helium_density_profile": Retired("erf_complement"),
+    "pickup_rate_form": Retired("density_only"),
+    "pickup_occupancy_cap": Retired("langmuir"),
+    "he_capture_velocity": Retired("at_rest"),
 }
 
 #: The drag surface set together with ``drag_coefficients`` (C5.3).
@@ -570,7 +555,6 @@ class SimConfig:
     # table). ladder_steepness kappa stays a Free knob (Phase-F calibration).
     dissociation_ladder: LadderForm = "form_u"                 # Form-U sigmoid vs tabulated fallback
     ladder_steepness: float = 1.0                              # kappa [per-unit-n]; Free (Phase-F fit)
-    ladder_electronic_picture: LadderElectronicPicture = "statistical_mixture"  # sets D_0(1)
     # Tabulated-ladder data path (Slice T2, §I.10): the 1-indexed per-rung D_0
     # table [eV] (rungs[i-1] = D_0(i)) consumed only under
     # dissociation_ladder="tabulated" -- dissociation_ladder.resolve_ladder
@@ -612,33 +596,19 @@ class SimConfig:
     internal_energy_partition_fraction: Optional[float] = None  # f_int; Bounded [0,1], Phase-F
     internal_energy_retained_fraction: Optional[float] = None   # f_ret; Bounded [0,1], Phase-F
 
-    # -- Tier-2 Phase-B helium density gate (Slice rho) --
-    # The rho_He/rho_bulk occupancy profile that gates pickup. Read by
-    # check_helium_density_config below (enum reject arm) -- LIVE at Slice rho
-    # (repurposed from the former Optional[object] G4 placeholder; NOT on the
-    # rule-2 exception table). rho stays G2: this is the surface-density gate, not
-    # a G2->G4 drag-gate promotion. Steepness is NOT a field here -- the Phase-C
-    # driver passes drag_gate_steepness(cfg) so density and drag share one surface.
-    helium_density_profile: HeliumDensityProfile = "erf_complement"  # Slice rho (G2 gate)
-
     # -- Tier-2 Phase-B pickup channel (Slice P) --
-    # The Poisson He-capture gain channel. ``pickup_rate_form`` /
-    # ``pickup_occupancy_cap`` / ``he_capture_velocity`` are read at config-load by
-    # check_pickup_config (enum reject) -- LIVE at Slice P. ``pickup_rate_coefficient``
-    # (lambda_0, ps^-1) and ``pickup_occupancy_exponent`` (p) are DECLARED-BUT-UNREAD in
-    # Phase B (rule-2): the pickup *module* (physics/pickup.py) takes them as kwargs; the
-    # Phase-C generative driver reads these config fields. ``pickup_rate_coefficient``
+    # The Poisson He-capture gain channel: density-only rate, Langmuir occupancy cap,
+    # He captured at rest (the one stored law; the selectors were removed in P5).
+    # The generative driver reads ``pickup_rate_coefficient``
+    # (lambda_0, ps^-1) and ``pickup_occupancy_exponent`` (p). ``pickup_rate_coefficient``
     # defaults to 0.0 (inert -- no pickup until a scenario sets it); lambda_0 is a
     # Sourced+Bounded prior (~0.7-1.1 ps^-1, GAH25) pinned at Phase F, not here.
     # ``pickup_occupancy_exponent`` p is held fixed at 1.0 (NOT p=kappa -- the A12 tie is
     # physically inverse; freed at Phase F only if the size-dist first-shell edge demands
     # it). Renamed atomically from the retired Tier-1 mass_rate_* fields (no alias);
     # mass_relaxation_tau_ps was dead (superseded by internal_energy_cooling_tau_ps).
-    pickup_rate_form: PickupRateForm = "density_only"        # Slice P (LIVE, enum guard)
     pickup_rate_coefficient: float = 0.0    # lambda_0 [ps^-1]; Bounded; Phase-C reader
-    pickup_occupancy_cap: PickupOccupancyCap = "langmuir"    # Slice P (LIVE, enum guard)
     pickup_occupancy_exponent: float = 1.0  # p; fixed (not p=kappa); Phase-C reader
-    he_capture_velocity: HeCaptureVelocity = "at_rest"       # Slice P declared / Phase-C read
 
     # -- Tier-2 Phase-B evaporation channel (Slice Q) --
     # The energy-gated, RRK-rate-limited He-loss channel. ``evap_rate_prefactor_per_ps``
@@ -755,11 +725,11 @@ class SimConfig:
         derived property.
         """
         from .physics.constants import N_STAR
-        from .physics.dissociation_ladder import resolve_ladder
+        from .physics.dissociation_ladder import LADDER_PICTURE, resolve_ladder
         from .physics.solvation_cooling import e_electrostriction_eV
         return e_electrostriction_eV(
             N_STAR,
-            picture=self.ladder_electronic_picture,
+            picture=LADDER_PICTURE,
             kappa=self.ladder_steepness,
             s_abs_eV=self.solv_struct_asymptote_eV,
             ladder=resolve_ladder(
@@ -790,8 +760,6 @@ class SimConfig:
         check_solvation_cooling_config(self)
         check_cooling_spatial_gate_config(self)
         check_internal_energy_budget_config(self)
-        check_helium_density_config(self)
-        check_pickup_config(self)
         check_evaporation_config(self)
         check_initial_shell_config(self)
         check_internal_energy_partition_config(self)
@@ -807,7 +775,7 @@ def _reject_unknown_enum(value: object, known: tuple, *, field: str) -> None:
 
     ``Literal`` type hints are not runtime-enforced, so every interchangeable
     string-enum ``SimConfig`` field (``drag_form``, ``dissociation_ladder``,
-    ``helium_density_profile``, ``cooling_spatial_gate``, the pickup selectors, ...)
+    ``cooling_spatial_gate``, ...)
     is typo-guarded at config-load against its ``_KNOWN_*`` tuple. This is the single
     shared reject arm; each caller passes its own ``field`` name so the message stays
     field-specific (byte-identical to the per-field copies it replaces).
@@ -868,16 +836,11 @@ def check_ladder_config(cfg: "SimConfig") -> None:
        non-positive steepness inverts/flattens the Form-U cliff and drives the rung
        normalisation ``(1 - sigma(1))`` to zero (inf rungs), so it is refused at
        load (CLAUDE.md principle 4). This is the field's live read at Slice L.
-    3. **Picture reject** -- ``cfg.ladder_electronic_picture`` must be a recognised
-       electronic picture (resolved via ``dissociation_ladder.first_rung_d0_eV``,
-       which raises ``ValueError`` on an unknown key; mirrors the ``mass_scenario``
-       reject arm).
-    4. **D_0(1) > D_floor** -- the resolved first rung must exceed the bulk-He floor
-       for the configured picture. Defensive: the three sourced pictures all
-       satisfy it, but a future picture / floor edit that violated it would be a
-       physics error, caught loudly here rather than producing a non-dissipative
-       inverted ladder.
-    5. **Tabulated data path** (Slice T2, §I.10) -- the
+    3. **D_0(1) > D_floor** -- the first rung of the fixed picture
+       (``dissociation_ladder.LADDER_PICTURE``) must exceed the bulk-He floor.
+       Defensive: a future floor edit that violated it would be a physics error,
+       caught loudly here rather than producing a non-dissipative inverted ladder.
+    4. **Tabulated data path** (Slice T2, §I.10) -- the
        ``(dissociation_ladder, tabulated_ladder_rungs_eV)`` pairing resolves
        through ``dissociation_ladder.resolve_ladder`` (single source; the stages
        call the same resolver at point-of-use): ``'tabulated'`` requires a table
@@ -887,8 +850,8 @@ def check_ladder_config(cfg: "SimConfig") -> None:
     Raises
     ------
     ValueError
-        On an unrecognised ladder selector, a non-positive ``ladder_steepness``, an
-        unrecognised electronic picture, a resolved ``D_0(1)`` that does not
+        On an unrecognised ladder selector, a non-positive ``ladder_steepness``, a
+        resolved ``D_0(1)`` that does not
         exceed ``D_floor``, or an invalid tabulated-ladder pairing/table
         (see :func:`~i2_helium_md.physics.dissociation_ladder.resolve_ladder`).
     """
@@ -896,6 +859,7 @@ def check_ladder_config(cfg: "SimConfig") -> None:
     # constants; config is imported widely) and keeps the guard self-contained.
     from .physics.dissociation_ladder import (
         D_FLOOR_EV,
+        LADDER_PICTURE,
         first_rung_d0_eV,
         resolve_ladder,
     )
@@ -911,14 +875,11 @@ def check_ladder_config(cfg: "SimConfig") -> None:
             f"normalisation); got {cfg.ladder_steepness!r}"
         )
 
-    # Picture reject (raises ValueError on an unknown key) + resolved first rung.
-    d0_1_eV = first_rung_d0_eV(cfg.ladder_electronic_picture)
-
+    d0_1_eV = first_rung_d0_eV(LADDER_PICTURE)
     if not (d0_1_eV > D_FLOOR_EV):
         raise ValueError(
             f"ladder first rung D_0(1)={d0_1_eV!r} eV must exceed the bulk-He "
-            f"floor D_floor={D_FLOOR_EV!r} eV (picture="
-            f"{cfg.ladder_electronic_picture!r})"
+            f"floor D_floor={D_FLOOR_EV!r} eV (picture={LADDER_PICTURE!r})"
         )
 
     # Tabulated data path (arm 5): pairing + table validation, single-sourced in
@@ -927,43 +888,9 @@ def check_ladder_config(cfg: "SimConfig") -> None:
 
 
 # ---------------------------------------------------------------------------
-# Tier-2 Phase-B helium-density config-load guard (Slice rho)
-# ---------------------------------------------------------------------------
-# Known density-profile selectors (mirrors _KNOWN_LADDER_FORMS): Literal is not
-# runtime-enforced, so this is the typo-recovery set the guard rejects against.
-_KNOWN_HELIUM_DENSITY_PROFILES = ("erf_complement", "tabulated")
-
-
-def check_helium_density_config(cfg: "SimConfig") -> None:
-    """Validate the helium-density-gate surface of ``cfg`` at config-load (Slice rho).
-
-    A separate, unit-testable guard called from :meth:`SimConfig.validate`. It is a
-    load-time fail-loud enum reject arm (no silent clamp): ``cfg.helium_density_profile``
-    must be a known ``erf_complement`` / ``tabulated`` selector (mirrors the
-    ``dissociation_ladder`` / ``drag_form`` typo-recovery arms). This is the field's
-    live read at Slice rho -- it repurposes the former ``Optional[object]`` G4
-    placeholder into the born-live G2 surface-density selector.
-
-    The steepness is **not** a helium-density field: the Phase-C driver passes
-    ``drag_gate_steepness(cfg)`` so the density and drag gates share one surface
-    (CALIBRATION_MAP row 5); there is nothing steepness-related to guard here.
-
-    Raises
-    ------
-    ValueError
-        On an unrecognised ``helium_density_profile`` selector.
-    """
-    _reject_unknown_enum(
-        cfg.helium_density_profile,
-        _KNOWN_HELIUM_DENSITY_PROFILES,
-        field="helium_density_profile",
-    )
-
-
-# ---------------------------------------------------------------------------
 # Tier-2 drag-port cooling-spatial-gate config-load guard
 # ---------------------------------------------------------------------------
-# Known cooling-gate selectors (mirrors _KNOWN_HELIUM_DENSITY_PROFILES): Literal is
+# Known cooling-gate selectors (mirrors _KNOWN_LADDER_FORMS): Literal is
 # not runtime-enforced, so this is the typo-recovery set the guard rejects against.
 _KNOWN_COOLING_SPATIAL_GATES = ("none", "density_scaled")
 
@@ -974,7 +901,7 @@ def check_cooling_spatial_gate_config(cfg: "SimConfig") -> None:
     A separate, unit-testable guard called from :meth:`SimConfig.validate`. It is a
     load-time fail-loud enum reject arm (no silent clamp): ``cfg.cooling_spatial_gate``
     must be a known ``none`` / ``density_scaled`` selector (mirrors the
-    ``helium_density_profile`` / ``drag_form`` typo-recovery arms). This is the field's
+    ``drag_form`` typo-recovery arm). This is the field's
     live read at config-load; the physics read is in
     :func:`~i2_helium_md.simulation.ion_propagation_step.biphasic_step`.
 
@@ -991,57 +918,6 @@ def check_cooling_spatial_gate_config(cfg: "SimConfig") -> None:
         cfg.cooling_spatial_gate,
         _KNOWN_COOLING_SPATIAL_GATES,
         field="cooling_spatial_gate",
-    )
-
-
-# ---------------------------------------------------------------------------
-# Tier-2 Phase-B pickup-channel config-load guard (Slice P)
-# ---------------------------------------------------------------------------
-# Known selectors (mirrors _KNOWN_LADDER_FORMS / _KNOWN_HELIUM_DENSITY_PROFILES):
-# Literal is not runtime-enforced, so these are the typo-recovery sets the guard
-# rejects against. NOTE the sets include the valid-but-unbuilt rule-2 arms
-# (sweeping/dwell_time, thermal): a config carrying them round-trips (the
-# declared-but-unread contract); the NotImplementedError fires LAZILY at point-of-use
-# in physics/pickup.py, never at config-load. The guard rejects only genuine typos.
-_KNOWN_PICKUP_RATE_FORMS = ("density_only", "sweeping", "dwell_time")
-_KNOWN_PICKUP_OCCUPANCY_CAPS = ("langmuir", "none")
-_KNOWN_HE_CAPTURE_VELOCITIES = ("at_rest", "thermal")
-
-
-def check_pickup_config(cfg: "SimConfig") -> None:
-    """Validate the pickup-channel surface of ``cfg`` at config-load (Slice P).
-
-    A separate, unit-testable guard called from :meth:`SimConfig.validate`. It is a
-    load-time fail-loud enum reject arm (no silent clamp) over the three pickup
-    selectors -- ``pickup_rate_form``, ``pickup_occupancy_cap``, ``he_capture_velocity``
-    -- mirroring the ``dissociation_ladder`` / ``helium_density_profile`` typo-recovery
-    arms. These are the fields' live reads at Slice P.
-
-    The guard accepts the **valid-but-unbuilt** rule-2 arms (``sweeping`` / ``dwell_time``
-    / ``thermal``): they are legal enum members, so a config carrying them round-trips;
-    the ``NotImplementedError`` fires lazily inside :mod:`physics.pickup` when the arm is
-    actually selected (the declared-but-unread contract). Only genuine typos are refused
-    here. ``pickup_rate_coefficient`` (lambda_0) and ``pickup_occupancy_exponent`` (p)
-    carry no load-time bound -- they are Phase-C driver reads, priored/pinned at Phase F.
-
-    Raises
-    ------
-    ValueError
-        On an unrecognised ``pickup_rate_form``, ``pickup_occupancy_cap``, or
-        ``he_capture_velocity`` selector.
-    """
-    _reject_unknown_enum(
-        cfg.pickup_rate_form, _KNOWN_PICKUP_RATE_FORMS, field="pickup_rate_form"
-    )
-    _reject_unknown_enum(
-        cfg.pickup_occupancy_cap,
-        _KNOWN_PICKUP_OCCUPANCY_CAPS,
-        field="pickup_occupancy_cap",
-    )
-    _reject_unknown_enum(
-        cfg.he_capture_velocity,
-        _KNOWN_HE_CAPTURE_VELOCITIES,
-        field="he_capture_velocity",
     )
 
 
@@ -1554,7 +1430,7 @@ def drag_gate_steepness(cfg: "SimConfig") -> float:
     complement (G2) -- identical to ``erf_tied`` -- and both use
     ``cfg.potential_steepness``. ``erf_independent`` (G3) uses its own
     ``cfg.drag_gate_steepness``.
-    (The Tier-2 ``cfg.helium_density_profile`` is the *pickup* occupancy gate, a
+    (The Tier-2 helium-density gate is the *pickup* occupancy gate, a
     separate G2 surface-density quantity -- **not** a drag-gate G4 promotion; the
     Slice-rho density gate reuses this resolver's steepness so the two share one
     surface.) The discarded sharp boolean gate (G1) has no

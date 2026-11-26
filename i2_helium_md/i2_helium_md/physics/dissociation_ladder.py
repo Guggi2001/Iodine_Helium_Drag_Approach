@@ -58,12 +58,17 @@ from .constants import (
 )
 
 # Picture -> first-rung dissociation energy [eV]. Single source of truth for the
-# picture keying; ``config.LadderElectronicPicture`` must list the same members.
+# picture keying.
 _FIRST_RUNG_EV: dict[str, float] = {
     "statistical_mixture": D0_1_MIX_WAVENUMBER * EV_PER_WAVENUMBER,
     "x2_only": D0_1_X2_WAVENUMBER * EV_PER_WAVENUMBER,
     "cooling_relaxed": D0_1_COOLING_RELAXED_WAVENUMBER * EV_PER_WAVENUMBER,
 }
+
+#: The electronic picture every run uses -- the only value a thesis cfg.json stores
+#: (the ``ladder_electronic_picture`` field was removed in handover P5). Under a
+#: tabulated ladder (the thesis laws) the picture does not enter at all.
+LADDER_PICTURE = "statistical_mixture"
 
 #: Bulk-He floor [eV] -- the asymptote ``D_0(n)`` relaxes to past the shell edge.
 D_FLOOR_EV: float = D_FLOOR_WAVENUMBER * EV_PER_WAVENUMBER

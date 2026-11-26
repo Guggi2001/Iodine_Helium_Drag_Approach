@@ -29,7 +29,6 @@ from i2_helium_md.config import (
     DragForm,
     DragSpatialGate,
     MassScenario,
-    PickupRateForm,
     check_drag_config,
     _MASS_COEFFICIENT_CONSISTENCY_TOL_AMU,
 )
@@ -82,7 +81,6 @@ class TestInertDefaults:
         assert cfg.drag_coefficients is None
         assert cfg.mass_scenario == "fixed"
         assert cfg.drag_spatial_gate is None
-        assert cfg.pickup_rate_form == "density_only"
 
     def test_mass_initial_defaults_to_m_eff(self):
         cfg = SimConfig()
@@ -666,7 +664,4 @@ class TestEnumCompleteness:
         }
         assert set(typing.get_args(MassScenario)) == {
             "fixed", "biphasic"
-        }
-        assert set(typing.get_args(PickupRateForm)) == {
-            "density_only", "sweeping", "dwell_time"
         }

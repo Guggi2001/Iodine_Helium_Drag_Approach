@@ -138,7 +138,7 @@ from ..physics.coulomb_closure import (
     fixed_centre_coulomb_asymptote,
     two_body_coulomb_asymptote,
 )
-from ..physics.dissociation_ladder import d0_of_n, resolve_ladder
+from ..physics.dissociation_ladder import LADDER_PICTURE, d0_of_n, resolve_ladder
 from ..physics.evaporation import gate_margin_eV, rrk_rate
 from ..physics.helium_density import rho_he_ratio
 from ..physics.interactions import ion_interaction_potential
@@ -455,17 +455,8 @@ def run_detection_stage(
     # dE_int_shed_eV below thread the resolved ladder -- None rides Form-U
     # (byte-identical), a TabulatedLadder overrides it; 'tabulated' without a
     # table fails loudly in resolve_ladder (the pre-T2 lazy refusal moved to
-    # the data path). The density-profile arm stays a point-of-use refusal
-    # (the biphasic_step precedent -- review fix 2026-07-07): selecting it
-    # would otherwise silently run erfc physics.
+    # the data path).
     ladder = resolve_ladder(cfg.dissociation_ladder, cfg.tabulated_ladder_rungs_eV)
-    if cfg.helium_density_profile != "erf_complement":
-        raise NotImplementedError(
-            f"helium_density_profile={cfg.helium_density_profile!r} is a "
-            "declared-but-unbuilt rule-2 arm; the P1-P3 handover guard "
-            "composes only the analytic 'erf_complement' density "
-            "(physics/helium_density.py)."
-        )
 
     # Seed-coherence guards on the checkpoint the pipeline hands over (ion.npz).
     check_biphasic_seed_checkpoint(seed_ckpt, stage="run_detection_stage")
@@ -483,7 +474,7 @@ def run_detection_stage(
 
     num_molecules = int(seed_ckpt.num_molecules)
     two_n = 2 * num_molecules
-    picture = cfg.ladder_electronic_picture
+    picture = LADDER_PICTURE
     kappa = float(cfg.ladder_steepness)
     nu = float(cfg.evap_rate_prefactor_per_ps)
     s_override = cfg.evap_rrk_dof

@@ -13,52 +13,22 @@ import typing
 import pytest
 
 from i2_helium_md import SimConfig
-from i2_helium_md.config import (
-    LadderElectronicPicture,
-    LadderForm,
-    check_ladder_config,
-)
-from i2_helium_md.physics.dissociation_ladder import _FIRST_RUNG_EV
+from i2_helium_md.config import LadderForm, check_ladder_config
 
 
 def test_default_config_ladder_surface_is_inert_and_valid():
     cfg = SimConfig()
     assert cfg.dissociation_ladder == "form_u"
-    assert cfg.ladder_electronic_picture == "statistical_mixture"
+    assert LADDER_PICTURE == "statistical_mixture"
     assert cfg.ladder_steepness > 0.0
     check_ladder_config(cfg)        # does not raise
     cfg.validate()                  # full validate path does not raise
-
-
-@pytest.mark.parametrize("picture", ["statistical_mixture", "x2_only", "cooling_relaxed"])
-def test_all_valid_pictures_pass_guard(picture):
-    cfg = SimConfig(ladder_electronic_picture=picture)
-    check_ladder_config(cfg)        # D_0(1) > D_floor holds for every picture
-
-
-def test_unknown_picture_rejected_by_guard():
-    cfg = SimConfig(ladder_electronic_picture="nonsense")
-    with pytest.raises(ValueError, match="picture"):
-        check_ladder_config(cfg)
-
-
-def test_unknown_picture_rejected_via_validate():
-    cfg = SimConfig(ladder_electronic_picture="nonsense")
-    with pytest.raises(ValueError, match="picture"):
-        cfg.validate()
 
 
 def test_unknown_ladder_form_rejected_by_guard():
     cfg = SimConfig(dissociation_ladder="quadratic_typo")
     with pytest.raises(ValueError, match="dissociation_ladder"):
         check_ladder_config(cfg)
-
-
-def test_picture_literal_members_match_module_source_of_truth():
-    # The config Literal must list exactly the module's picture keys (principle 1:
-    # single source of truth for the picture keying).
-    literal_members = set(typing.get_args(LadderElectronicPicture))
-    assert literal_members == set(_FIRST_RUNG_EV)
 
 
 def test_ladder_form_literal_members():
@@ -90,6 +60,7 @@ def test_nonpositive_kappa_rejected_via_validate():
 # physics.dissociation_ladder.resolve_ladder (called from check_ladder_config);
 # these tests exercise it through the config guard.
 from i2_helium_md.physics.constants import N_STAR
+from i2_helium_md.physics.dissociation_ladder import LADDER_PICTURE
 
 from tests.ladder_feeds import form_u_rungs as _form_u_rungs
 

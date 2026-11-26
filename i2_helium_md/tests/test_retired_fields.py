@@ -121,6 +121,8 @@ SWITCHED_ON = [
     ("birth_position_law", "uniform_volume", {}),
     ("droplet_size_sampler_mode", "raw", {}),
     ("droplet_prior_delta", 0.8, {"droplet_size_prior": "kornilov_lognormal"}),
+    ("ladder_electronic_picture", "x2_only", {}),
+    ("pickup_occupancy_cap", "none", {}),
 ]
 
 

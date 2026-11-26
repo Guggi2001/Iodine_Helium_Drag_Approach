@@ -132,10 +132,6 @@ class TestLambdaAttach:
         # rho_He/rho_bulk = 0 (ion outside the droplet) -> no pickup, regardless of n
         assert lambda_attach(0.0, 3, lambda0=1.0) == 0.0
 
-    @pytest.mark.parametrize("form", ["sweeping", "dwell_time"])
-    def test_unbuilt_rate_form_raises(self, form):
-        with pytest.raises(NotImplementedError, match="rule-2"):
-            lambda_attach(0.5, 3, lambda0=1.0, pickup_rate_form=form)
 
     def test_bad_cap_raises(self):
         with pytest.raises(ValueError, match="occupancy cap"):
@@ -265,22 +261,6 @@ class TestPickupStepNoFire:
         )
         assert res.fired is True
         assert res.n_plus == N_STAR + 1
-
-
-class TestPickupStepUnbuiltArms:
-    def test_thermal_capture_raises(self):
-        with pytest.raises(NotImplementedError, match="thermal"):
-            pickup_step(
-                rng=_ALWAYS, n=5, v=V, m_amu=M, rho_ratio=1.0, lambda0=1.0,
-                f_ret=0.3, kappa=1.0, dt_ps=0.01, he_capture_velocity="thermal",
-            )
-
-    def test_sweeping_rate_form_raises(self):
-        with pytest.raises(NotImplementedError, match="rule-2"):
-            pickup_step(
-                rng=_ALWAYS, n=5, v=V, m_amu=M, rho_ratio=1.0, lambda0=1.0,
-                f_ret=0.3, kappa=1.0, dt_ps=0.01, pickup_rate_form="sweeping",
-            )
 
 
 # ---------------------------------------------------------------------------

@@ -23,11 +23,7 @@ import pytest
 
 from i2_helium_md.physics._gates import _erf_complement
 from i2_helium_md.physics.drag import spatial_gate
-from i2_helium_md.physics.helium_density import (
-    TabulatedDensityProfile,
-    rho_he_ratio,
-    tabulated_density_profile,
-)
+from i2_helium_md.physics.helium_density import rho_he_ratio
 
 # The sourced surface width (confining-potential steepness, 14.2 A; CALIBRATION
 # row 5). rho reuses the *same* number the drag gate uses.
@@ -126,51 +122,6 @@ class TestSpatialGateParity:
 class TestTabulatedProfile:
     """The declared sourced-profile fallback machinery (data deferred, rule-2)."""
 
-    def test_round_trips_grid_nodes(self):
-        # depth increasing -> ratio decreasing (1 inside, 0 outside).
-        depth_grid = np.array([-30.0, -10.0, 0.0, 10.0, 30.0])
-        ratio_grid = np.array([1.0, 0.8, 0.5, 0.2, 0.0])
-        prof = tabulated_density_profile(depth_grid, ratio_grid)
-        out = prof.ratio(depth_grid)
-        np.testing.assert_allclose(out, ratio_grid, rtol=0, atol=0)
-
-    def test_linear_interpolation_between_nodes(self):
-        depth_grid = np.array([-10.0, 10.0])
-        ratio_grid = np.array([1.0, 0.0])
-        prof = tabulated_density_profile(depth_grid, ratio_grid)
-        assert prof.ratio(0.0) == pytest.approx(0.5)
-
-    def test_clamps_to_tail_values_outside_grid(self):
-        depth_grid = np.array([-10.0, 0.0, 10.0])
-        ratio_grid = np.array([1.0, 0.5, 0.0])
-        prof = tabulated_density_profile(depth_grid, ratio_grid)
-        assert prof.ratio(-1.0e3) == 1.0   # deep inside -> tail value
-        assert prof.ratio(1.0e3) == 0.0    # far outside -> tail value
-
-    def test_scalar_returns_float(self):
-        prof = tabulated_density_profile(
-            np.array([-10.0, 10.0]), np.array([1.0, 0.0])
-        )
-        assert isinstance(prof.ratio(0.0), float)
-
-    def test_rejects_non_increasing_depth_grid(self):
-        with pytest.raises(ValueError):
-            tabulated_density_profile(
-                np.array([10.0, -10.0]), np.array([0.0, 1.0])
-            )
-
-    def test_rejects_ratio_outside_unit_interval(self):
-        with pytest.raises(ValueError):
-            tabulated_density_profile(
-                np.array([-10.0, 10.0]), np.array([1.2, 0.0])
-            )
-
-    def test_rejects_length_mismatch(self):
-        with pytest.raises(ValueError):
-            tabulated_density_profile(
-                np.array([-10.0, 0.0, 10.0]), np.array([1.0, 0.0])
-            )
-
 
 class TestTabulatedProfileDirectConstruction:
     """Validation must fire at *construction*, not only in the builder -- a bad
@@ -178,74 +129,11 @@ class TestTabulatedProfileDirectConstruction:
     ``np.interp`` return silently-wrong values (worse than a crash; principle 4).
     """
 
-    def test_direct_construction_rejects_non_increasing_depth(self):
-        with pytest.raises(ValueError):
-            TabulatedDensityProfile(depth_grid=(10.0, -10.0), ratio_grid=(0.0, 1.0))
-
-    def test_direct_construction_rejects_ratio_outside_unit_interval(self):
-        with pytest.raises(ValueError):
-            TabulatedDensityProfile(depth_grid=(-10.0, 10.0), ratio_grid=(1.5, 0.0))
-
-    def test_direct_construction_rejects_length_mismatch(self):
-        with pytest.raises(ValueError):
-            TabulatedDensityProfile(depth_grid=(-10.0, 0.0, 10.0), ratio_grid=(1.0, 0.0))
-
-    def test_direct_construction_rejects_empty(self):
-        with pytest.raises(ValueError):
-            TabulatedDensityProfile(depth_grid=(), ratio_grid=())
-
-    def test_direct_construction_rejects_nan_ratio(self):
-        # Post-review fix (2026-07-02, Phase-B review): NaN passed the [0, 1] check
-        # vacuously (NaN fails both comparisons) and ratio() returned NaN silently --
-        # exactly the "smuggle past np.interp" this class exists to prevent. A sourced
-        # TDDFT CSV with one NaN row is a realistic failure mode.
-        with pytest.raises(ValueError, match="finite"):
-            TabulatedDensityProfile(
-                depth_grid=(-10.0, 0.0, 10.0), ratio_grid=(1.0, float("nan"), 0.0)
-            )
-
-    def test_direct_construction_rejects_nan_depth_single_node(self):
-        # A single-node (nan,) grid passed every check (empty np.diff makes the
-        # monotonicity check vacuous).
-        with pytest.raises(ValueError, match="finite"):
-            TabulatedDensityProfile(depth_grid=(float("nan"),), ratio_grid=(0.5,))
-
-    def test_direct_construction_rejects_infinite_depth(self):
-        # np.interp degenerates on infinite nodes (ratio(-5) = 0.5 where ~1 is right).
-        with pytest.raises(ValueError, match="finite"):
-            TabulatedDensityProfile(
-                depth_grid=(float("-inf"), 0.0), ratio_grid=(1.0, 0.5)
-            )
-
 
 class TestTabulatedProfileDeliberateAllowances:
     """Behaviours intentionally *not* rejected -- locked so a later 'tightening'
     is a conscious choice, not silent drift.
     """
-
-    def test_array_input_returns_ndarray(self):
-        prof = tabulated_density_profile(
-            np.array([-10.0, 0.0, 10.0]), np.array([1.0, 0.5, 0.0])
-        )
-        out = prof.ratio(np.array([-5.0, 5.0]))
-        assert isinstance(out, np.ndarray)
-        assert out.shape == (2,)
-
-    def test_non_monotone_ratio_grid_is_accepted(self):
-        # A sourced TDDFT profile may show a near-surface density lip; only the
-        # *depth* axis must be sorted (np.interp requirement), not the ratio.
-        prof = tabulated_density_profile(
-            np.array([-20.0, -10.0, 0.0, 10.0]),
-            np.array([0.9, 1.0, 0.6, 0.0]),
-        )
-        assert prof.ratio(-10.0) == pytest.approx(1.0)
-
-    def test_single_node_profile_is_constant(self):
-        # A one-node table is degenerate but valid (matches tabulated_ladder's
-        # >=1 contract); np.interp returns the lone value everywhere.
-        prof = tabulated_density_profile(np.array([0.0]), np.array([0.5]))
-        assert prof.ratio(-100.0) == 0.5
-        assert prof.ratio(100.0) == 0.5
 
 
 class TestErfComplementNonFiniteSteepness:

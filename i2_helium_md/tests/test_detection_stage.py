@@ -49,6 +49,7 @@ from i2_helium_md.simulation.detection_stage import (
 from i2_helium_md.simulation.ion import run_ion_propagation
 from i2_helium_md.simulation.ion_propagation_step import _E_kin_eV
 from i2_helium_md.simulation.run_directory import RunDirectory
+from i2_helium_md.physics.dissociation_ladder import LADDER_PICTURE
 
 from tests.test_biphasic_step import _biphasic_driver_cfg, _tiny_neutral
 
@@ -124,7 +125,7 @@ def _far_seed(cfg, *, n_shell=21, E_int_eV=0.15, num_molecules=2,
 
 
 def _ladder(cfg):
-    return cfg.ladder_electronic_picture, float(cfg.ladder_steepness)
+    return LADDER_PICTURE, float(cfg.ladder_steepness)
 
 
 # ---------------------------------------------------------------------------

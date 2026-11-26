@@ -53,7 +53,7 @@ from ..physics.baoab import make_ion_baoab_step
 from ..physics.constants import U
 from ..physics.drag import drag_gamma
 from ..physics.leapfrog import make_ion_accel_fn
-from ..physics.dissociation_ladder import resolve_ladder
+from ..physics.dissociation_ladder import LADDER_PICTURE, resolve_ladder
 from ..physics.solvation_cooling import e_bind_pair_eV
 from .checkpoint import IonCheckpoint, NeutralCheckpoint
 from .ion_initial_state import build_initial_ion_state
@@ -289,7 +289,7 @@ def run_ion_propagation(
                     new_state,
                     E_pot_eV=new_state.E_pot_eV + e_bind_pair_eV(
                         new_state.n_shell,
-                        picture=cfg.ladder_electronic_picture,
+                        picture=LADDER_PICTURE,
                         kappa=cfg.ladder_steepness,
                         ladder=ladder,
                     ),

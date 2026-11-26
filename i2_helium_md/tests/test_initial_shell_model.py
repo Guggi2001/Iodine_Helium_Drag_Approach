@@ -40,6 +40,7 @@ from i2_helium_md.simulation.ion import drag_gate_steepness
 from i2_helium_md.simulation.ion_initial_state import build_initial_ion_state
 from i2_helium_md.simulation.neutral import run_neutral_propagation
 from i2_helium_md.simulation.run_directory import RunDirectory
+from i2_helium_md.physics.dissociation_ladder import LADDER_PICTURE
 
 
 # ---------------------------------------------------------------------------
@@ -116,7 +117,7 @@ def _fold_eV(cfg, n):
     """The e_bind_pair fold at the cfg's resolved ladder (scalar or array n)."""
     return e_bind_pair_eV(
         n,
-        picture=cfg.ladder_electronic_picture,
+        picture=LADDER_PICTURE,
         kappa=cfg.ladder_steepness,
         ladder=resolve_ladder(
             cfg.dissociation_ladder, cfg.tabulated_ladder_rungs_eV

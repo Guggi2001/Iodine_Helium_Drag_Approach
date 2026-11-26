@@ -387,7 +387,6 @@ tests/test_handover_allowlist.py,test,,,keep,temporary; removed in P6
 tests/test_handover_baseline.py,test,,,keep,temporary; removed in P6
 tests/test_hedft_loader.py,test,,,keep,
 tests/test_helium_density.py,test,,,keep,
-tests/test_helium_density_config.py,test,,,rewire,reads options that change: helium_density_profile
 tests/test_ihe_ked.py,test,,,rewire,loads deleted plot scripts by path; needs deleted: plot_histogram_comparison plot_mean_kinetic_comparison plot_speed_distribution_comparison
 tests/test_initial_shell_model.py,test,,,rewire,"covers kept and removed code, or imports a moved script"
 tests/test_initial_state.py,test,,,rewire,reads options that change: droplet_size_sampler_mode effusive_dynamics
@@ -414,7 +413,6 @@ tests/test_paper_v2.py,test,,,keep,[U] 2026-11-25: future work (VMI / covariance
 tests/test_paper_v3.py,test,,,keep,[U] 2026-11-25: future work (VMI / covariance)
 tests/test_paper_v4.py,test,,,keep,[U] 2026-11-25: future work (VMI / covariance)
 tests/test_pickup.py,test,,,rewire,reads options that change: he_capture_velocity pickup_rate_form
-tests/test_pickup_config.py,test,,,rewire,reads options that change: he_capture_velocity pickup_occupancy_cap pickup_rate_form
 tests/test_plot_detection_summary.py,test,,,rewire,; reads options that change: dissociation_ladder drag_form
 tests/test_plot_ihe_ked_reference_mean_energy.py,test,,,keep,
 tests/test_plot_legacy_debug_smoke.py,test,,,rewire,loads deleted energy / temperature scripts by path; needs deleted: plot_ion_energy_balance plot_ion_temperature_diagnostic plot_neutral_energy_balance
@@ -498,19 +496,14 @@ SimConfig.allow_inconsistent_gate_pairing,option,,B2=False; B3=False; h405=True;
 SimConfig.coulomb_available_eV,option,,B2=2.7; B3=2.7; h405=2.7; T0_18A=0.8; T0_18A_stuck=0.8; T0_9A=0.8; T0_9A_h405=0.8; HS_9A=0.8; HS_18A=0.8; HS_long_preset=0.8,keep,
 SimConfig.dissociation_ladder,option,,B2=tabulated; B3=tabulated; h405=tabulated; T0_18A=form_u; T0_18A_stuck=form_u; T0_9A=form_u; T0_9A_h405=form_u; HS_9A=form_u; HS_18A=form_u; HS_long_preset=form_u,rewire,fixed-mass runs store the inert default form_u
 SimConfig.ladder_steepness,option,,B2=1.0; B3=1.0; h405=1.0; T0_18A=1.0; T0_18A_stuck=1.0; T0_9A=1.0; T0_9A_h405=1.0; HS_9A=1.0; HS_18A=1.0; HS_long_preset=1.0,keep,
-SimConfig.ladder_electronic_picture,option,,B2=statistical_mixture; B3=statistical_mixture; h405=statistical_mixture; T0_18A=statistical_mixture; T0_18A_stuck=statistical_mixture; T0_9A=statistical_mixture; T0_9A_h405=statistical_mixture; HS_9A=statistical_mixture; HS_18A=statistical_mixture; HS_long_preset=statistical_mixture,rewire,single value: field goes
 SimConfig.tabulated_ladder_rungs_eV,option,,"B2=(0.020293733600424874, 0.013836636518007; B3=(0.020293733600424874, 0.013836636518007; h405=(0.020293733600424874, 0.013836636518007; T0_18A=None; T0_18A_stuck=None; T0_9A=None; T0_9A_h405=None; HS_9A=None; HS_18A=None; HS_long_preset=None",keep,
 SimConfig.solv_struct_asymptote_eV,option,,B2=0.308; B3=0.308; h405=0.308; T0_18A=0.308; T0_18A_stuck=0.308; T0_9A=0.308; T0_9A_h405=0.308; HS_9A=0.308; HS_18A=0.308; HS_long_preset=0.308,keep,
 SimConfig.internal_energy_cooling_tau_ps,option,,B2=6.4; B3=6.4; h405=4.4; T0_18A=6.55; T0_18A_stuck=6.55; T0_9A=6.55; T0_9A_h405=6.55; HS_9A=6.55; HS_18A=6.55; HS_long_preset=6.55,keep,
 SimConfig.cooling_spatial_gate,option,,B2=density_scaled; B3=density_scaled; h405=density_scaled; T0_18A=none; T0_18A_stuck=none; T0_9A=none; T0_9A_h405=none; HS_9A=none; HS_18A=none; HS_long_preset=none,rewire,active value density_scaled only
 SimConfig.internal_energy_partition_fraction,option,,B2=0.1221111111111111; B3=0.1255185185185185; h405=0.15703703703703703; T0_18A=None; T0_18A_stuck=None; T0_9A=None; T0_9A_h405=None; HS_9A=None; HS_18A=None; HS_long_preset=None,keep,
 SimConfig.internal_energy_retained_fraction,option,,B2=0.1; B3=0.1; h405=0.1; T0_18A=None; T0_18A_stuck=None; T0_9A=None; T0_9A_h405=None; HS_9A=None; HS_18A=None; HS_long_preset=None,keep,
-SimConfig.helium_density_profile,option,,B2=erf_complement; B3=erf_complement; h405=erf_complement; T0_18A=erf_complement; T0_18A_stuck=erf_complement; T0_9A=erf_complement; T0_9A_h405=erf_complement; HS_9A=erf_complement; HS_18A=erf_complement; HS_long_preset=erf_complement,rewire,single value: field goes
-SimConfig.pickup_rate_form,option,,B2=density_only; B3=density_only; h405=density_only; T0_18A=density_only; T0_18A_stuck=density_only; T0_9A=density_only; T0_9A_h405=density_only; HS_9A=density_only; HS_18A=density_only; HS_long_preset=density_only,rewire,single value: field goes
 SimConfig.pickup_rate_coefficient,option,,B2=0.9; B3=0.9; h405=0.9; T0_18A=0.0; T0_18A_stuck=0.0; T0_9A=0.0; T0_9A_h405=0.0; HS_9A=0.0; HS_18A=0.0; HS_long_preset=0.0,keep,
-SimConfig.pickup_occupancy_cap,option,,B2=langmuir; B3=langmuir; h405=langmuir; T0_18A=langmuir; T0_18A_stuck=langmuir; T0_9A=langmuir; T0_9A_h405=langmuir; HS_9A=langmuir; HS_18A=langmuir; HS_long_preset=langmuir,rewire,single value: field goes
 SimConfig.pickup_occupancy_exponent,option,,B2=1.0; B3=1.0; h405=1.0; T0_18A=1.0; T0_18A_stuck=1.0; T0_9A=1.0; T0_9A_h405=1.0; HS_9A=1.0; HS_18A=1.0; HS_long_preset=1.0,keep,
-SimConfig.he_capture_velocity,option,,B2=at_rest; B3=at_rest; h405=at_rest; T0_18A=at_rest; T0_18A_stuck=at_rest; T0_9A=at_rest; T0_9A_h405=at_rest; HS_9A=at_rest; HS_18A=at_rest; HS_long_preset=at_rest,rewire,single value: field goes
 SimConfig.evap_rate_prefactor_per_ps,option,,B2=2.42; B3=2.42; h405=2.42; T0_18A=2.42; T0_18A_stuck=2.42; T0_9A=2.42; T0_9A_h405=2.42; HS_9A=2.42; HS_18A=2.42; HS_long_preset=2.42,keep,
 SimConfig.evap_rrk_dof,option,,B2=8.0; B3=8.0; h405=8.0; T0_18A=None; T0_18A_stuck=None; T0_9A=None; T0_9A_h405=None; HS_9A=None; HS_18A=None; HS_long_preset=None,keep,
 SimConfig.evaporation_shed_convention,option,,B2=co_moving; B3=co_moving; h405=co_moving; T0_18A=cold; T0_18A_stuck=cold; T0_9A=cold; T0_9A_h405=cold; HS_9A=cold; HS_18A=cold; HS_long_preset=cold,rewire,active value co_moving only
