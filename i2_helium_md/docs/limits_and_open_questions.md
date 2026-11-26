@@ -36,8 +36,8 @@ size n̄ ≈ 3.9 holds by construction, because E₀ was placed on it.
     (X/τ ≈ 2–3.5), and so a blurred escape threshold.
   - **What raises the ceiling.** Faster cooling, a shallower well or a colder
     start each reach n ≈ 19 at best, at a cost in KE₁ or Tier-0 consistency.
-    None gives the shape. Source: `THESIS_DISCUSSION.md §7` (tag
-    thesis-final), measured at an earlier law (A5 / h405).
+    None gives the shape. Measured at an earlier law (A5 / h405); source:
+    `THESIS_DISCUSSION.md §7` (tag thesis-final).
 - **KE width at fixed n.** The model is 5–8× too narrow, as IQR / median from
   `data/runs/h2b_forward_model/g7_ke_width.csv`, B2 pool:
 
@@ -101,8 +101,8 @@ slope along the chord (−0.021 eV/Å) accounts for 0.036 eV
 
 With the scatter the experiment shows, a chord-window selection could bias
 KE₁. Projected (not measured), the bias is at most about 0.06 eV, small
-against the 0.45–0.6 eV deficit (`THESIS_DISCUSSION.md §1.1`, tag
-thesis-final).
+against the 0.45–0.6 eV deficit
+(`THESIS_DISCUSSION.md §1.1`, tag thesis-final).
 
 ## Research questions RQ1–RQ6
 

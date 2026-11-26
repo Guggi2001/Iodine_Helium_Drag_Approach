@@ -1,9 +1,9 @@
-"""Every run directory a kept script or the figure table names is made by a driver."""
+"""Every run directory a script, a kept doc or the figure table names is made by a driver."""
 
 from __future__ import annotations
 
-import csv
 import re
+import subprocess
 from itertools import product
 from pathlib import Path
 
@@ -16,23 +16,27 @@ from scripts.tier0_runs import tier0_runs
 ROOT = Path(__file__).resolve().parents[1]
 README = ROOT / "data" / "figures" / "README.md"
 # RUN_DIR of gen_legacy_runs is the output of a manual run.
-EXEMPT = ("scripts/gen_legacy_runs.py", "scripts/handover/")
+EXEMPT = ("scripts/gen_legacy_runs.py",)
+#: The seven documents of spec §7: their run names are checked too.
+SECTION7_DOCS = ("README.md", "CLAUDE.md", "docs/physics.md", "docs/calibration.md",
+                 "docs/reproduce.md", "docs/limits_and_open_questions.md",
+                 "docs/reference_data.md")
 RETIRED = re.compile(r"(?:9A|18A|\})_hedft_comparison\b|\bsingle_pulse_droplet(?:_long)?\b")
 NAMED = re.compile(r"data/runs/([^\s`\"'|)/,]+(?:,[^\s`\"'|)/,]+)*[^\s`\"'|)/]*)"
                    r"|\"runs\"\s*/\s*\"([^\"]+)\"")
 
 
 def kept_scripts():
-    with open(ROOT / "docs/handover/ALLOWLIST.csv", newline="", encoding="utf-8") as fh:
-        items = [r["item"] for r in csv.DictReader(fh)
-                 if r["kind"] == "script" and r["decision"] in ("keep", "rewire")]
-    return [i for i in items if i.endswith(".py") and (ROOT / i).is_file()
-            and not i.startswith(EXEMPT)]
+    """Every tracked ``scripts/**/*.py`` except :data:`EXEMPT`, as posix paths."""
+    out = subprocess.run(["git", "ls-files", "-z", "scripts"], cwd=ROOT, check=True,
+                         capture_output=True).stdout.decode("utf-8")
+    return sorted(p for p in out.split("\0") if p.endswith(".py") and (ROOT / p).is_file()
+                  and not p.startswith(EXEMPT))
 
 
 def expand(name):
-    """``{a,b}_s1…s3`` -> every name it stands for."""
-    parts = re.split(r"(\{[^}]*\})", name)
+    """``{a,b}_s1…s3`` -> every name it stands for; ``<law>`` and ``{law}`` -> each law."""
+    parts = re.split(r"(\{[^}]*\})", name.replace("<law>", "law"))
     choices = [p[1:-1].split(",") if p.startswith("{") else [p] for p in parts]
     out = []
     for combo in product(*choices):
@@ -45,8 +49,13 @@ def expand(name):
 
 
 def made_by_a_driver():
+    from scripts import gen_thesis_laws
+
     names = {pool_dir(law).name for law in THESIS_PRESETS}
     names |= {member_dir(law, m).name for law in THESIS_PRESETS for m in THESIS_MEMBER_SEEDS}
+    # gen_thesis_laws also writes the score table and, at RUN_SIZE = "smoke",
+    # the folder of smoke members.
+    names |= {gen_thesis_laws.scores_csv().name, "smoke"}
     return names | set(LEGACY_THESIS_RUNS) | set(tier0_runs()) | {TABLES_ROOT.name}
 
 
@@ -59,13 +68,14 @@ def test_expand():
     assert expand("{B2,h405}_x") == ["B2_x", "h405_x"]
     assert expand("B2_N1000_s1…s3") == ["B2_N1000_s1", "B2_N1000_s2", "B2_N1000_s3"]
     assert "h405_N1000_s6" in expand("{law}_N1000_s1…s6")
+    assert expand("<law>_N6000_pooled") == [f"{law}_N6000_pooled" for law in THESIS_PRESETS]
 
 
 def test_readme_names_are_found():
     assert {"B2_N6000_pooled", "B2_N1000_s6", "legacy_droplet_N20000"} <= named_runs(README)
 
 
-@pytest.mark.parametrize("item", ["data/figures/README.md", *kept_scripts()])
+@pytest.mark.parametrize("item", ["data/figures/README.md", *SECTION7_DOCS, *kept_scripts()])
 def test_named_runs_are_made_by_a_driver(item):
     path = ROOT / item
     assert named_runs(path) - made_by_a_driver() == set()

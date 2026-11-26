@@ -275,8 +275,8 @@ matlab -batch "run('crosscheck_300mW_series.m')"    % ~4 min (2 Abel passes)
 ## Changelog — 2026-10-23 v2: inversion axis and centre corrected (VALUES CHANGED)
 
 Two errors in the 3-D (Abel) inversion, found while explaining why the MD 2-D
-projections sit right of the experiment (`THESIS_FINAL_GOALS.md` G12,
-`THESIS_DISCUSSION.md` §13):
+projections sit right of the experiment
+(`THESIS_FINAL_GOALS.md` G12 and `THESIS_DISCUSSION.md` §13, tag thesis-final):
 
 1. **Wrong symmetry axis.** pyabel (`rbasex`) inverts about the image *vertical*
    axis; the laser polarisation is along image **X** (horizontal) = the

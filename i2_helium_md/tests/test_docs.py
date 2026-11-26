@@ -341,6 +341,13 @@ def retired_problems(doc: Doc) -> list[str]:
 SELF = "tests/test_docs.py"
 #: Made-up file names that tests create in temporary projects; not docs.
 FIXTURE_FILES = frozenset({"notes.md"})
+#: Notes outside the repo and every tag: the MATLAB source folder of the
+#: ``data/reference/ihe_ked`` export holds ``POWER_COMPARISON.md``.
+EXTERNAL_DOCS = frozenset({"POWER_COMPARISON.md"})
+#: The P6 plan and the handover spec are records of the deletion itself and
+#: cite the deleted docs throughout; P7 removes them (P6 E3), and this entry.
+HANDOVER_RECORDS = frozenset({"docs/superpowers/plans/2026-11-26-handover-p6.md",
+                              "docs/superpowers/specs/2026-11-25-handover-cleanup-design.md"})
 MD_NAME = re.compile(r"(?<![\w.-])[\w.-]+\.md(?!\w)")
 
 
@@ -350,10 +357,11 @@ def missing_doc_problems() -> list[str]:
     names the tag that holds it (P6 E1)."""
     names = {PurePosixPath(f).name for f in repo_files() if f.endswith(".md")}
     def known(token):
-        return (token in names or token in FIXTURE_FILES
+        return (token in names or token in FIXTURE_FILES | EXTERNAL_DOCS
                 or any(name.endswith(" " + token) for name in names))
     found = []
-    for path in sorted(f for f in repo_files() if f.endswith((".py", ".md")) and f != SELF):
+    for path in sorted(f for f in repo_files() if f.endswith((".py", ".md"))
+                       and f != SELF and f not in HANDOVER_RECORDS):
         for n, line in enumerate((ROOT / path).read_text(encoding="utf-8").splitlines(), 1):
             line = unquote(line)
             if any(tag in line for tag in HISTORY_TAGS):
@@ -439,8 +447,6 @@ def test_score_table_matches_the_csv():
     assert score_problems(parse("docs/calibration.md")) == []
 
 
-@pytest.mark.xfail(strict=True, reason="the code references are retargeted in P6 Tasks 6-8 and "
-                   "the old docs that cite each other are deleted in Task 10, which removes this mark")
 def test_no_reference_to_a_missing_doc():
     assert missing_doc_problems() == []
 

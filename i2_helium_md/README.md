@@ -78,9 +78,10 @@ branch. It is in git tags:
 
 - `thesis-final`: the state of the submitted thesis, with every log, plan and
   study document and the full model with all its options.
-  `THESIS_DISCUSSION.md` there holds the thesis numbers.
+  The thesis numbers are in `THESIS_DISCUSSION.md` (tag thesis-final).
 - `pre-docs-cleanup`: the handover branch just before the old documents were
-  deleted. It includes the handover records (`drag_migration_log_tier2.md`, P2–P5).
+  deleted. The handover records of P2–P5 are in its
+  `drag_migration_log_tier2.md` (tag pre-docs-cleanup).
 - `pre-drag-cleanup`: the drag-bundle tree before the bundle ids were renamed.
 
 Handover phase P5 removed model options that no thesis number uses. Finished

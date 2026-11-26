@@ -141,7 +141,8 @@ polarisation (β = 2 pure cos², 0 isotropic, −1 pure sin²). Central pipeline
 | `in_signal_mask` | 1 inside the central ⟨E⟩ signal mask, else 0 |
 
 ⚠️ A trend of β with v inside a fragment (slow aligned, fast isotropic) is seen
-but not yet checked against inversion artefacts (`THESIS_DISCUSSION.md` §13.3).
+but not yet checked against inversion artefacts
+(`THESIS_DISCUSSION.md` §13.3, tag thesis-final).
 
 ---
 

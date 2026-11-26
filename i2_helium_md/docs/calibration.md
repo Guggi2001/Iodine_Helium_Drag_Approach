@@ -14,8 +14,8 @@ The short version: **TDDFT constrains, the experiment selects.**
 3. A differently shaped law (h405) lands comparably. Neither data set
    identifies a unique drag function.
 
-Sources: `THESIS_FINAL_GOALS.md` G4.9–G4.12, G5 and G11, and
-`CALIBRATION_MAP.md` (both tag thesis-final).
+Sources: `THESIS_FINAL_GOALS.md` G4.9–G4.12, G5 and G11 (tag thesis-final),
+and `CALIBRATION_MAP.md` (tag thesis-final).
 
 ## Tier-0 ridge
 
