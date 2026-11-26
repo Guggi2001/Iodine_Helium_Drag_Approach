@@ -116,7 +116,10 @@ A run directory describes itself:
 | `detection.npz` | per-ion state at the detector and the shed events of the detection stage | biphasic members, pools |
 
 A pool holds `cfg.json`, `detection.npz` and a `README_POOLED.txt` naming its
-members. Load a run with `i2_helium_md.simulation.run_directory.RunDirectory`.
+members. The walkthroughs [simulation/battery_module.md](simulation/battery_module.md),
+[simulation/stage1_events_module.md](simulation/stage1_events_module.md) and
+[simulation/detection_stage_module.md](simulation/detection_stage_module.md)
+describe how these files are written, skipped or refused. Load a run with `i2_helium_md.simulation.run_directory.RunDirectory`.
 Loading its config drops the retired fields of [physics.md](physics.md) §6
 (each only at its inert value) and reads a run without a drag law with the
 current defaults. `SimConfig.validate` accepts the historical bundle ids.

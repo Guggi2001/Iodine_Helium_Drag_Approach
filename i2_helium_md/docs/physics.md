@@ -270,7 +270,7 @@ is conserved to integrator accuracy. The binding fold `−Σ(n)` is part of
 
 ## 5. Detection stage
 
-Detail: the module docstring of `simulation/detection_stage.py`, and
+Detail: [simulation/detection_stage_module.md](simulation/detection_stage_module.md), and
 [physics/coulomb_closure_module.md](physics/coulomb_closure_module.md) for the
 closure.
 
@@ -298,7 +298,9 @@ closure.
   both classes. `"exclude"` excludes only the bound one, and `"refuse"` raises.
 
 Each run writes `detection.npz`, and the Stage-I shed and pickup events go to
-`stage1_events.npz`.
+`stage1_events.npz` ([simulation/stage1_events_module.md](simulation/stage1_events_module.md)).
+The battery driver that runs the three stages per member and pools the members
+is described in [simulation/battery_module.md](simulation/battery_module.md).
 
 ## 6. Model options
 

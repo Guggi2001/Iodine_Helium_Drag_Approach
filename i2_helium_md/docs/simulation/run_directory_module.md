@@ -168,12 +168,12 @@ bugs. The stored file is never rewritten. Historical bundle ids
 `RunDirectory` names `cfg.json`, `neutral.npz` and `ion.npz`. The biphasic
 thesis runs also hold two files written by their own modules, next to them:
 
-- `stage1_events.npz` (`simulation/stage1_events.py`);
-- `detection.npz` (`simulation/detection_stage.py`, `save_detection_result` /
-  `load_detection_result`).
+- `stage1_events.npz` ([stage1_events_module.md](stage1_events_module.md));
+- `detection.npz` ([detection_stage_module.md](detection_stage_module.md),
+  `save_detection_result` / `load_detection_result`).
 
 A pool directory holds `cfg.json`, `detection.npz` and `README_POOLED.txt`
-(`simulation/battery.py`).
+([battery_module.md](battery_module.md)).
 
 ### `save_neutral` accepts `cfg=None`
 

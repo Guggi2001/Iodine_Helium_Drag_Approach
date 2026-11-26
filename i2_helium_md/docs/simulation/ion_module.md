@@ -19,8 +19,9 @@ simulation and produces an `IonCheckpoint`. It orchestrates these pieces:
      (cooling, evaporation, pickup).
 3. **`RunDirectory`** — optional checkpoint serialization.
 4. **The Stage-I event log** — with `record_events=True`, every shed, pickup
-   and surface crossing goes to `stage1_events.npz`. The battery driver
-   (`simulation/battery.py`) sets it for every thesis member.
+   and surface crossing goes to `stage1_events.npz`
+   ([stage1_events_module.md](stage1_events_module.md)). The battery driver
+   ([battery_module.md](battery_module.md)) sets it for every thesis member.
 
 It also handles three run-time concerns the lower-level pieces don't:
 
