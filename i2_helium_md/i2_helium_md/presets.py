@@ -116,7 +116,7 @@ def load_drag_coefficients(
         The reference mass the *caller* (preset) expects this case to carry.
         Compared **exactly** (float-eps) against the JSON ``meff_amu`` -- a
         plumbing/provenance identity, DISTINCT from the guard's ~8 amu physics
-        band (config.py ``_MASS_COEFFICIENT_CONSISTENCY_TOL_AMU``).
+        band (config/drag.py ``_MASS_COEFFICIENT_CONSISTENCY_TOL_AMU``).
 
     Optional keys ``drag_gate_steepness_angstrom`` and ``bundle_id`` (written
     by post-G4 bundles) are read into the bundle's provenance stamps; absent,

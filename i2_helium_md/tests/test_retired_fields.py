@@ -13,7 +13,7 @@ import json
 import pytest
 
 from i2_helium_md import config, single_pulse_N2000
-from i2_helium_md.config import Retired, SimConfig
+from i2_helium_md.config import Retired, SimConfig, migration
 from i2_helium_md.simulation.run_directory import RunDirectory
 
 _names = itertools.count()
@@ -33,7 +33,7 @@ def _stored(tmp_path, **fields):
 def table(monkeypatch):
     """A plain field; a retired switch and a field ignored when it is off; a
     field ignored under a live switch."""
-    monkeypatch.setattr(config, "RETIRED_FIELDS", {
+    monkeypatch.setattr(migration, "RETIRED_FIELDS", {
         "old_mode": Retired(inert="off"),
         "old_switch": Retired(inert=False),
         "old_rate": Retired(inert=1.0, ignored_when=("old_switch", False)),
@@ -147,7 +147,7 @@ def test_removed_option_loads_at_its_inert_value(tmp_path, name):
 # --- removed values of fields that stay ---
 
 def test_a_removed_value_of_a_live_field_is_refused(tmp_path, monkeypatch):
-    monkeypatch.setattr(config, "RETIRED_VALUES", {"mass_scenario": ("old_scenario",)})
+    monkeypatch.setattr(migration, "RETIRED_VALUES", {"mass_scenario": ("old_scenario",)})
     with pytest.raises(ValueError, match=r"mass_scenario = 'old_scenario'"):
         _stored(tmp_path, mass_scenario="old_scenario").load_cfg()
     _stored(tmp_path, mass_scenario="fixed").load_cfg()
