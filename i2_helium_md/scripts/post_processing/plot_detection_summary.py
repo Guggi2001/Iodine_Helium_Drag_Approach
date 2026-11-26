@@ -93,7 +93,7 @@ _TIER3_NOTE = (
 # =============================================================================
 # USER SETTINGS -- edit these and run the script (e.g. from PyCharm)
 # =============================================================================
-# Run directory holding cfg.json + ion.npz + relaxation.npz + detection.npz.Ag
+# Run directory holding cfg.json + detection.npz (a member also has ion.npz).
 RUN_DIR: Path = PROJECT_ROOT / "data" / "runs" / "B2_N6000_pooled"
 
 # Reference paths (same meanings as in plot_run_summary.py). ``None``

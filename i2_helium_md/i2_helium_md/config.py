@@ -62,8 +62,6 @@ NoiseGeometry = Literal["longitudinal", "isotropic", "anisotropic"]
 NoiseLowVBehavior = Literal["vanish", "blend_to_isotropic"]
 PickupRateForm = Literal["density_only", "sweeping", "dwell_time"]
 ValidationHistogramMetric = Literal["wasserstein", "chi2", "ks"]
-RelaxationForces = Literal["coulomb", "free_flight"]   # Tier-2 Phase-E relaxation translation arm
-RelaxationDissipation = Literal["zero_gamma", "landau_gated_drag"]  # Tier-2 §I.11.2 item 2 arm (c)
 
 # Tier-2 Phase-B pickup channel (Slice P). ``PickupOccupancyCap`` selects the
 # Langmuir shell-saturation factor ``(1 - n/n*)_+^p`` (``langmuir``, default) vs the
@@ -369,6 +367,14 @@ RETIRED_FIELDS: dict[str, Retired] = {
     "drag_state_coupling": Retired("off"),
     "state_coupling_R_core_angstrom": Retired(3.2, ignored_when=("drag_state_coupling", "off")),
     "state_coupling_rho_shell_per_A3": Retired(0.03, ignored_when=("drag_state_coupling", "off")),
+    # Task 4: the E2 relaxation stage (C1). Production skips it since 2026-09-30; the
+    # Tier-2 thesis cfgs store relaxation_time_ps 8000 and landau_gated_drag with it off.
+    "relaxation_stage_enabled": Retired(False),
+    "relaxation_time_ps": Retired(None, ignored_when=("relaxation_stage_enabled", False)),
+    "relaxation_dt_ps": Retired(None, ignored_when=("relaxation_stage_enabled", False)),
+    "relaxation_forces": Retired("coulomb", ignored_when=("relaxation_stage_enabled", False)),
+    "relaxation_dissipation": Retired("zero_gamma",
+                                      ignored_when=("relaxation_stage_enabled", False)),
 }
 
 
@@ -701,36 +707,13 @@ class SimConfig:
     noise_low_v_behavior: NoiseLowVBehavior = "vanish"   # Tier 3 (anisotropic only)
     validation_histogram_metric: ValidationHistogramMetric = "wasserstein"  # Tier 2
 
-    # -- Tier-2 Phase-E post-ejection relaxation stage (Slice E2; opt-in) --
-    # LEGACY since 2026-09-30: production skips E2 (Stage I to t_h = 500 ps +
-    # detection_coulomb_closure="partner_aware"; TIER2_DetectorStageFix.md).
-    # Kept to reproduce E2-era numbers; removal = POST_THESIS_CLEANUP.md C1.
-    # The R5 mitigation: propagate the biphasic mass subsystem past the 20 ps ion
-    # stage to the experimental timescale (pickup off via lambda_0=0, drag off via
-    # gamma=0) so the terminal size distribution is read at matched time rather than
-    # at the truncated sim-end upper bound. Default off keeps the default simulation
-    # scope unchanged (forbidden-list compliant); check_relaxation_config gates them
-    # and they are read by simulation/relaxation_stage.run_relaxation_stage.
-    relaxation_stage_enabled: bool = False               # opt-in; default off = default scope
-    relaxation_time_ps: Optional[float] = None           # required-when-enabled (no sourced t_exp)
-    relaxation_dt_ps: Optional[float] = None             # None -> dt_ion; guard nu*dt <= 0.1
-    relaxation_forces: RelaxationForces = "coulomb"      # translation arm (coulomb default; free_flight)
-    # Dissipation arm (Tier-2 plan §I.11.2 item 2, arm (c)). "zero_gamma" (default,
-    # byte-inert) is the delivered conservative closure; "landau_gated_drag" turns
-    # the locked pure-cubic drag on ABOVE the Landau cutoff (cfg.v_limit) and keeps
-    # sub-Landau motion frictionless -- captures the marginal droplet-retained ions
-    # the zero-gamma convention leaves as artificial long-lived resonances. Read by
-    # simulation/relaxation_stage; only the coulomb translation arm consumes it.
-    relaxation_dissipation: RelaxationDissipation = "zero_gamma"
-
     # -- Tier-2 Slice DS detection-time continuation stage (opt-in) --
     # Event-driven (Gillespie) continuation of the post-ejection evaporation
     # cascade to the detector arrival time -- an *exact solver* of the delivered
     # mechanism under the P1-P3 handover guard (TIER2_DETECTION_STAGE_DESIGN.md
     # §2), not a model choice, so the enabled flag alone satisfies the
     # every-model-choice-behind-an-enum rule (design §3.4). The stage seeds from
-    # relaxation.npz when E2 ran, or directly from ion.npz on the skip path
-    # (design §1 item 5) -- the relaxation stage is NOT required.
+    # the final column of ion.npz.
     # ``detection_time_ps`` is **Sourced calibration data with no baked-in
     # default** (8.53e6 ps = 8.53 us TOF flight time, CALIBRATION_MAP row 24);
     # required-when-enabled. Both read by check_detection_config below and by
@@ -868,7 +851,6 @@ class SimConfig:
         check_initial_shell_config(self)
         check_internal_energy_partition_config(self)
         check_biphasic_config(self)
-        check_relaxation_config(self)
         check_detection_config(self)
 
 
@@ -1561,8 +1543,8 @@ def check_biphasic_config(cfg: "SimConfig") -> None:
     4. **Rate-zero inert warnings (advisory, not refuses).** ``pickup_rate_coefficient
        == 0.0`` (the default) -> the Poisson pickup channel is structurally inert
        (``P_attach = 0``). That is a *legitimate* biphasic run -- the
-       evaporation-only cascade from the seeded ``n_0`` shell (close cousin of the
-       Phase-E relaxation stage) -- so it warns rather than raises (Slice-G decision
+       evaporation-only cascade from the seeded ``n_0`` shell) -- so it warns
+       rather than raises (Slice-G decision
        #5, user 2026-07-01). ``evap_rate_prefactor_per_ps == 0.0`` mirrors it
        symmetrically (Slice-G re-review fix 2026-07-02): the evaporation channel is
        structurally inert (``k = 0``, ``P_shed = 0``), the run is pickup-only growth
@@ -1639,126 +1621,6 @@ def check_biphasic_config(cfg: "SimConfig") -> None:
         )
 
 
-# Step-budget ceiling for the relaxation stage under a cooling spatial gate that can
-# void the freeze early-exit (see check_relaxation_config). ~1e7 steps is a heavy but
-# completable run; the 8.53e6 ps experimental cap at dt_ion=0.01 would be ~8.5e8 steps
-# (a multi-hour runaway with no guaranteed freeze). Raise deliberately if a gated run
-# genuinely needs a longer *bounded* relaxation.
-_DENSITY_SCALED_MAX_RELAX_STEPS = 10_000_000
-
-# Dissipation arm selectors (§I.11.2 item 2, arm (c)); defined before the guard
-# that reads it (the other _KNOWN_* tuples precede their guards).
-_KNOWN_RELAXATION_DISSIPATIONS = ("zero_gamma", "landau_gated_drag")
-
-
-def check_relaxation_config(cfg: "SimConfig") -> None:
-    """Validate the Tier-2 Phase-E relaxation-stage surface (Slice E2).
-
-    Fires **only** when ``cfg.relaxation_stage_enabled`` is True (the
-    ``check_biphasic_config`` pattern); a no-op otherwise, so the default config
-    (stage disabled) is unaffected and the default simulation scope is unchanged.
-    When enabled it requires:
-
-    1. ``mass_scenario == "biphasic"`` -- the relaxation stage composes the
-       biphasic ``biphasic_step`` under a lambda_0 = 0 view; no other scenario
-       carries the ``E_int`` reservoir / channel machinery it propagates.
-    2. ``relaxation_time_ps`` set and > 0 -- there is **no sourced** experimental
-       flight time (MASS doc §R5 gives only "hundreds of ps"); the concrete value
-       is a Phase-F campaign choice, so it is required-when-enabled with no default
-       (the freeze early-exit bounds the cost of generous values).
-    3. ``nu * dt_relax <= 0.1`` (``dt_relax`` = ``relaxation_dt_ps`` or ``dt_ion``)
-       -- since ``k <= nu`` this bounds the one-event-per-step bias at
-       ``(k*dt)^2/2 <~ 0.5%`` (MASS authorizes no larger step). ``dt_relax`` must
-       be positive.
-    4. ``relaxation_forces in {"coulomb", "free_flight"}`` -- the translation-arm
-       enum reject guard.
-    5. Under ``cooling_spatial_gate == "density_scaled"`` the freeze early-exit that
-       makes check 2's "generous values are cheap" true is **void** (an ejected
-       fragment stops cooling and may never freeze), so ``relaxation_time_ps /
-       dt_relax`` is bounded to ``_DENSITY_SCALED_MAX_RELAX_STEPS`` -- otherwise the
-       loop would silently run to the full (e.g. experimental) cap.
-
-    Raises
-    ------
-    ValueError
-        On any failed check above (fail-loud; CLAUDE.md principle 4).
-    """
-    if not cfg.relaxation_stage_enabled:
-        return
-
-    if cfg.mass_scenario != "biphasic":
-        raise ValueError(
-            "relaxation_stage_enabled=True requires mass_scenario='biphasic': the "
-            "post-ejection relaxation stage propagates the biphasic E_int reservoir "
-            "and pickup/evaporation channels (under lambda_0=0), which no other "
-            f"mass scenario carries; got mass_scenario={cfg.mass_scenario!r}."
-        )
-
-    if cfg.relaxation_time_ps is None or cfg.relaxation_time_ps <= 0.0:
-        raise ValueError(
-            "relaxation_stage_enabled=True requires relaxation_time_ps to be set "
-            "and > 0: MASS §R5 gives no sourced experimental flight time (only "
-            "'hundreds of ps'), so the value is a required Phase-F campaign choice; "
-            f"got relaxation_time_ps={cfg.relaxation_time_ps!r}."
-        )
-
-    dt_relax = cfg.dt_ion if cfg.relaxation_dt_ps is None else cfg.relaxation_dt_ps
-    if dt_relax <= 0.0:
-        raise ValueError(
-            f"relaxation_dt_ps must be > 0 (defaults to dt_ion); got {dt_relax!r}."
-        )
-    nu_dt = cfg.evap_rate_prefactor_per_ps * dt_relax
-    if nu_dt > 0.1:
-        raise ValueError(
-            f"nu*dt_relax must be <= 0.1 (one-event-per-step bias bound "
-            f"(k*dt)^2/2 <~ 0.5%, since k <= nu); got nu={cfg.evap_rate_prefactor_per_ps} "
-            f"* dt_relax={dt_relax} = {nu_dt}. Reduce relaxation_dt_ps."
-        )
-
-    # Under cooling_spatial_gate="density_scaled" the K2 freeze early-exit is NOT
-    # guaranteed: a fragment ejected into vacuum (rho_He -> 0) stops cooling, so E_int
-    # is held and can sit above D_0(n) indefinitely (evaporation's RRK rate -> 0 near
-    # threshold). The generous-relaxation_time_ps rationale (the freeze early-exit
-    # bounds the cost of large values) is therefore void, so bound the step budget
-    # explicitly here to turn a silent multi-hour runaway into a load-time error.
-    if cfg.cooling_spatial_gate == "density_scaled":
-        n_relax_steps = cfg.relaxation_time_ps / dt_relax
-        if n_relax_steps > _DENSITY_SCALED_MAX_RELAX_STEPS:
-            raise ValueError(
-                "cooling_spatial_gate='density_scaled' voids the relaxation freeze "
-                "early-exit (an ejected fragment stops cooling and may never freeze), "
-                f"so relaxation_time_ps/dt_relax = {cfg.relaxation_time_ps}/{dt_relax} "
-                f"= {n_relax_steps:.3g} steps must not exceed "
-                f"{_DENSITY_SCALED_MAX_RELAX_STEPS:.3g}. Set a finite, modest "
-                "relaxation_time_ps (the total-strip probe uses 1000 ps) instead of "
-                "the experimental flight cap."
-            )
-
-    if cfg.relaxation_forces not in ("coulomb", "free_flight"):
-        raise ValueError(
-            "relaxation_forces must be 'coulomb' (default) or 'free_flight'; got "
-            f"{cfg.relaxation_forces!r}."
-        )
-
-    # 6. Dissipation arm (§I.11.2 item 2, arm (c)): typo-reject, then enforce the
-    #    no-silent-inert pairing -- only the coulomb translation has a drag O-step,
-    #    so landau_gated_drag under free_flight would be read by nothing (the
-    #    T5/T7 sigma_proportional precedent: refuse rather than silently ignore).
-    _reject_unknown_enum(
-        cfg.relaxation_dissipation, _KNOWN_RELAXATION_DISSIPATIONS,
-        field="relaxation_dissipation",
-    )
-    _require_pairing(
-        field="relaxation_dissipation", value=cfg.relaxation_dissipation,
-        trigger="landau_gated_drag", dep_field="relaxation_forces",
-        dep_value="coulomb", actual=cfg.relaxation_forces,
-        reason=(
-            "the free_flight arm is ballistic (no drag O-step), so the "
-            "dissipation coefficient would be silently inert"
-        ),
-    )
-
-
 _KNOWN_DETECTION_RETAINED_POLICIES = ("refuse", "exclude", "exclude_all_coupled")
 _KNOWN_DETECTION_COULOMB_CLOSURES = ("none", "partner_aware")
 _KNOWN_SELF_BOUND_GATE_RELEASES = ("never", "decoupled")
@@ -1767,8 +1629,8 @@ _KNOWN_SELF_BOUND_GATE_RELEASES = ("never", "decoupled")
 def check_detection_config(cfg: "SimConfig") -> None:
     """Validate the Tier-2 Slice-DS detection-stage surface at config-load.
 
-    Fires **only** when ``cfg.detection_stage_enabled`` is True (the
-    ``check_relaxation_config`` pattern); a no-op otherwise, so the default
+    Fires **only** when ``cfg.detection_stage_enabled`` is True; a no-op
+    otherwise, so the default
     config (stage disabled) is unaffected and existing ``cfg.json`` files that
     predate the fields load with the defaults (the Wave-7 back-compat
     criterion, probe plan Addendum C.2). When enabled it requires:
@@ -1780,10 +1642,9 @@ def check_detection_config(cfg: "SimConfig") -> None:
        baked-in default** (8.53e6 ps TOF flight time, CALIBRATION_MAP row 24);
        the constant is data, not code, so it must be supplied explicitly.
     3. ``detection_time_ps`` beyond the earliest possible handover on the
-       absolute time axis: ``ion_simulation_time``, plus ``relaxation_time_ps``
-       when the relaxation stage is enabled (the stage seeds from the seed
-       checkpoint's *final* column, so a detection time inside the seed window
-       can never be reached forward). The stage re-checks against the actual
+       absolute time axis, ``ion_simulation_time`` (the stage seeds from the
+       seed checkpoint's *final* column, so a detection time inside the seed
+       window can never be reached forward). The stage re-checks against the actual
        handover time ``t_h`` at entry (the config cannot know realized times).
     4. ``evap_rate_prefactor_per_ps > 0`` -- with ``nu == 0`` the RRK rate is
        identically zero, so every in-band ion would sit at ``k = 0`` *without*
@@ -1799,9 +1660,8 @@ def check_detection_config(cfg: "SimConfig") -> None:
        (TIER2_DetectorStageFix.md §2e); under ``cold`` every shed rescales v
        and the order of closure and kicks matters -- unvalidated, refused.
 
-    The relaxation stage is **not** required (design §1 item 5, the skip
-    path): with ``relaxation_stage_enabled=False`` the stage seeds directly
-    from ``ion.npz`` and the P1-P3 handover guard is the sole defense.
+    The stage seeds directly from ``ion.npz``; the P1-P3 handover guard is
+    the sole defense.
 
     Always (stage enabled or not): an unknown ``detection_droplet_retained_policy``
     or ``detection_coulomb_closure`` is rejected, ``partner_aware`` with the
@@ -1852,16 +1712,12 @@ def check_detection_config(cfg: "SimConfig") -> None:
         )
 
     earliest_handover_ps = float(cfg.ion_simulation_time)
-    if cfg.relaxation_stage_enabled and cfg.relaxation_time_ps is not None:
-        earliest_handover_ps += float(cfg.relaxation_time_ps)
     if cfg.detection_time_ps <= earliest_handover_ps:
         raise ValueError(
             f"detection_time_ps={cfg.detection_time_ps!r} must lie beyond the "
             f"seed window end on the absolute time axis (>= {earliest_handover_ps} "
-            "ps = ion_simulation_time"
-            + (" + relaxation_time_ps" if cfg.relaxation_stage_enabled else "")
-            + "): the stage continues the cascade forward from the handover "
-            "state and cannot read a time inside the seed window."
+            "ps = ion_simulation_time): the stage continues the cascade forward "
+            "from the handover state and cannot read a time inside the seed window."
         )
 
     if not (cfg.evap_rate_prefactor_per_ps > 0.0):

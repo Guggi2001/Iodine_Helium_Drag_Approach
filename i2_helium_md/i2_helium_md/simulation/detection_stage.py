@@ -101,20 +101,16 @@ class (§2f), so a marginal ion with an escaped partner signals an unbound
 escaper cut off by too early a handover. Blind spot: both fragments of one
 molecule being slow escapers at ``t_h``.
 
-Seeding (design §1 item 5, the skip path)
------------------------------------------
-``seed_ckpt`` is ``relaxation.npz`` when E2 ran, or ``ion.npz`` directly when
-the run skips E2 (``relaxation_stage_enabled=False``) -- both are v7
-``IonCheckpoint`` s, one loading contract. The E2 seed-coherence guards apply
-identically (biphasic scenario; the ``mass_history_kg[:, -1] ==
-mass_final_kg`` stride guard); the P1-P3 guard is the sole physics defense on
-the skip path.
+Seeding (design §1 item 5)
+--------------------------
+``seed_ckpt`` is ``ion.npz``, a v7 ``IonCheckpoint``. The seed-coherence
+guards apply (biphasic scenario; the ``mass_history_kg[:, -1] ==
+mass_final_kg`` stride guard); the P1-P3 guard is the sole physics defense.
 
 RNG contract
 ------------
 A fresh stage-private stream via ``SeedSequence((cfg.seed,
-DETECTION_STREAM_KEY))`` (the ``RELAXATION_STREAM_KEY`` pattern); no existing
-stream is touched. Draws are per-ion sequential in ion-major order, one
+DETECTION_STREAM_KEY))``; no existing stream is touched. Draws are per-ion sequential in ion-major order, one
 scalar uniform per waiting time; the draw count is data-dependent, which is
 acceptable because the stream is stage-private (no cross-stage draw-order
 contract exists).
@@ -160,8 +156,8 @@ from .ion_propagation_step import (
 )
 
 # Fixed module-level key that spawns the detection stage's own PCG64 stream via
-# SeedSequence((cfg.seed, DETECTION_STREAM_KEY)) -- the RELAXATION_STREAM_KEY
-# pattern; the ion-stage and relaxation-stage streams are never touched.
+# SeedSequence((cfg.seed, DETECTION_STREAM_KEY)); the ion-stage stream is never
+# touched.
 DETECTION_STREAM_KEY: int = 0xD5_2026
 
 #: P3 handover-guard bound on the neglected K2 drain fraction
@@ -415,9 +411,8 @@ def run_detection_stage(
     Parameters
     ----------
     seed_ckpt : IonCheckpoint
-        A finished ``biphasic`` v7 checkpoint: ``relaxation.npz`` when E2 ran,
-        or ``ion.npz`` on the skip path (design §1 item 5). The stage seeds
-        from its **final** stored column.
+        A finished ``biphasic`` v7 checkpoint (``ion.npz``, design §1 item 5).
+        The stage seeds from its **final** stored column.
     cfg : SimConfig
         The run config. Must have ``detection_stage_enabled=True`` and pass
         :func:`~i2_helium_md.config.check_detection_config`. The rate surface
@@ -473,9 +468,7 @@ def run_detection_stage(
             "(physics/helium_density.py)."
         )
 
-    # Seed-coherence guards (shared with E2 -- one source for both
-    # continuation stages), applied to whichever checkpoint the pipeline
-    # hands over: relaxation.npz or, on the skip path, ion.npz.
+    # Seed-coherence guards on the checkpoint the pipeline hands over (ion.npz).
     check_biphasic_seed_checkpoint(seed_ckpt, stage="run_detection_stage")
 
     seed = ion_state_from_checkpoint_column(seed_ckpt, -1)
@@ -590,10 +583,9 @@ def run_detection_stage(
             f"{int(worst)}: rho={rho_density[worst]:.3e}, "
             f"cooling_fraction={cooling_fraction[worst]:.3e}, "
             f"exposure_fraction={exposure_fraction[worst]:.3e}. Violating "
-            f"ion ids: {idx.tolist()}. Remedy: extend relaxation_time_ps (or "
-            "enable the relaxation stage on the skip path) so ions decouple "
-            "before handover; an ungated (cooling_spatial_gate='none') run "
-            "must freeze in E2 -- its non-frozen ions can never hand over. "
+            f"ion ids: {idx.tolist()}. Remedy: raise ion_simulation_time so "
+            "ions decouple before handover; the non-frozen ions of an ungated "
+            "(cooling_spatial_gate='none') run can never hand over. "
             "A genuinely well-trapped (energetically bound) ion never "
             "decouples: select detection_droplet_retained_policy='exclude' "
             "to classify it droplet_retained per the V0-2 convention. If the "
@@ -621,8 +613,8 @@ def run_detection_stage(
             f"partner at t_h={t_h} ps -- the signature of an unbound slow "
             "escaper cut off by too early a handover (marginal ions otherwise "
             "always come as trapped pairs, TIER2_DetectorStageFix.md §2f). "
-            f"Ion ids: {idx.tolist()}. Remedy: raise ion_simulation_time (or "
-            "relaxation_time_ps on the E2 path) so these ions decouple."
+            f"Ion ids: {idx.tolist()}. Remedy: raise ion_simulation_time so "
+            "these ions decouple."
         )
 
     # ---- Residual pair-Coulomb closure (§2e / §5.4 D1-D3) ---------------
@@ -834,10 +826,8 @@ def _conservatively_bound(seed, seed_ckpt, cfg: SimConfig) -> np.ndarray:
     part of the post-handover dynamics (droplet well + residual Coulomb):
     without friction an ion escapes iff its total energy clears the
     **effective potential** along the outward path, and any drag only makes
-    escape harder, so a ``bound`` verdict holds a fortiori with drag. (This
-    docstring used to say "E2 is zero-gamma" -- false since the
-    ``landau_gated_drag`` arm, and meaningless on the skip path, where the
-    stage seeds from ``ion.npz``; TIER2_DetectorStageFix.md §2f.) The test:
+    escape harder, so a ``bound`` verdict holds a fortiori with drag
+    (TIER2_DetectorStageFix.md §2f). The test:
 
         E_tot = E_kin + U(depth)   must reach every
         V_eff(r') = U(r' - R) + L^2 / (2 m r'^2)   for r' >= r,

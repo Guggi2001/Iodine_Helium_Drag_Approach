@@ -48,7 +48,6 @@ from i2_helium_md.simulation.detection_stage import (
 )
 from i2_helium_md.simulation.ion import run_ion_propagation
 from i2_helium_md.simulation.ion_propagation_step import _E_kin_eV
-from i2_helium_md.simulation.relaxation_stage import run_relaxation_stage
 from i2_helium_md.simulation.run_directory import RunDirectory
 
 from tests.test_biphasic_step import _biphasic_driver_cfg, _tiny_neutral
@@ -728,20 +727,6 @@ class TestConfigValidation:
         with pytest.raises(ValueError, match="seed window"):
             check_detection_config(cfg)
 
-    def test_time_inside_relaxation_window_raises(self):
-        # With E2 enabled the floor is ion window + relaxation cap.
-        cfg = _detect_cfg(detection_time_ps=0.5, relaxation_stage_enabled=True,
-                          relaxation_time_ps=1.0)
-        with pytest.raises(ValueError, match="seed window"):
-            check_detection_config(cfg)
-
-    def test_relaxation_stage_not_required(self):
-        # The skip path (design §1 item 5): detection enabled with the
-        # relaxation stage disabled is a VALID config.
-        cfg = _detect_cfg()
-        assert not cfg.relaxation_stage_enabled
-        check_detection_config(cfg)  # no raise
-
     def test_zero_nu_raises(self):
         # nu = 0 merely WARNS at the biphasic guard (a legal pickup-only
         # diagnostic) but must RAISE here: the detection taxonomy is unsound
@@ -907,67 +892,11 @@ class TestEventLoopPhysics:
 
 
 # ---------------------------------------------------------------------------
-# Step 6 -- equivalence with the fixed-dt E2 chain + the skip path
+# Step 6 -- the skip path: detection straight from ion.npz
 # ---------------------------------------------------------------------------
-class TestEquivalenceAndSkipPath:
-    def test_statistical_agreement_with_fixed_dt_e2(self):
-        # Same handover state, short horizon T = 1 ps, gated far-out seed (the
-        # pure post-ejection jump-chain regime): the event-driven stage and a
-        # fixed-dt E2 extension must agree in distribution (design §2.5). 400
-        # ions, independent streams. Tolerance: sampling se of the mean-shed
-        # difference ~ sqrt(2)*std/20 ~ 0.1 at std ~ 1.4, plus the O(k*dt)
-        # Bernoulli bias ~ 0.02 -> 0.45 is a > 4 sigma band (fixed seeds).
-        T = 1.0
-        cfg = _detect_cfg(seed=5, evap_rrk_dof=2.0,
-                          detection_time_ps=20.0 + T)
-        picture, kappa = _ladder(cfg)
-        sigma21 = float(ladder_cumsum(21, picture=picture, kappa=kappa))
-        seed = _far_seed(cfg, n_shell=21, E_int_eV=0.98 * sigma21,
-                         num_molecules=200)
-
-        detected = run_detection_stage(seed, cfg)
-
-        relax_cfg = replace(cfg, relaxation_stage_enabled=True,
-                            relaxation_time_ps=T, relaxation_dt_ps=0.01,
-                            relaxation_forces="free_flight")
-        relaxed = run_relaxation_stage(seed, relax_cfg)
-
-        d_mean = float(np.mean(detected.n_detected)) - float(
-            np.mean(relaxed.terminal_n)
-        )
-        assert np.any(detected.n_detected < 21)            # non-vacuous
-        assert np.any(relaxed.terminal_n < 21)
-        assert abs(d_mean) < 0.45
-
-    def test_skip_path_matches_relaxation_seeded_noop(self):
-        # Design §5 step 3 skip-path lane: an ion.npz-seeded call equals a
-        # relaxation.npz-seeded call whose E2 window did nothing to (n, E_int)
-        # dynamics -- realizable exactly on a frozen seed (K2 cools a frozen
-        # ion's E_int but never unfreezes it; n is untouched).
-        cfg = _detect_cfg(cooling_spatial_gate="none")
-        picture, kappa = _ladder(cfg)
-        d0_21 = float(d0_of_n(21, picture=picture, kappa=kappa))
-        ion_seed = _far_seed(cfg, n_shell=21, E_int_eV=0.5 * d0_21)
-
-        # Skip path: detection straight from the ion checkpoint.
-        direct = run_detection_stage(ion_seed, cfg)
-
-        # E2 path: relax first (freezes immediately), then detect from the
-        # relaxation checkpoint.
-        relax_cfg = replace(cfg, relaxation_stage_enabled=True,
-                            relaxation_time_ps=0.05,
-                            relaxation_forces="free_flight")
-        relaxed = run_relaxation_stage(ion_seed, relax_cfg)
-        chained = run_detection_stage(relaxed.checkpoint, cfg)
-
-        np.testing.assert_array_equal(direct.n_detected, chained.n_detected)
-        assert list(direct.state_reason) == list(chained.state_reason) == (
-            ["frozen"] * 4
-        )
-        assert direct.event_time_ps.size == chained.event_time_ps.size == 0
-
+class TestSkipPath:
     def test_skip_path_rejects_real_in_bubble_ion_checkpoint(self):
-        # The real tiny biphasic driver output (relaxation never run): the
+        # The real tiny biphasic driver output: the
         # onset E_int = f_int*E = 0.24 eV > Sigma(21) leaves every ion
         # suppressed *while still inside the droplet* at the 0.2 ps sim-end.
         # Review-hardened guard: suppression is cooling-reversible and pickup
@@ -976,7 +905,6 @@ class TestEquivalenceAndSkipPath:
         # (the pre-review code silently rode these ions to the detector at
         # n = 21 -- the confirmed Tier-2 observable bias).
         cfg = _detect_cfg()
-        assert not cfg.relaxation_stage_enabled
         ion = run_ion_propagation(cfg, _tiny_neutral())
 
         with pytest.raises(ValueError, match="P1-P3"):

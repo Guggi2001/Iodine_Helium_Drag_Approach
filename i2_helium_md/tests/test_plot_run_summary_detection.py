@@ -1,7 +1,7 @@
 """Detection-stage sections of ``plot_run_summary.py`` (adjudication D4,
 option (a) — log entry "PRODUCTION POINT ADJUDICATED", 2026-07-21).
 
-Tier-2 confirmation runs carry ``relaxation.npz``/``detection.npz``; the
+Tier-2 confirmation runs carry ``detection.npz``; the
 run summary gains three sections rendering the **detected** read
 (retained-excluded, solvated renormalized, n = 1 median anchor) with every
 physics convention imported from ``i2_helium_md.postprocess

@@ -39,7 +39,7 @@ def test_default_is_legacy_with_d4_family_params():
 def test_field_defaults_back_missing_json_keys():
     # An old cfg.json predating the fields omits the keys; RunDirectory.load_cfg
     # reconstructs via SimConfig(**payload), so the dataclass defaults are the
-    # back-compat guarantee (the relaxation_dissipation precedent).
+    # back-compat guarantee.
     fields = SimConfig.__dataclass_fields__
     assert fields["droplet_size_prior"].default == "legacy"
     assert fields["droplet_prior_mean_N"].default == 2000.0

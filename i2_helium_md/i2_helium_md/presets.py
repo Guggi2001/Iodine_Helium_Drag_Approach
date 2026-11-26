@@ -567,10 +567,8 @@ def _thesis_battery_base(member: str) -> SimConfig:
         detection_droplet_retained_policy="exclude_all_coupled",
         detection_coulomb_closure="partner_aware",
         self_bound_gate_release="decoupled",
-        # Stored by the thesis runs but without effect here (E2 stage off,
-        # hard-sphere path not entered).
-        relaxation_time_ps=8000.0,
-        relaxation_dissipation="landau_gated_drag",
+        # Stored by the thesis runs but without effect here (hard-sphere path
+        # not entered).
         v_limit_m_per_s=58.0,
     )
 

@@ -106,7 +106,15 @@ SWITCHED_ON = [
      {"ce_channel_mode": "sampled"}),
     ("drag_state_coupling", "shell_area", {}),
     ("state_coupling_R_core_angstrom", 3.4, {"drag_state_coupling": "shell_area"}),
+    ("relaxation_stage_enabled", True, {}),
+    ("relaxation_dissipation", "landau_gated_drag", {"relaxation_stage_enabled": True}),
 ]
+
+
+def test_the_thesis_relaxation_values_load(tmp_path):
+    """The 24 Tier-2 thesis cfgs store 8000 ps and landau_gated_drag with E2 off."""
+    _stored(tmp_path, relaxation_stage_enabled=False, relaxation_time_ps=8000.0,
+            relaxation_dissipation="landau_gated_drag").load_cfg()
 
 
 @pytest.mark.parametrize("name,value,extra", SWITCHED_ON, ids=lambda x: str(x))

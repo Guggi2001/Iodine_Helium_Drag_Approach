@@ -541,14 +541,12 @@ def _load_checkpoint(
 
 
 # ===========================================================================
-# Continuation-stage boot helpers (shared by relaxation_stage / detection_stage
-# -- review fix 2026-07-07: the two stages carried verbatim copies)
+# Continuation-stage boot helpers (detection_stage)
 # ===========================================================================
 def check_biphasic_seed_checkpoint(ckpt: Any, *, stage: str) -> None:
     """Seed-coherence guards for a stage that boots from a checkpoint column.
 
-    Shared by ``run_relaxation_stage`` and ``run_detection_stage`` (rule 1 --
-    one source for the guard logic). Two fail-loud checks:
+    Used by ``run_detection_stage``. Two fail-loud checks:
 
     1. **Scenario:** the seed must be a ``biphasic`` checkpoint -- only that
        scenario carries the physical ``E_int``/``n_shell`` cascade state the
@@ -564,11 +562,10 @@ def check_biphasic_seed_checkpoint(ckpt: Any, *, stage: str) -> None:
     Parameters
     ----------
     ckpt : IonCheckpoint
-        The seed checkpoint (``ion.npz`` or ``relaxation.npz`` -- one
-        contract, both are v7 ``IonCheckpoint`` s).
+        The seed checkpoint (``ion.npz``, a v7 ``IonCheckpoint``).
     stage : str
         The calling stage's name for the error message (e.g.
-        ``"run_relaxation_stage"``).
+        ``"run_detection_stage"``).
 
     Raises
     ------
@@ -599,9 +596,8 @@ def stage_stream_rng(seed: Any, stream_key: int) -> np.random.Generator:
     """Derive a continuation stage's private PCG64 stream (rule-1 single source).
 
     ``SeedSequence((seed, stream_key))`` with a fixed module-level key per
-    stage (``RELAXATION_STREAM_KEY`` / ``DETECTION_STREAM_KEY``) -- the
-    ion-stage stream is never touched and the stages never replay each
-    other. ``seed=None`` -> a non-reproducible default generator (mirrors
+    stage (``DETECTION_STREAM_KEY``) -- the ion-stage stream is never
+    touched. ``seed=None`` -> a non-reproducible default generator (mirrors
     the driver convention).
     """
     if seed is None:
