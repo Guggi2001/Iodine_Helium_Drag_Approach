@@ -593,7 +593,7 @@ def _simulate_pickup(
     return_diagnostics : bool, optional
         If True, return a tuple ``(samples, diagnostics)`` where diagnostics
         is a dict with per-round statistics + raw + post-pickup arrays.
-        Used by :func:`diagnose_pickup` for plotting and debugging.
+        For plotting and debugging.
         Default False (returns only the samples array, like before).
 
     Returns

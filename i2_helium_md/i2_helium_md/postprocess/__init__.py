@@ -57,11 +57,6 @@ from .detected_view import (
     DetectedEnsembleView,
     detected_ensemble_view,
 )
-from .derived_diagnostics import (
-    Diagnostics,
-    TCrossSummary,
-    reconstruct_diagnostics,
-)
 from .distribution_compare import (
     compare_size_distributions,
     wasserstein_integer_support,
@@ -214,9 +209,6 @@ __all__ = [
     "load_he_abundance_reference",
     "wasserstein_integer_support",
     "compare_size_distributions",
-    "Diagnostics",
-    "TCrossSummary",
-    "reconstruct_diagnostics",
     "PaperV3RadialReference",
     "PaperV3PhiReference",
     "PaperV3VelocityCurve",
