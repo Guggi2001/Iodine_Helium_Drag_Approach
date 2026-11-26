@@ -390,8 +390,7 @@ class TestIsolatedEventClosure:
 class TestConfigThreadingThroughDriver:
     """cfg-field -> channel-kwarg threading locks (A/B-review follow-up 4, 2026-07-02).
 
-    The field-vs-kwarg name splits (``cfg.gate_onset_override_eV`` ->
-    ``gate_onset_eV``, ``cfg.evap_rate_prefactor_per_ps`` -> ``nu``) invite
+    The field-vs-kwarg name split (``cfg.evap_rate_prefactor_per_ps`` -> ``nu``) invites
     silent mis-wiring: a driver that dropped either kwarg would fall back to
     the channel default (``None`` / whatever literal it hard-coded) and every
     other suite would stay green. Each test flips one cfg field and asserts
@@ -419,25 +418,6 @@ class TestConfigThreadingThroughDriver:
             state, rng=np.random.default_rng(0), cfg=cfg,
             droplet_radii=np.full(6, 30.0), gate_steepness=14.2,
         )
-
-    def test_gate_onset_override_threads_to_evaporation(self):
-        # Non-vacuity: with the default parameter-free Sigma(n) gate the shed fires.
-        cfg, state, d0, e_int = self._forced_shed_ingredients()
-        assert cfg.gate_onset_override_eV is None
-        assert np.all(self._step(state, cfg).n_shell == 3.0)
-
-        # A fixed override BELOW the (cooled) E_int closes the self-bound gate
-        # (shed only while E_int < threshold), so no ion may shed. Reachable
-        # only if biphasic_step threads cfg.gate_onset_override_eV into the
-        # channel's gate_onset_eV kwarg -- a dropped kwarg reverts to Sigma(n)
-        # and this assert fails with every ion shed.
-        cfg_ov, state_ov, d0_ov, _ = self._forced_shed_ingredients(
-            gate_onset_override_eV=0.5 * d0,    # < d0 < E_int even after one cooling step
-            allow_gate_onset_override=True,
-        )
-        new = self._step(state_ov, cfg_ov)
-        assert np.all(new.n_shell == 4.0)
-        np.testing.assert_array_equal(new.mass_kg, state_ov.mass_kg)
 
     def test_nu_prefactor_threads_to_evaporation(self):
         # Same in-band state; nu = 0 -> k = 0 -> the channel can never fire.
@@ -765,7 +745,7 @@ class TestFrozenDrawOrderComposition:
             rng=rng, E_int_eV=E_int, n=n, vx=state.vx, vy=state.vy, vz=state.vz,
             m_amu=state.mass_kg / U, nu=cfg.evap_rate_prefactor_per_ps,
             picture=picture, kappa=kappa, dt_ps=cfg.dt_ion,
-            evap_rrk_dof=cfg.evap_rrk_dof, gate_onset_eV=cfg.gate_onset_override_eV,
+            evap_rrk_dof=cfg.evap_rrk_dof,
         )
         E_int = E_int + dE_int_e
         E_mt = state.E_mass_transfer_eV + _amu_ang2_ps2_to_eV(dE_mt_e)

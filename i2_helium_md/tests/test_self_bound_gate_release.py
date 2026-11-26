@@ -128,12 +128,6 @@ class TestConfig:
             check_detection_config(replace(_detect_cfg(),
                                            self_bound_gate_release="shatter"))
 
-    def test_release_with_gate_onset_override_refused(self):
-        with pytest.raises(ValueError, match="gate_onset_override_eV"):
-            check_detection_config(replace(
-                _detect_cfg(), self_bound_gate_release="decoupled",
-                gate_onset_override_eV=0.3))
-
 
 # ---------------------------------------------------------------------------
 # decoupled: the rate switch, Stage-I wiring, detection-stage main loop

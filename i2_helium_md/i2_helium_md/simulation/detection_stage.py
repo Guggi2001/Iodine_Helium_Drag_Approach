@@ -358,7 +358,7 @@ class DetectionResult:
 
 
 def _permanent_reason(E_int_eV: float, n: int, *, picture: str, kappa: float,
-                      gate_onset_eV, ladder=None, gate_lifted: bool = False) -> str:
+                      ladder=None, gate_lifted: bool = False) -> str:
     """Classify a ``k == 0`` ion into its permanent state (design §2.3).
 
     With ``gate_lifted`` (G13) the ``"suppressed"`` lane does not exist: the
@@ -384,8 +384,7 @@ def _permanent_reason(E_int_eV: float, n: int, *, picture: str, kappa: float,
     if E_int_eV <= d0:
         return "frozen"
     if n >= 2 and not gate_lifted and float(gate_margin_eV(
-        E_int_eV, n, picture=picture, kappa=kappa, gate_onset_eV=gate_onset_eV,
-        ladder=ladder,
+        E_int_eV, n, picture=picture, kappa=kappa, ladder=ladder,
     )) >= 0.0:
         return "suppressed"
     if n >= 2 and E_int_eV > d0:
@@ -416,7 +415,7 @@ def run_detection_stage(
     cfg : SimConfig
         The run config. Must have ``detection_stage_enabled=True`` and pass
         :func:`~i2_helium_md.config.check_detection_config`. The rate surface
-        (``nu``, picture, kappa, ``evap_rrk_dof``, ``gate_onset_override_eV``)
+        (``nu``, picture, kappa, ``evap_rrk_dof``)
         is read verbatim -- the stage adds no rate physics.
     rng : np.random.Generator, optional
         The stage's generator. Default ``None`` -> a fresh stream seeded
@@ -488,7 +487,6 @@ def run_detection_stage(
     kappa = float(cfg.ladder_steepness)
     nu = float(cfg.evap_rate_prefactor_per_ps)
     s_override = cfg.evap_rrk_dof
-    gate_onset = cfg.gate_onset_override_eV
     # OQ-J shed-convention arm (2026-07-17): the event loop composes the same
     # operator family the in-window channel does -- "cold" (default,
     # byte-inert) vs "co_moving" (velocity unchanged, positive carried-KE
@@ -673,13 +671,11 @@ def run_detection_stage(
         while True:
             k = float(rrk_rate(
                 E_i, n_i, nu=nu, picture=picture, kappa=kappa,
-                evap_rrk_dof=s_override, gate_onset_eV=gate_onset,
-                ladder=ladder, gate_lifted=gate_lifted,
+                evap_rrk_dof=s_override, ladder=ladder, gate_lifted=gate_lifted,
             ))
             if k == 0.0:
                 reasons.append(_permanent_reason(
-                    E_i, n_i, picture=picture, kappa=kappa,
-                    gate_onset_eV=gate_onset, ladder=ladder,
+                    E_i, n_i, picture=picture, kappa=kappa, ladder=ladder,
                     gate_lifted=gate_lifted,
                 ))
                 break

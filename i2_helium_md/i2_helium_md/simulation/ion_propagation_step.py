@@ -661,8 +661,7 @@ def biphasic_step_fired(
     n_e, m_e, vx_e, vy_e, vz_e, dE_int_e, dE_mt_e, fired_e = evaporation_step_components(
         rng=rng, E_int_eV=E_int, n=n, vx=state.vx, vy=state.vy, vz=state.vz,
         m_amu=m_amu, nu=cfg.evap_rate_prefactor_per_ps, picture=picture, kappa=kappa,
-        dt_ps=dt, evap_rrk_dof=cfg.evap_rrk_dof,
-        gate_onset_eV=cfg.gate_onset_override_eV, ladder=ladder,
+        dt_ps=dt, evap_rrk_dof=cfg.evap_rrk_dof, ladder=ladder,
         shed_convention=cfg.evaporation_shed_convention, gate_lifted=gate_lifted,
     )
     E_int = E_int + dE_int_e                                  # K1 drain (-D_0(n)) on fire

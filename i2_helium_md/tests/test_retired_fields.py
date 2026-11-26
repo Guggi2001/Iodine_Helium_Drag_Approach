@@ -111,6 +111,8 @@ SWITCHED_ON = [
     ("noise_form", "multiplicative_local_fdt", {}),
     ("noise_geometry", "isotropic", {"noise_form": "multiplicative_local_fdt"}),
     ("validation_histogram_metric", "chi2", {}),
+    ("gate_onset_override_eV", 0.3, {}),
+    ("allow_gate_onset_override", True, {}),
 ]
 
 

@@ -377,6 +377,9 @@ RETIRED_FIELDS: dict[str, Retired] = {
     "noise_geometry": Retired("longitudinal", ignored_when=("noise_form", "none")),
     "noise_low_v_behavior": Retired("vanish", ignored_when=("noise_form", "none")),
     "validation_histogram_metric": Retired("wasserstein"),
+    # Task 5b: the diagnostic self-bound gate-onset override (never set in a thesis run).
+    "gate_onset_override_eV": Retired(None),
+    "allow_gate_onset_override": Retired(False),
 }
 
 
@@ -668,17 +671,10 @@ class SimConfig:
     # effective-scalar override of the per-n effective_dof(n): None -> per-n mode count
     # (n=2->4, n>=3->3n-3), a set float -> a fixed s applied to the n>=2 bracket only (n=1
     # stays the direct k=nu branch), GUARDED s>=1 WHEN SET by check_evaporation_config
-    # (s<1 diverges the rate). ``gate_onset_override_eV`` forces a fixed self-bound gate
-    # threshold in place of the parameter-free Sigma(n): None -> Derived Sigma(n)
-    # (production); a float is a DIAGNOSTIC / falsification lever that can never silently
-    # enter production -- check_evaporation_config REFUSES it unless allow_gate_onset_override
-    # is explicitly True (a refuse->warn provenance guard mirroring
-    # allow_unvalidated_binding_pairing; R10 diagnostic-lever). All three are read by the
-    # Phase-C generative driver / the evaporation module (declared-but-unread in Phase B).
+    # (s<1 diverges the rate). The self-bound gate threshold is the parameter-free
+    # Sigma(n). Both are read by the generative driver / the evaporation module.
     evap_rate_prefactor_per_ps: float = NU_EVAP_PER_PS  # nu [ps^-1]; Sourced (=constants anchor)
     evap_rrk_dof: Optional[float] = None          # s override; None=per-n; guarded s>=1 when set
-    gate_onset_override_eV: Optional[float] = None      # None=parameter-free Sigma(n); else diagnostic
-    allow_gate_onset_override: bool = False             # provenance guard for the override above
     # Shed velocity/momentum convention (OQ-J arm; see EvaporationShedConvention
     # above). "cold" = delivered momentum-conserving reset (byte-inert default);
     # "co_moving" = the physical co-moving He (T5+/leg-B legs stamp it explicitly).
@@ -1170,15 +1166,7 @@ def check_evaporation_config(cfg: "SimConfig") -> None:
        ``physics.evaporation.rrk_rate`` module defense (Phase-B post-review fix
        2026-07-02).
 
-    2. **Gate-onset override provenance refuse.** ``cfg.gate_onset_override_eV`` forces a
-       fixed self-bound threshold in place of the parameter-free ``Sigma(n)``. It is a
-       diagnostic / falsification lever (R10), **not** a production knob, so a non-``None``
-       value is **refused** unless ``cfg.allow_gate_onset_override`` is explicitly ``True``
-       -- and even then the refusal only downgrades to a ``RuntimeWarning`` (mirroring the
-       §6.5.1 ``allow_unvalidated_binding_pairing`` refuse->warn arm), so a forced gate can
-       never *silently* enter a production / Tier-2-lock run.
-
-    3. **Shed-convention enum typo guard (OQ-J arm, 2026-07-17).**
+    2. **Shed-convention enum typo guard (OQ-J arm, 2026-07-17).**
        ``cfg.evaporation_shed_convention`` selects the evaporation channel's
        velocity/momentum convention (``cold`` = delivered momentum-conserving
        reset, byte-inert default; ``co_moving`` = the physical co-moving He).
@@ -1188,8 +1176,7 @@ def check_evaporation_config(cfg: "SimConfig") -> None:
     Raises
     ------
     ValueError
-        On ``evap_rrk_dof < 1`` when set, a non-``None`` ``gate_onset_override_eV``
-        without ``allow_gate_onset_override``, or an unknown
+        On ``evap_rrk_dof < 1`` when set, or an unknown
         ``evaporation_shed_convention``.
     """
     _reject_unknown_enum(
@@ -1204,19 +1191,6 @@ def check_evaporation_config(cfg: "SimConfig") -> None:
             f"E_int -> D_0); got {cfg.evap_rrk_dof!r}. Leave it None for the per-n "
             f"effective_dof(n) default."
         )
-
-    if cfg.gate_onset_override_eV is not None:
-        msg = (
-            f"gate_onset_override_eV={cfg.gate_onset_override_eV!r} forces a fixed "
-            f"self-bound gate threshold in place of the parameter-free Sigma(n); it is a "
-            f"diagnostic / falsification lever (R10), not a production knob"
-        )
-        if cfg.allow_gate_onset_override:
-            warnings.warn(msg, RuntimeWarning)
-        else:
-            raise ValueError(
-                msg + " (set allow_gate_onset_override=True to override)"
-            )
 
 
 # ---------------------------------------------------------------------------
@@ -1741,13 +1715,9 @@ def check_self_bound_gate_release(cfg: "SimConfig") -> None:
     """Validate ``cfg.self_bound_gate_release`` (THESIS_FINAL_GOALS G13).
 
     Rejects an unknown value; otherwise ``never`` (the default) always
-    passes. ``decoupled`` requires
-
-    1. ``mass_scenario == "biphasic"`` -- the self-bound gate exists only in
-       the biphasic evaporation channel; elsewhere the field is inert;
-    2. ``gate_onset_override_eV is None`` -- the release lifts the gate where
-       the ion is outside, so a diagnostic threshold would act in one region
-       and be silently ignored in the other.
+    passes. ``decoupled`` requires ``mass_scenario == "biphasic"``: the
+    self-bound gate exists only in the biphasic evaporation channel; elsewhere
+    the field is inert.
 
     It acts in Stage I / E2 as well, so it does not need the detection stage.
 
@@ -1770,14 +1740,6 @@ def check_self_bound_gate_release(cfg: "SimConfig") -> None:
             "'biphasic': the self-bound gate exists only in the biphasic "
             f"evaporation channel; got mass_scenario={cfg.mass_scenario!r} "
             "(the release would be silently inert)."
-        )
-    if cfg.gate_onset_override_eV is not None:
-        raise ValueError(
-            f"self_bound_gate_release={release!r} requires "
-            "gate_onset_override_eV=None: the release lifts the self-bound "
-            "gate outside the droplet, so the diagnostic threshold "
-            f"{cfg.gate_onset_override_eV!r} eV would act inside but be "
-            "silently ignored outside (THESIS_FINAL_GOALS G13)."
         )
 
 

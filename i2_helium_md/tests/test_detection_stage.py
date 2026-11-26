@@ -767,7 +767,6 @@ class TestEventLoopPhysics:
             k = float(rrk_rate(
                 E, n, nu=cfg.evap_rate_prefactor_per_ps, picture=picture,
                 kappa=kappa, evap_rrk_dof=cfg.evap_rrk_dof,
-                gate_onset_eV=cfg.gate_onset_override_eV,
             ))
             if k == 0.0:
                 return ks

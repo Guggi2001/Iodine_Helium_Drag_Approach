@@ -56,14 +56,6 @@ still consumed), and :func:`evaporation_step_components` draws one vectorized
 identical, so the scalar step stays the exact ion-by-ion oracle for the components form
 (and matches the pickup channel; the shed-then-pickup draw order is *frozen* only at the
 Phase-C schema/driver, not here).
-
-Diagnostic override
--------------------
-``gate_onset_eV`` replaces the computed ``Sigma(n)`` self-bound threshold with a fixed
-value (the n>=2 gate only; n=1 keeps its ``D_0(1)`` direct onset). This is the
-falsification/sensitivity lever behind the loud ``allow_gate_onset_override`` config
-provenance guard (R10 diagnostic-lever, not a knob); ``None`` is the parameter-free
-production path.
 """
 
 from __future__ import annotations
@@ -163,29 +155,8 @@ def shed_probability(k_per_ps, dt_ps: float):
     return out
 
 
-def _gate_threshold_eV(n, *, picture: str, kappa: float, gate_onset_eV, ladder=None):
-    """Resolve the self-bound gate threshold [eV]: ``Sigma(n)`` or a fixed override.
-
-    ``gate_onset_eV=None`` -> the parameter-free integrated ladder ``Sigma(n)`` (Derived,
-    MASS R9). A set float -> that fixed threshold (the diagnostic override; broadcast).
-
-    Both threshold sources validate ``n`` identically (post-review fix 2026-07-02:
-    the override used to bypass ``ladder_cumsum``'s ``n >= 0`` / integer-occupancy
-    rejection, silently returning ``k = 0`` for a negative or fractional ``n``).
-    """
-    if gate_onset_eV is not None:
-        n_arr = np.asarray(n)
-        if np.any(n_arr < 0):
-            raise ValueError(f"gate threshold requires n >= 0; got {n!r}")
-        # Public-facing context: callers reach this from rrk_rate / is_self_bound /
-        # gate_margin_eV and have never seen the private helper name.
-        _as_integer_occupancy(n, context="gate threshold")
-        return float(gate_onset_eV)
-    return ladder_cumsum(n, picture=picture, kappa=kappa, ladder=ladder)
-
-
 def gate_margin_eV(E_int_eV, n, *, picture: str = "statistical_mixture", kappa: float,
-                   gate_onset_eV=None, ladder=None):
+                   ladder=None):
     r"""Signed self-unbound margin ``G = E_int - Sigma(n)`` [eV].
 
     The mechanism's natural readout: ``G < 0`` (``E_int < Sigma(n)``) is the self-bound
@@ -198,9 +169,7 @@ def gate_margin_eV(E_int_eV, n, *, picture: str = "statistical_mixture", kappa: 
     """
     E = np.asarray(E_int_eV, dtype=float)
     thresh = np.asarray(
-        _gate_threshold_eV(n, picture=picture, kappa=kappa,
-                           gate_onset_eV=gate_onset_eV, ladder=ladder),
-        dtype=float,
+        ladder_cumsum(n, picture=picture, kappa=kappa, ladder=ladder), dtype=float,
     )
     out = E - thresh
     if np.ndim(E_int_eV) == 0 and np.ndim(n) == 0:
@@ -209,7 +178,7 @@ def gate_margin_eV(E_int_eV, n, *, picture: str = "statistical_mixture", kappa: 
 
 
 def is_self_bound(E_int_eV, n, *, picture: str = "statistical_mixture", kappa: float,
-                  gate_onset_eV=None, ladder=None):
+                  ladder=None):
     r"""The self-bound gate: ``True`` iff ``E_int < Sigma(n)`` (== ``gate_margin_eV < 0``).
 
     **True = self-bound = shell evaporation enabled** (MASS R9 "once self-bound ... the
@@ -221,8 +190,7 @@ def is_self_bound(E_int_eV, n, *, picture: str = "statistical_mixture", kappa: f
     when set; see :func:`gate_margin_eV`).
     """
     margin = gate_margin_eV(
-        E_int_eV, n, picture=picture, kappa=kappa, gate_onset_eV=gate_onset_eV,
-        ladder=ladder,
+        E_int_eV, n, picture=picture, kappa=kappa, ladder=ladder,
     )
     out = np.asarray(margin) < 0.0
     if np.ndim(E_int_eV) == 0 and np.ndim(n) == 0:
@@ -231,7 +199,7 @@ def is_self_bound(E_int_eV, n, *, picture: str = "statistical_mixture", kappa: f
 
 
 def rrk_rate(E_int_eV, n, *, nu: float, picture: str = "statistical_mixture",
-             kappa: float, evap_rrk_dof=None, gate_onset_eV=None, ladder=None,
+             kappa: float, evap_rrk_dof=None, ladder=None,
              gate_lifted=False):
     r"""Energy-gated RRK shed rate ``k(E_int, n)`` [ps^-1] -- the full fire-path rate.
 
@@ -260,8 +228,6 @@ def rrk_rate(E_int_eV, n, *, nu: float, picture: str = "statistical_mixture",
         direct). ``None`` -> per-``n`` :func:`effective_dof`. Fail-loud on ``s < 1`` (the
         divergent-rate regime; a module-level defense mirroring the config-load guard and
         the pickup ``p < 0`` guard).
-    gate_onset_eV : float, optional
-        Diagnostic self-bound threshold override (n>=2 gate only); ``None`` -> ``Sigma(n)``.
     ladder : TabulatedLadder, optional
         Injected tabulated ladder (Slice T2, §I.10) threaded to ``d0_of_n`` /
         ``ladder_cumsum``; ``picture``/``kappa`` are ignored when set.
@@ -301,9 +267,7 @@ def rrk_rate(E_int_eV, n, *, nu: float, picture: str = "statistical_mixture",
         dtype=float,
     )
     thresh = np.asarray(
-        _gate_threshold_eV(n_arr, picture=picture, kappa=kappa,
-                           gate_onset_eV=gate_onset_eV, ladder=ladder),
-        dtype=float,
+        ladder_cumsum(n_arr, picture=picture, kappa=kappa, ladder=ladder), dtype=float,
     )
 
     # Effective dof for the n>=2 bracket. The override applies to n>=2 only; the per-n
@@ -369,7 +333,6 @@ def evaporation_step(
     kappa: float,
     dt_ps: float,
     evap_rrk_dof=None,
-    gate_onset_eV=None,
     ladder=None,
     m_he_amu: float = MASS_HE_AMU,
     shed_convention: str = "cold",
@@ -403,7 +366,7 @@ def evaporation_step(
     _check_shed_convention(shed_convention)
     k = rrk_rate(
         E_int_eV, n, nu=nu, picture=picture, kappa=kappa,
-        evap_rrk_dof=evap_rrk_dof, gate_onset_eV=gate_onset_eV, ladder=ladder,
+        evap_rrk_dof=evap_rrk_dof, ladder=ladder,
         gate_lifted=gate_lifted,
     )
     p_shed = shed_probability(k, dt_ps)
@@ -448,7 +411,6 @@ def evaporation_step_components(
     kappa: float,
     dt_ps: float,
     evap_rrk_dof=None,
-    gate_onset_eV=None,
     ladder=None,
     m_he_amu: float = MASS_HE_AMU,
     shed_convention: str = "cold",
@@ -499,7 +461,7 @@ def evaporation_step_components(
 
     k = rrk_rate(
         E_int_eV, n_arr, nu=nu, picture=picture, kappa=kappa,
-        evap_rrk_dof=evap_rrk_dof, gate_onset_eV=gate_onset_eV, ladder=ladder,
+        evap_rrk_dof=evap_rrk_dof, ladder=ladder,
         gate_lifted=gate_lifted,
     )
     p_shed = np.asarray(shed_probability(k, dt_ps), dtype=float)

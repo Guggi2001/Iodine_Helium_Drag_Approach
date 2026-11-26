@@ -241,15 +241,6 @@ class TestRRKRate:
         with pytest.raises(ValueError, match="s >= 1"):
             rrk_rate(0.05, 10, nu=NU_EVAP_PER_PS, picture=PIC, kappa=KAPPA, evap_rrk_dof=0.5)
 
-    def test_gate_onset_override_shifts_gate(self):
-        # A forced (larger) threshold keeps a would-be-suppressed E in the shed band.
-        n = 8
-        E = _sigma(n) * 1.5                               # suppressed under Sigma(n)
-        assert rrk_rate(E, n, nu=NU_EVAP_PER_PS, picture=PIC, kappa=KAPPA) == 0.0
-        k = rrk_rate(E, n, nu=NU_EVAP_PER_PS, picture=PIC, kappa=KAPPA,
-                     gate_onset_eV=2.0 * E)
-        assert 0.0 < k < NU_EVAP_PER_PS
-
 
 # ---------------------------------------------------------------------------
 # gate diagnostics
@@ -275,12 +266,6 @@ class TestGate:
         s = _sigma(n)
         assert is_self_bound(s * (1.0 - 1e-9), n, picture=PIC, kappa=KAPPA) is True
         assert is_self_bound(s * (1.0 + 1e-9), n, picture=PIC, kappa=KAPPA) is False
-
-    def test_gate_onset_override(self):
-        n = 7
-        E = 2.0 * _sigma(n)                               # self-unbound under Sigma(n)
-        assert is_self_bound(E, n, picture=PIC, kappa=KAPPA) is False
-        assert is_self_bound(E, n, picture=PIC, kappa=KAPPA, gate_onset_eV=3.0 * E) is True
 
     def test_vectorized(self):
         n = np.array([5, 7])
@@ -490,41 +475,12 @@ class TestHardening:
                           nu=NU_EVAP_PER_PS, picture=PIC, kappa=KAPPA)
             assert np.all((0.0 <= ks) & (ks < NU_EVAP_PER_PS))
 
-    def test_gate_onset_override_does_not_touch_n1(self):
-        # The override shifts the n>=2 self-bound gate only; n=1 keeps its D_0(1) direct
-        # onset regardless of gate_onset_eV.
-        E = 2.0 * _d0(1)
-        k_default = rrk_rate(E, 1, nu=NU_EVAP_PER_PS, picture=PIC, kappa=KAPPA)
-        k_override = rrk_rate(E, 1, nu=NU_EVAP_PER_PS, picture=PIC, kappa=KAPPA,
-                              gate_onset_eV=1e-9)
-        assert k_default == k_override == pytest.approx(NU_EVAP_PER_PS)
-
     def test_no_fire_returns_defensive_copy(self):
         # A no-fire result must not alias the caller's velocity buffer.
         v = np.array([1.0, 2.0, 3.0])
         res = _step(_NEVER, 0.5 * (_d0(10) + _sigma(10)), 10, v=v)
         v[0] = 999.0
         assert res.v_plus[0] == 1.0
-
-    def test_components_threads_dof_and_gate_override(self):
-        # evap_rrk_dof + gate_onset_eV reach the components form identically to the scalar.
-        n = np.array([8, 8])
-        E = np.array([1.5 * _sigma(8), 1.5 * _sigma(8)])   # suppressed under Sigma(8)
-        vx, vy, vz = np.array([3.0, 3.0]), np.array([-4.0, -4.0]), np.array([12.0, 12.0])
-        m = np.array([M, M])
-        (_np, _mp, vxp, *_rest, fired) = _step_components(
-            _ConstRNG(0.0), E, n, vx, vy, vz, m,
-            evap_rrk_dof=4.0, gate_onset_eV=2.0 * float(E[0]),
-        )
-        assert np.all(fired)                       # override opens the gate
-        ref = evaporation_step(
-            rng=_ConstRNG(0.0), E_int_eV=float(E[0]), n=8,
-            v=np.array([3.0, -4.0, 12.0]), m_amu=M,
-            nu=NU_EVAP_PER_PS, picture=PIC, kappa=KAPPA, dt_ps=0.01,
-            evap_rrk_dof=4.0, gate_onset_eV=2.0 * float(E[0]),
-        )
-        assert ref.fired is True
-        np.testing.assert_allclose(vxp[0], ref.v_plus[0])
 
     def test_cold_shed_components_per_ion_mass_matches_scalar(self):
         # Lock the mass_jump generalization: per-ion-mass cold_shed_velocity_components
@@ -617,16 +573,6 @@ class TestReviewExtensions:
         assert rrk_rate(0.5 * _d0(n), n, nu=NU_EVAP_PER_PS, picture=PIC, kappa=KAPPA,
                         evap_rrk_dof=4.0) == 0.0                        # still below threshold
 
-    def test_gate_diagnostics_vectorized_with_override(self):
-        n = np.array([7, 7])
-        E = np.array([0.5, 0.5])
-        # Under Sigma(7) both are self-unbound (E large); a big override makes them bound.
-        assert not np.any(is_self_bound(E, n, picture=PIC, kappa=KAPPA))
-        sb = is_self_bound(E, n, picture=PIC, kappa=KAPPA, gate_onset_eV=10.0)
-        assert np.all(sb)
-        g = gate_margin_eV(E, n, picture=PIC, kappa=KAPPA, gate_onset_eV=10.0)
-        np.testing.assert_allclose(g, E - 10.0)
-
     def test_fire_books_two_distinct_channels(self):
         # K1 drain (eV, into E_int) and the cold-shed KE defect (mechanical, into
         # E_mass_transfer) are distinct injections -- both present on a fire, different
@@ -652,30 +598,6 @@ class TestReviewExtensions:
                 rng=_ConstRNG(0.0), E_int_eV=0.05, n=10, v=V, m_amu=M,
                 nu=-1.0, picture=PIC, kappa=KAPPA, dt_ps=0.01,
             )
-
-    def test_negative_n_fails_loud_with_gate_override(self):
-        # Post-review fix (2026-07-02): the gate_onset_eV override used to bypass the
-        # ladder_cumsum n-validation entirely (silent k = 0 for n = -1); both threshold
-        # sources now validate n identically.
-        with pytest.raises(ValueError, match="n >= 0"):
-            rrk_rate(0.05, -1, nu=NU_EVAP_PER_PS, picture=PIC, kappa=KAPPA,
-                     gate_onset_eV=1.0)
-
-    def test_fractional_n_fails_loud_with_gate_override(self):
-        # Message wording locked public-facing (Slice-G re-review fix 2026-07-02):
-        # the context is "gate threshold", not the private helper name
-        # _gate_threshold_eV a caller of rrk_rate has never seen.
-        with pytest.raises(ValueError, match="gate threshold requires integer occupancy"):
-            rrk_rate(0.05, 2.5, nu=NU_EVAP_PER_PS, picture=PIC, kappa=KAPPA,
-                     gate_onset_eV=1.0)
-
-    def test_gate_diagnostics_validate_n_with_override(self):
-        # The bypass also covered is_self_bound / gate_margin_eV (they share
-        # _gate_threshold_eV); locked here for all three entry points.
-        with pytest.raises(ValueError, match="n >= 0"):
-            is_self_bound(0.05, -1, picture=PIC, kappa=KAPPA, gate_onset_eV=1.0)
-        with pytest.raises(ValueError, match="gate threshold requires integer occupancy"):
-            gate_margin_eV(0.05, 2.5, picture=PIC, kappa=KAPPA, gate_onset_eV=1.0)
 
     def test_cold_shed_components_scalar_and_uniform_array_agree(self):
         # Lock the mass_jump generalization: the byte-identical scalar-mass path and the
