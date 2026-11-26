@@ -42,6 +42,7 @@ KEPT_DOCS: tuple[str, ...] = (
     "PROJECT_OVERVIEW.md",
     "CLAUDE.md",
     "docs/physics.md",
+    "docs/config_and_presets.md",
     "docs/calibration.md",
     "docs/reproduce.md",
     "docs/limits_and_open_questions.md",

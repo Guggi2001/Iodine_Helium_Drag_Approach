@@ -46,6 +46,7 @@ Use these for every porting decision, code review, and cleanup:
 - **Config.** Use `SimConfig` instead of globals. It lives in the package
   `i2_helium_md/config/` (`sim_config`, `drag`, `biphasic`, `migration`).
   Functions that need parameters receive `cfg: SimConfig` explicitly.
+  Overview of both config and presets: [docs/config_and_presets.md](docs/config_and_presets.md).
 - **Presets.** Use preset functions instead of scripts. The thesis laws are
   `drag_production_B2`, `drag_effective_B3` and `drag_contrast_h405`, and the
   legacy MATLAB inputs are `single_pulse_N2000`, `single_pulse_N2000_18Angst`

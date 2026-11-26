@@ -306,7 +306,7 @@ is described in [simulation/battery_module.md](simulation/battery_module.md).
 
 The thesis value of every surviving enum field is the one the presets
 `drag_production_B2`, `drag_effective_B3` and `drag_contrast_h405` set. The
-`SimConfig` defaults are the inert values; a config with the defaults does no
+`SimConfig` defaults are the inert values (see [config_and_presets.md](config_and_presets.md)); a config with the defaults does no
 drag and no mass dynamics.
 
 | field | thesis value | other implemented values |

@@ -66,6 +66,7 @@ Documentation:
 
 - [PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md): the project as one story, from the hard-sphere predecessor to the thesis laws. Start here.
 - [docs/physics.md](docs/physics.md): equations, units, stages, mass model, detection, options.
+- [docs/config_and_presets.md](docs/config_and_presets.md): `SimConfig`, its guards and stored cfgs, and the presets.
 - [docs/calibration.md](docs/calibration.md): the Tier-0 ridge, parameter provenance, the three laws and their scores.
 - [docs/reproduce.md](docs/reproduce.md): the scripts, run order, run directories, figures.
 - [docs/limits_and_open_questions.md](docs/limits_and_open_questions.md): known misfits and open questions.
