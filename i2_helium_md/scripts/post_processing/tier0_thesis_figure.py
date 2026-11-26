@@ -70,8 +70,12 @@ from scripts.extraction.method_b_g412_ridge import (  # noqa: E402
 )
 from scripts.post_processing.anchors import report  # noqa: E402
 from scripts.post_processing.tier0_drag_comparison import ensemble_mean_series  # noqa: E402
-from scripts.tier0_common import M_EFF_AMU  # noqa: E402
-from scripts.tier0_runs import LQ_LAWS, bound_run_name, finished_tier0_run  # noqa: E402
+from scripts.tier0_runs import (  # noqa: E402
+    BUNDLE_M_EFF_AMU,
+    LQ_LAWS,
+    bound_run_name,
+    finished_tier0_run,
+)
 
 
 HEDFT_18A_PATH = tddft_reference_path("18A")
@@ -108,7 +112,7 @@ def run_18a() -> dict:
 
     # h405 re-landed: the CC bundle's b / E_bind with its stamped cap, scored in
     # the same m = 21 / 3.5 A setup (no committed anchor at 3.5 A).
-    h = load_capped_cc(expected_m_eff_amu=M_EFF_AMU)
+    h = load_capped_cc(expected_m_eff_amu=BUNDLE_M_EFF_AMU)
     e_bind = h.effective_binding_energy_I_ion_eV
     r, ion, coeffs = _scored_run(CAPPED_CUBIC, h.coefficients, e_bind, setup21)
     out["h405"] = dict(ion=ion, coeffs=coeffs, rmse=r.rmse_Aps, escape=r.escape_fraction,

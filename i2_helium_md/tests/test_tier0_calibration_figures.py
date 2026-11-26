@@ -122,7 +122,7 @@ def test_drag_comparison_scores_a_thesis_run_by_default():
 
 def test_drag_comparison_custom_run_is_named_by_case_variant_n_and_tag():
     from scripts.post_processing import tier0_drag_comparison as cmp
-    from scripts.tier0_common import run_dir_name
+    from scripts.tier0_runs import run_dir_name
 
     assert cmp.run_dir(None, "9A", "CC", 20, "x").name == run_dir_name("9A", "CC", 20, "x")
 

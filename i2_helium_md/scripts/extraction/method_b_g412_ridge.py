@@ -307,7 +307,7 @@ def score_run(run_dir: Path, hedft, window_9a) -> dict:
 
 
 def _window_9a() -> tuple[float, float]:
-    from scripts.tier0_common import TIER0_WINDOWS_PS
+    from scripts.tier0_runs import TIER0_WINDOWS_PS
     return TIER0_WINDOWS_PS["9A"]
 
 
@@ -323,7 +323,7 @@ def _print_rows(rows: list[dict]) -> None:
 
 def point_cfg(c: float, a: float, e_bind: float, *, mass_amu: float) -> SimConfig:
     """Radial 9 A Tier-0 config of one lq law (c [amu/A], a [amu/ps], E_bind [eV])."""
-    from scripts.tier0_common import build_drag_cfg
+    from scripts.tier0_runs import build_drag_cfg
 
     cfg = build_drag_cfg("9A", BOUND_VARIANT, num_molecules=BOUND_N,
                          ion_time_ps=BOUND_ION_TIME_PS, dt_ion_ps=BOUND_DT_ION_PS,
@@ -363,7 +363,7 @@ def _g11_point(label: str) -> dict:
 
 
 def run_bound_m21(labels) -> None:
-    from scripts.tier0_common import run_dir_name
+    from scripts.tier0_runs import run_dir_name
 
     hedft, window = load_hedft_trajectory(HEDFT_9A_PATH), _window_9a()
     for label in labels:

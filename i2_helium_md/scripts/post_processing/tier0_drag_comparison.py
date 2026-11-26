@@ -11,7 +11,7 @@ What this script does
 1. Loads a finished drag run (``RunDirectory``) and the matching HeDFT
    reference CSV (``9A_All_Data.csv`` / ``18A_All_Data.csv``).
 2. Takes the scored window ``[t_start, t_end]`` from
-   ``scripts.tier0_common.TIER0_WINDOWS_PS`` (per droplet case) and ``m_eff``
+   ``scripts.tier0_runs.TIER0_WINDOWS_PS`` (per droplet case) and ``m_eff``
    from the run's ``cfg.json``.
 3. Asserts MD<->HeDFT time-origin alignment (spec §3.2) as a hard safeguard.
 4. Scores, **in-window only** (spec §4):
@@ -94,8 +94,7 @@ from scripts.post_processing.thesis_style import (  # noqa: E402
     panel_letter,
     style_axis,
 )
-from scripts.tier0_common import TIER0_WINDOWS_PS, run_dir_name  # noqa: E402
-
+from scripts.tier0_runs import TIER0_WINDOWS_PS, finished_tier0_run, run_dir_name  # noqa: E402
 
 def run_dir(run_name: str | None, case: str, variant: str, n: int, run_tag: str) -> Path:
     """Directory of the run to score, under ``data/runs``.
@@ -155,7 +154,6 @@ from i2_helium_md.simulation.checkpoint import IonCheckpoint  # noqa: E402
 from i2_helium_md.simulation.ion_propagation_step import _E_kin_eV  # noqa: E402
 from i2_helium_md.simulation.run_directory import RunDirectory  # noqa: E402
 from i2_helium_md.simulation.thesis_runs import require_run  # noqa: E402
-from scripts.tier0_runs import finished_tier0_run  # noqa: E402
 
 
 # The calibration figures sit side by side in the thesis: half the text width,

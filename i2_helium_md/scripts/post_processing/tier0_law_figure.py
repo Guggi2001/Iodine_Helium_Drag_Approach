@@ -132,8 +132,7 @@ from scripts.post_processing.tier2_b2_thesis_figure import (  # noqa: E402
     _annot, _finish_axis, _panel_letters, merged_style,
 )
 from scripts.post_processing.tier2_law_comparison_figure import LAWS  # noqa: E402
-from scripts.tier0_common import M_EFF_AMU  # noqa: E402
-from scripts.tier0_runs import LQ_LAWS  # noqa: E402
+from scripts.tier0_runs import BUNDLE_M_EFF_AMU, LQ_LAWS  # noqa: E402
 
 BULK_DEPTH_A = -1e3          # deep inside the droplet: gate g = 1 (ungated bulk law)
 
@@ -161,10 +160,10 @@ def read_scores(path: Path = SCORES_CSV) -> dict[str, dict[str, str]]:
 def law_coefficients() -> dict[str, object]:
     """The bulk drag coefficients per law, built as ``tier0_thesis_figure`` scores
     them: B2 / B3 = the lq bundle with their (a, c); h405 = its bundle capped."""
-    lq = load_drag_bundle(BOUND_VARIANT, expected_m_eff_amu=M_EFF_AMU)
+    lq = load_drag_bundle(BOUND_VARIANT, expected_m_eff_amu=BUNDLE_M_EFF_AMU)
     out = {label: replace(lq, coefficients={"a": a, "c": c})
            for label, (a, c, _) in LQ_LAWS.items()}
-    out["h405"] = load_capped_cc(expected_m_eff_amu=M_EFF_AMU)
+    out["h405"] = load_capped_cc(expected_m_eff_amu=BUNDLE_M_EFF_AMU)
     return out
 
 

@@ -45,6 +45,7 @@ from scripts.tier0_runs import (  # noqa: E402
     B2_9A,
     B2_18A,
     STUCK_18A,
+    TIER0_WINDOWS_PS,
     CalibrationRun,
     finished_tier0_run,
 )
@@ -82,7 +83,6 @@ from scripts.post_processing.tier0_drag_comparison import (  # noqa: E402
     build_figure,
     build_force_figure,
 )
-from scripts.tier0_common import TIER0_WINDOWS_PS  # noqa: E402
 
 
 def draw(run: Run, directory: RunDirectory, out_dir: Path) -> None:

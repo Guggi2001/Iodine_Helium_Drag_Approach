@@ -354,7 +354,6 @@ scripts/post_processing/tier2_law_comparison_figure.py,script,laws_1_size_distri
 scripts/post_processing/tier2_thesis_observable_table.py,script,laws_1_size_distribution_b3.png laws_1_size_distribution_h405.png laws_2_mean_ke_b3.png laws_2_mean_ke_h405.png laws_3_ked_shapes_b3.png laws_3_ked_shapes_h405.png laws_4_size_with_bare_lq.png laws_5_ked_n012_lq.png tier0_B2_B3_h405_scores.csv tier0_B2_B3_h405_series.csv tier0_ridge_m21_laws.png tier2_B2_B3.png tier2_B2_h405.png,,rewire,imports gen_tier2_detfix_postpickup tier2_confirmation_score tier2atlas_geometry_table
 scripts/gen_legacy_runs.py,script,,,keep,legacy runs; was run_single_pulse.py (D15)
 scripts/gen_thesis_laws.py,script,,,keep,thesis-law runs; was run_thesis_laws.py (D15)
-scripts/tier0_common.py,script,18A_B2.png 18A_B2_Force_Energy.png 18A_Stuck_Force_Energy.png 18A_Stuck_Velocity_R.png 9A_B2.png b2_1_size_distribution.png b2_2_mean_ke.png b2_2_mean_ke_split.png b2_3_ked_shapes.png b2_4_ked_shapes_2d.png g13_exit_vs_detection.png g13_shed_timing.png g6_chord_map_b2_only.jpg g6_chord_map_with_h405.jpg laws_1_size_distribution_b3.png laws_1_size_distribution_h405.png laws_2_mean_ke_b3.png laws_2_mean_ke_h405.png laws_3_ked_shapes_b3.png laws_3_ked_shapes_h405.png laws_4_size_with_bare_lq.png laws_5_ked_n012_lq.png legacy_ke_and_size.png legacy_ke_and_size_points.csv legacy_ke_split_and_size.png legacy_ked_shapes.png legacy_ked_shapes_points.csv tier0_B2_B3_h405_scores.csv tier0_B2_B3_h405_series.csv tier0_ridge_m21_laws.png tier2_B2_B3.png tier2_B2_h405.png,,rewire,reads options that change: drag_bundle drag_form drag_gate_steepness drag_spatial_gate mass_scenario
 tests/__init__.py,test,,,keep,
 tests/ladder_feeds.py,test,,,rewire,reads options that change: ladder_electronic_picture
 tests/test_abundance_loader.py,test,,,keep,
@@ -455,7 +454,6 @@ tests/test_stage1_events.py,test,,,rewire,reads options that change: mass_scenar
 tests/test_state_coupling.py,test,,,delete,tests deleted code
 tests/test_thesis_presets.py,test,,,rewire,reads options that change: drag_bundle
 tests/test_tier0_calibration_figures.py,test,,,keep,
-tests/test_tier0_common.py,test,,,rewire,reads options that change: drag_form drag_gate_steepness drag_spatial_gate mass_scenario
 tests/test_tier0_law_figure.py,test,,,keep,
 tests/test_tier2_b2_thesis_figure.py,test,,,keep,
 tests/test_tier2_confirmation.py,test,,,rewire,loads tier2_confirmation_score by path
@@ -605,11 +603,11 @@ i2_helium_md/postprocess/emission_chord.py,module,,,keep,emission chords (P3)
 i2_helium_md/simulation/thesis_runs.py,module,,,keep,thesis run directory names (P3)
 scripts/post_processing/anchors.py,script,,,keep,compare with committed numbers (P3)
 scripts/run_thesis_figures.py,script,,,keep,draws and compares all figures (P3)
-scripts/tier0_runs.py,script,,,keep,""Tier-0 runs: configs, reading (P3)""
+scripts/tier0_runs.py,script,18A_B2.png 18A_B2_Force_Energy.png 18A_Stuck_Force_Energy.png 18A_Stuck_Velocity_R.png 9A_B2.png b2_1_size_distribution.png b2_2_mean_ke.png b2_2_mean_ke_split.png b2_3_ked_shapes.png b2_4_ked_shapes_2d.png g13_exit_vs_detection.png g13_shed_timing.png g6_chord_map_b2_only.jpg g6_chord_map_with_h405.jpg laws_1_size_distribution_b3.png laws_1_size_distribution_h405.png laws_2_mean_ke_b3.png laws_2_mean_ke_h405.png laws_3_ked_shapes_b3.png laws_3_ked_shapes_h405.png laws_4_size_with_bare_lq.png laws_5_ked_n012_lq.png legacy_ke_and_size.png legacy_ke_and_size_points.csv legacy_ke_split_and_size.png legacy_ked_shapes.png legacy_ked_shapes_points.csv tier0_B2_B3_h405_scores.csv tier0_B2_B3_h405_series.csv tier0_ridge_m21_laws.png tier2_B2_B3.png tier2_B2_h405.png,,rewire,reads options that change: drag_bundle drag_form drag_gate_steepness drag_spatial_gate mass_scenario
 tests/test_emission_chord.py,test,,,keep,P3
 tests/test_figure_inputs.py,test,,,keep,P3
 tests/test_run_thesis_figures.py,test,,,keep,P3
 tests/test_thesis_anchors.py,test,,,keep,P3
 tests/test_thesis_runs.py,test,,,keep,P3
-tests/test_tier0_runs.py,test,,,keep,P3
+tests/test_tier0_runs.py,test,,,rewire,reads options that change: drag_form drag_gate_steepness drag_spatial_gate mass_scenario
 docs/superpowers/plans/2026-11-25-handover-p4.md,doc,,,keep,removed in P6

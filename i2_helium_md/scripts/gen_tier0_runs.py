@@ -38,7 +38,7 @@ DT_ION_PS = 0.01
 SEED = 20260604
 
 E_BIND_OVERRIDE = None                     # eV, or None for the law's own binding
-M_EFF_AMU = 126.90 + 21 * 4.0026           # fixed ion mass I+ + 21 He (G11.2) [amu]
+M_EFF_AMU = None   # fixed ion mass [amu]; None = I+ + 21 He (G11.2)
 
 # Marker appended to the run-dir name; set the same value in
 # tier0_drag_comparison.py to score the run.
@@ -54,8 +54,12 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from i2_helium_md.simulation.battery import run_neutral_and_ion  # noqa: E402
 from i2_helium_md.simulation.thesis_runs import RUNS_ROOT  # noqa: E402
-from scripts.tier0_common import build_tier0_cfg, run_dir_name  # noqa: E402
-from scripts.tier0_runs import tier0_runs  # noqa: E402
+from scripts.tier0_runs import (  # noqa: E402
+    TIER0_M_EFF_AMU,
+    build_tier0_cfg,
+    run_dir_name,
+    tier0_runs,
+)
 
 OUTPUT_ROOT = RUNS_ROOT
 
@@ -70,7 +74,8 @@ def main() -> int:
         return 0
     cfg = build_tier0_cfg(
         CASE, LAW, num_molecules=N, ion_time_ps=ION_TIME_PS, dt_ion_ps=DT_ION_PS,
-        seed=SEED, m_eff_amu=M_EFF_AMU, e_bind_override=E_BIND_OVERRIDE,
+        seed=SEED, m_eff_amu=TIER0_M_EFF_AMU if M_EFF_AMU is None else M_EFF_AMU,
+        e_bind_override=E_BIND_OVERRIDE,
         ridge_c=RIDGE_C,
     )
     run_dir = OUTPUT_ROOT / run_dir_name(CASE, LAW, N, RUN_TAG)
