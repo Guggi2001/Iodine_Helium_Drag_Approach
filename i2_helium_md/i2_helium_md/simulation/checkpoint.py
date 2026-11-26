@@ -226,7 +226,8 @@ class IonCheckpoint:
     * ``ce_E_m_eV``       : (2 * num_molecules,) float -- sampled per-I+
       channel KER stamp [eV] (NaN = no sampling)
     * ``ce_strip_count``  : (2 * num_molecules,) int   -- cumulative
-      exit-strip He knocks (ion + relaxation stages)
+      exit-strip He knocks; always zero since the strip was removed
+      (handover P5), kept so schema v8 files stay unchanged
 
     Legacy v5–v7 files are migrated on load (v5->v6->v7->v8; see
     :func:`load_ion_checkpoint` and :func:`_migrate_ion_checkpoint`); a

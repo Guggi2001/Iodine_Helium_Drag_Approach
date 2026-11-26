@@ -25,8 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 # --- imports ---------------------------------------------------------------
 
 #: Package modules to be pruned in P5 that kept scripts still reach through the package.
-PRUNED_IN_P5 = {"i2_helium_md/physics/exit_strip.py", "i2_helium_md/physics/state_coupling.py",
-                "i2_helium_md/sampling/ce_channels.py"}
+PRUNED_IN_P5 = {"i2_helium_md/physics/state_coupling.py", "i2_helium_md/sampling/ce_channels.py"}
 
 
 def kept_closure():

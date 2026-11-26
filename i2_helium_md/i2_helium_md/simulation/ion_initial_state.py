@@ -401,7 +401,8 @@ def build_initial_ion_state(
 
     # 10. Tier-2 (C) per-ion fields (schema v8, OQ-E scope): the channel
     #     assignment / KER stamp from the draw (or the exact no-channel
-    #     sentinels), and a zero strip counter the drivers accumulate into.
+    #     sentinels), and the strip counter, always zero (the exit strip was
+    #     removed in handover P5; the field stays in schema v8).
     if ce_draw is not None:
         ce_channel = ce_draw.channel.copy()
         ce_E_m_eV = ce_draw.E_m_eV.copy()

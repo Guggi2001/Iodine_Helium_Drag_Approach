@@ -93,3 +93,24 @@ def test_every_switch_is_a_config_field_or_retired():
     for name, entry in config.RETIRED_FIELDS.items():
         if entry.ignored_when is not None:
             assert entry.ignored_when[0] in live | set(config.RETIRED_FIELDS), name
+
+
+# --- the real table: each removed option refuses the value that switched it on ---
+
+#: (retired field, stored value that took effect, extra stored fields).
+SWITCHED_ON = [
+    ("exit_strip_mode", "depth_graded", {}),
+    ("exit_strip_carry_eV", 0.05, {"exit_strip_mode": "depth_graded"}),
+]
+
+
+@pytest.mark.parametrize("name,value,extra", SWITCHED_ON, ids=lambda x: str(x))
+def test_removed_option_refuses_its_on_value(tmp_path, name, value, extra):
+    assert name in config.RETIRED_FIELDS
+    with pytest.raises(ValueError, match=name):
+        _stored(tmp_path, **{name: value, **extra}).load_cfg()
+
+
+@pytest.mark.parametrize("name", sorted({n for n, _, _ in SWITCHED_ON}))
+def test_removed_option_loads_at_its_inert_value(tmp_path, name):
+    _stored(tmp_path, **{name: config.RETIRED_FIELDS[name].inert}).load_cfg()

@@ -1,23 +1,17 @@
-"""Tests for the Tier-2 (C) design build: CE channel mixture + exit strip.
+"""Tests for the Tier-2 (C) design build: the CE channel mixture.
 
 Covers (``TIER2_CE_CHANNEL_EXIT_STRIP_DESIGN.md`` §3/§5/§8):
 
 * the sampler (``sampling/ce_channels.py``): weight composition, channel
   means/widths, truncation, the Q3 partner tag, the pair-scale identity
   s_m = E_m/E_ref, the scored-ion mask;
-* the strip forms (``physics/exit_strip.py``): P₀ cap, G monotonicity,
-  validation;
-* the config-load guards (``check_ce_channel_config`` /
-  ``check_exit_strip_config``): typo/pairing/partner-mask/fraction rules;
-* **off-mode byte-identity**: a biphasic driver run with both enums off is
+* the config-load guard (``check_ce_channel_config``):
+  typo/pairing/partner-mask/fraction rules;
+* **off-mode byte-identity**: a biphasic driver run with the enum off is
   bit-identical to the same run on a config that predates the fields
   (structural: defaults touch no RNG stream, no wrapper, no scale array);
 * the pair-scale seam: the scaled pair Coulomb is the exact scaled-charge-
-  product trajectory (force and energy scale together);
-* the strip step operator (``exit_strip_step``): crossing detection, the
-  5-term ledger closure across a strip (bit-tight), the co-moving carry,
-  the full-strip E_int discard (OQ-H), count/mass lockstep, and the
-  cumulative ``ce_strip_count`` bookkeeping through the driver.
+  product trajectory (force and energy scale together).
 
 The *numerical* off-path regression is the entire existing drag/biphasic
 battery (runs on the defaults); the identity test here pins the seam.
@@ -33,11 +27,6 @@ import pytest
 from i2_helium_md.config import SimConfig
 from i2_helium_md.physics.constants import MASS_HE_AMU, U
 from i2_helium_md.physics.dissociation_ladder import d0_of_n
-from i2_helium_md.physics.exit_strip import (
-    strip_depth_grading,
-    strip_knock_probabilities,
-    strip_velocity_gate,
-)
 from i2_helium_md.sampling.ce_channels import (
     CE_CHANNEL_NONE,
     CE_CHANNEL_Q2,
@@ -61,7 +50,7 @@ FROZEN_F_INT_C = (0.15, 0.15, 0.0985)
 
 
 def _ce_cfg(**overrides) -> SimConfig:
-    """A driver-runnable biphasic cfg with the (C) mixture + strip on."""
+    """A driver-runnable biphasic cfg with the (C) mixture on."""
     base = dict(
         ce_channel_mode="sampled",
         ce_channel_weights=FROZEN_WEIGHTS,
@@ -69,7 +58,6 @@ def _ce_cfg(**overrides) -> SimConfig:
         ce_channel_sigma_eV=FROZEN_SIGMAS,
         ce_single_ker_eV=FROZEN_E_SINGLE,
         ce_internal_energy_partition_fractions=FROZEN_F_INT_C,
-        exit_strip_mode="depth_graded",
     )
     base.update(overrides)
     return _biphasic_driver_cfg(**base)
@@ -162,51 +150,6 @@ class TestSampler:
 
 
 # ===========================================================================
-# Strip forms
-# ===========================================================================
-class TestStripForms:
-    def test_velocity_gate_caps_at_one(self):
-        assert strip_velocity_gate(9.9, v_strip_aps=9.9, exponent=2.0) == 1.0
-        assert strip_velocity_gate(20.0, v_strip_aps=9.9, exponent=2.0) == 1.0
-        # Ram scaling below the cap: (v/v_ref)^2.
-        assert strip_velocity_gate(4.95, v_strip_aps=9.9, exponent=2.0) \
-            == pytest.approx(0.25)
-        assert strip_velocity_gate(0.0, v_strip_aps=9.9, exponent=2.0) == 0.0
-
-    def test_depth_grading_outer_eager_inner_shadowed(self):
-        j = np.arange(1, 22)
-        g = strip_depth_grading(j, protect_j0=1.75, width_rungs=0.75)
-        assert np.all(np.diff(g) > 0)          # monotone in j
-        assert g[0] < 0.5 < g[20]              # inner shadowed, outer eager
-        # Logistic midpoint at j0.
-        assert strip_depth_grading(1.75, protect_j0=1.75, width_rungs=0.75) \
-            == pytest.approx(0.5)
-
-    def test_knock_probabilities_shape_and_cap(self):
-        p = strip_knock_probabilities(
-            21, 10.2, v_strip_aps=9.9, exponent=2.0,
-            protect_j0=1.75, width_rungs=0.75,
-        )
-        assert p.shape == (21,)
-        assert np.all((p >= 0) & (p <= 1))
-        assert strip_knock_probabilities(
-            0, 10.0, v_strip_aps=9.9, exponent=2.0,
-            protect_j0=1.75, width_rungs=0.75,
-        ).size == 0
-
-    @pytest.mark.parametrize("kwargs", [
-        dict(v_strip_aps=0.0), dict(exponent=0.0),
-        dict(protect_j0=-1.0), dict(width_rungs=0.0),
-    ])
-    def test_bad_form_parameters_raise(self, kwargs):
-        base = dict(v_strip_aps=9.9, exponent=2.0,
-                    protect_j0=1.75, width_rungs=0.75)
-        base.update(kwargs)
-        with pytest.raises(ValueError):
-            strip_knock_probabilities(5, 10.0, **base)
-
-
-# ===========================================================================
 # Config guards
 # ===========================================================================
 class TestConfigGuards:
@@ -219,8 +162,6 @@ class TestConfigGuards:
     def test_unknown_selectors_rejected(self):
         with pytest.raises(ValueError, match="ce_channel_mode"):
             _biphasic_driver_cfg(ce_channel_mode="typo").validate()
-        with pytest.raises(ValueError, match="exit_strip_mode"):
-            _biphasic_driver_cfg(exit_strip_mode="typo").validate()
 
     def test_sampled_outside_biphasic_rejected(self):
         from i2_helium_md.presets import single_pulse_N2000_drag
@@ -232,12 +173,6 @@ class TestConfigGuards:
         )
         with pytest.raises(ValueError, match="mass_scenario"):
             cfg.validate()
-        cfg2 = replace(
-            single_pulse_N2000_drag(num_molecules=2),
-            exit_strip_mode="depth_graded",
-        )
-        with pytest.raises(ValueError, match="mass_scenario"):
-            cfg2.validate()
 
     def test_partner_mask_non_optional(self):
         with pytest.raises(ValueError, match="ce_q3_partner_mask"):
@@ -260,10 +195,6 @@ class TestConfigGuards:
         ("ce_fraction_f", 0.0),
         ("ce_channel_sigma_eV", (0.1, -0.1, 0.1)),
         ("ce_single_ker_eV", -1.0),
-        ("exit_strip_v_ref", 0.0),
-        ("exit_strip_exponent", -2.0),
-        ("exit_strip_width_rungs", 0.0),
-        ("exit_strip_carry_eV", -0.01),
     ])
     def test_bad_parameters_rejected_even_inert(self, field, value):
         with pytest.raises(ValueError, match=field.split("_")[0]):
@@ -335,125 +266,12 @@ class TestDriverIntegration:
         from i2_helium_md.simulation.ion import run_ion_propagation
 
         cfg_off = _biphasic_driver_cfg()
-        cfg_on = _ce_cfg(exit_strip_mode="off")
+        cfg_on = _ce_cfg()
         ck_off = run_ion_propagation(cfg_off, _tiny_neutral())
         ck_on = run_ion_propagation(cfg_on, _tiny_neutral())
         assert not np.allclose(
             ck_off.velocities_final_x, ck_on.velocities_final_x,
         )
-
-
-# ===========================================================================
-# The strip step operator (deterministic ledger checks)
-# ===========================================================================
-class TestExitStripStep:
-    def _crossing_state(self, n0: float, v_aps: float, e_int: float = 0.3):
-        """A single-molecule state straddling the boundary outbound."""
-        from i2_helium_md.physics.constants import MASS_I_ION_AMU
-        from i2_helium_md.simulation.ion_propagation_step import IonStepState
-
-        two_n = 2
-        m_amu = MASS_I_ION_AMU + n0 * MASS_HE_AMU
-        radii = np.full(two_n, 30.0)
-        # Atom 0 just OUTSIDE (depth +0.5), atom 1 deep inside.
-        x = np.array([30.5, 5.0])
-        state = IonStepState(
-            x=x, y=np.zeros(two_n), z=np.zeros(two_n),
-            vx=np.array([v_aps, 0.0]), vy=np.zeros(two_n),
-            vz=np.zeros(two_n),
-            mass_kg=np.full(two_n, m_amu * U),
-            E_kin_eV=np.zeros(two_n), E_pot_eV=np.zeros(two_n),
-            E_dissip_eV=np.zeros(two_n), E_mass_transfer_eV=np.zeros(two_n),
-            E_int_eV=np.full(two_n, e_int),
-            number_of_collisions=np.zeros(two_n, dtype=int),
-            time_ps=0.0,
-            n_shell=np.full(two_n, float(n0)),
-        )
-        # E_kin consistent with (m, v).
-        from i2_helium_md.simulation.ion_propagation_step import _E_kin_eV
-        state = replace(
-            state, E_kin_eV=_E_kin_eV(state.mass_kg, state.vx, state.vy,
-                                      state.vz),
-        )
-        prev_depth = np.array([-0.5, -25.0])   # atom 0 crossed this step
-        return state, radii, prev_depth
-
-    def _strip(self, state, radii, prev_depth, cfg, seed=1):
-        from i2_helium_md.simulation.ion_propagation_step import exit_strip_step
-
-        rng = np.random.default_rng(seed)
-        return exit_strip_step(
-            state, rng=rng, cfg=cfg, droplet_radii=radii,
-            prev_depth_angstrom=prev_depth,
-        )
-
-    def test_no_crossing_is_identity(self):
-        cfg = _ce_cfg()
-        state, radii, _ = self._crossing_state(19, 10.2)
-        # prev_depth already outside -> no outbound crossing this step.
-        new_state, depth, knocks = self._strip(
-            state, radii, np.array([0.5, -25.0]), cfg,
-        )
-        assert new_state is state
-        assert np.all(knocks == 0)
-
-    def test_fast_crossing_strips_and_ledger_closes(self):
-        cfg = _ce_cfg()
-        state, radii, prev_depth = self._crossing_state(19, 10.2)
-        new_state, _, knocks = self._strip(state, radii, prev_depth, cfg)
-        k = int(knocks[0])
-        assert k > 0 and knocks[1] == 0
-        # Mass/count lockstep: m dropped by exactly k m_He.
-        np.testing.assert_allclose(
-            (state.mass_kg[0] - new_state.mass_kg[0]) / U,
-            k * MASS_HE_AMU, rtol=1e-12,
-        )
-        assert new_state.n_shell[0] == state.n_shell[0] - k
-        # 5-term invariant closes bit-tight across the strip.
-        def five(s, i):
-            return (s.E_kin_eV[i] + s.E_pot_eV[i] + s.E_dissip_eV[i]
-                    + s.E_mass_transfer_eV[i] + s.E_int_eV[i])
-        assert five(new_state, 0) == pytest.approx(five(state, 0), abs=1e-12)
-        # The ion slowed (toll paid from KE), direction preserved.
-        assert new_state.vx[0] < state.vx[0]
-        assert new_state.vx[0] > 0
-        # Carry-off booked: E_dissip rose by exactly k * eps (no full strip).
-        if new_state.n_shell[0] > 0:
-            assert new_state.E_dissip_eV[0] - state.E_dissip_eV[0] \
-                == pytest.approx(k * cfg.exit_strip_carry_eV, abs=1e-12)
-
-    def test_full_strip_discards_e_int_with_label(self):
-        # Force a full strip: j0 = 0 (no protection), huge exit speed.
-        cfg = _ce_cfg(exit_strip_protect_j0=0.0, exit_strip_width_rungs=0.5)
-        state, radii, prev_depth = self._crossing_state(3, 30.0, e_int=0.42)
-        new_state, _, knocks = self._strip(state, radii, prev_depth, cfg,
-                                           seed=5)
-        if new_state.n_shell[0] == 0:          # all three rungs knocked
-            assert new_state.E_int_eV[0] == 0.0
-            # The residual E_int landed in E_dissip (plus the eps carries).
-            assert new_state.E_dissip_eV[0] == pytest.approx(
-                0.42 + 3 * cfg.exit_strip_carry_eV, abs=1e-12,
-            )
-        # Ledger closes regardless of the realized knock count.
-        def five(s, i):
-            return (s.E_kin_eV[i] + s.E_pot_eV[i] + s.E_dissip_eV[i]
-                    + s.E_mass_transfer_eV[i] + s.E_int_eV[i])
-        assert five(new_state, 0) == pytest.approx(five(state, 0), abs=1e-12)
-
-    def test_slow_crossing_rarely_strips(self):
-        """P0 suppresses slow exiters: v = 1 A/ps -> P0 ~ 1% -> with a
-        median draw nothing knocks."""
-        cfg = _ce_cfg()
-        state, radii, prev_depth = self._crossing_state(19, 1.0)
-        new_state, _, knocks = self._strip(state, radii, prev_depth, cfg)
-        assert int(knocks[0]) <= 2
-
-    def test_bare_ion_crossing_is_identity(self):
-        cfg = _ce_cfg()
-        state, radii, prev_depth = self._crossing_state(0, 10.2)
-        new_state, _, knocks = self._strip(state, radii, prev_depth, cfg)
-        assert np.all(knocks == 0)
-        np.testing.assert_array_equal(new_state.vx, state.vx)
 
 
 # ===========================================================================

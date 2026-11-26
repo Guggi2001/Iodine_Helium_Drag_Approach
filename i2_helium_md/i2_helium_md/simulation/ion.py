@@ -62,14 +62,13 @@ from ..physics.state_coupling import (
 from ..physics.dissociation_ladder import resolve_ladder
 from ..physics.solvation_cooling import e_bind_pair_eV
 from ..sampling.ce_channels import ce_pair_scale_from_checkpoint
-from .checkpoint import IonCheckpoint, NeutralCheckpoint, stage_stream_rng
+from .checkpoint import IonCheckpoint, NeutralCheckpoint
 from .ion_initial_state import build_initial_ion_state
 from .ion_propagation_step import (
     IonStepState,
     baoab_propagation_step,
     biphasic_step,
     biphasic_step_fired,
-    exit_strip_step,
     ion_propagation_step,
     ion_state_from_checkpoint_column,
     shed_step,
@@ -83,14 +82,6 @@ from .stage1_events import (
     Stage1EventRecorder,
     save_stage1_events,
 )
-
-# Fixed module-level key for the ion driver's exit-strip Bernoulli stream via
-# SeedSequence((cfg.seed, EXIT_STRIP_ION_STREAM_KEY)) -- dedicated, appended
-# after all existing streams (the CE design §5 draw-order contract: the
-# ion-stage stream is never touched; strip-off consumes nothing). The
-# relaxation stage derives its own strip stream from its own key.
-EXIT_STRIP_ION_STREAM_KEY: int = 0xCE2_2026
-
 
 # ===========================================================================
 # Memory-budget settings
@@ -166,9 +157,8 @@ def run_ion_propagation(
         non-single-pulse branch is pump-probe scope and out of scope
         for this stage of the project).
     ValueError
-        If ``record_events`` is set without ``run_dir``, for a run that is
-        not the biphasic drag path (no discrete occupancy events), or with
-        the exit strip on (an n-changing channel the log does not book).
+        If ``record_events`` is set without ``run_dir``, or for a run that is
+        not the biphasic drag path (no discrete occupancy events).
     """
     if rng is None:
         rng = np.random.default_rng(cfg.seed)
@@ -176,13 +166,10 @@ def run_ion_propagation(
     # 1. Driver-level scope check.
     _check_scope_ion_driver(cfg)
     if record_events and (run_dir is None or cfg.mass_scenario != "biphasic"
-                          or cfg.drag_coefficients is None
-                          or cfg.exit_strip_mode != "off"):
-        # The exit strip is a third n-changing channel the log does not book.
+                          or cfg.drag_coefficients is None):
         raise ValueError(
-            "record_events=True needs run_dir and the biphasic drag path with "
-            f"exit_strip_mode='off' (got run_dir={run_dir!r}, mass_scenario="
-            f"{cfg.mass_scenario!r}, exit_strip_mode={cfg.exit_strip_mode!r})"
+            "record_events=True needs run_dir and the biphasic drag path "
+            f"(got run_dir={run_dir!r}, mass_scenario={cfg.mass_scenario!r})"
         )
 
     # 2. Decide internal step count.
@@ -237,17 +224,10 @@ def run_ion_propagation(
     schedule = None
     next_shed_idx = 0
     ladder = None
-    # Tier-2 (C) surfaces (both None/off = byte-identical): the per-molecule
-    # CE Coulomb scale from the t0 channel draw (stored in the v8 fields by
-    # build_initial_ion_state), and the depth-graded exit strip.
+    # Tier-2 (C) surface (None = byte-identical): the per-molecule CE Coulomb
+    # scale from the t0 channel draw (stored in the v8 fields by
+    # build_initial_ion_state).
     pair_scale = ce_pair_scale_from_checkpoint(ckpt)
-    strip_live = cfg.exit_strip_mode == "depth_graded"
-    strip_rng = None
-    strip_counts = None
-    prev_depth = None
-    if strip_live:
-        strip_rng = stage_stream_rng(cfg.seed, EXIT_STRIP_ION_STREAM_KEY)
-        strip_counts = np.zeros(2 * cfg.num_molecules, dtype=int)
     if use_drag:
         if cfg.mass_scenario == "biphasic":
             # Slice T2 (§I.10): resolve the ladder once for the per-step
@@ -297,8 +277,6 @@ def run_ion_propagation(
     state = ion_state_from_checkpoint_column(ckpt, 0)
     prev_dist: np.ndarray | None = None
     next_storage_idx = 1
-    if strip_live:
-        prev_depth = _depth(state.x, state.y, state.z, droplet_radii)
     recorder = (Stage1EventRecorder(2 * cfg.num_molecules, dt)
                 if record_events else None)
 
@@ -376,17 +354,6 @@ def run_ion_propagation(
                         ladder=ladder,
                     ),
                 )
-                # Tier-2 (C) exit strip at this step's outbound crossings
-                # (design §3.3; AFTER the fold -- the operator books its own
-                # fold delta for the knocked rungs). Dedicated stream; off =
-                # structurally absent.
-                if strip_live:
-                    new_state, prev_depth, knocks = exit_strip_step(
-                        new_state, rng=strip_rng, cfg=cfg,
-                        droplet_radii=droplet_radii,
-                        prev_depth_angstrom=prev_depth, ladder=ladder,
-                    )
-                    strip_counts += knocks
                 if recorder is not None:
                     recorder.record_crossings(
                         internal_id, pre.time_ps, pre_depth,
@@ -430,9 +397,6 @@ def run_ion_propagation(
 
     # 6. Final-state fields, taken from the actual last internal step.
     _write_final_state(state, ckpt, cfg)
-    if strip_counts is not None:
-        # Cumulative v8 strip counter (build_initial_ion_state zero-seeds it).
-        ckpt.ce_strip_count[:] = ckpt.ce_strip_count + strip_counts
 
     # 7. Save if run_dir given.
     if run_dir is not None:

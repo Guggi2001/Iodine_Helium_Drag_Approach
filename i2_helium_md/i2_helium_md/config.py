@@ -70,15 +70,12 @@ RelaxationDissipation = Literal["zero_gamma", "landau_gated_drag"]  # Tier-2 §I
 # pure config -- flipping this enum is the entire switch).
 DragStateCoupling = Literal["off", "shell_area"]
 
-# Tier-2 atlas (C) design (TIER2_CE_CHANNEL_EXIT_STRIP_DESIGN.md). Two
-# independent enums, both default "off" = bit-identical current behavior
-# (zero new RNG draws when off — the s(n) S1–S4 precedent):
-# * ``CeChannelMode``: (B) the per-molecule CE channel mixture
-#   {single, Q2, Q3} with per-pair Coulomb-scale emulation (design §3.1).
-# * ``ExitStripMode``: (A) the depth-graded outbound-crossing He knockout
-#   P₀(v)·G(j) (design §3.3). Both biphasic-only (config-load guarded).
+# Tier-2 atlas (C) design (TIER2_CE_CHANNEL_EXIT_STRIP_DESIGN.md):
+# ``CeChannelMode``, (B) the per-molecule CE channel mixture {single, Q2, Q3}
+# with per-pair Coulomb-scale emulation (design §3.1). Default "off" =
+# bit-identical current behavior (zero new RNG draws); biphasic-only
+# (config-load guarded).
 CeChannelMode = Literal["off", "sampled"]
-ExitStripMode = Literal["off", "depth_graded"]
 
 # Tier-2 Phase-B pickup channel (Slice P). ``PickupOccupancyCap`` selects the
 # Langmuir shell-saturation factor ``(1 - n/n*)_+^p`` (``langmuir``, default) vs the
@@ -362,7 +359,15 @@ class Retired:
 #: Removed field -> the values a stored cfg.json may hold for it. Each removal
 #: adds its row in the commit that removes the field. The table goes once no
 #: stored run predates the removals (handover P5 Q1).
-RETIRED_FIELDS: dict[str, Retired] = {}
+RETIRED_FIELDS: dict[str, Retired] = {
+    # Task 3a: the depth-graded exit strip (Tier-2 atlas (C) design, off in every thesis run).
+    "exit_strip_mode": Retired("off"),
+    "exit_strip_v_ref": Retired(9.9, ignored_when=("exit_strip_mode", "off")),
+    "exit_strip_exponent": Retired(2.0, ignored_when=("exit_strip_mode", "off")),
+    "exit_strip_protect_j0": Retired(1.75, ignored_when=("exit_strip_mode", "off")),
+    "exit_strip_width_rungs": Retired(0.75, ignored_when=("exit_strip_mode", "off")),
+    "exit_strip_carry_eV": Retired(0.025, ignored_when=("exit_strip_mode", "off")),
+}
 
 
 def _stored_or_default(payload: dict, name: str) -> object:
@@ -730,27 +735,6 @@ class SimConfig:
     # biphasic guard — it is still the f_int stamp of the drag surface pins.
     ce_internal_energy_partition_fractions: Optional[tuple[float, float, float]] = None
 
-    # -- Tier-2 atlas (C) design: (A) depth-graded exit strip (design §3.3) --
-    # "off" (default) = bit-identical: no crossing detection, no draws.
-    # "depth_graded" = at every OUTBOUND surface crossing (OQ-J) each rung
-    # j = 1..n_x is independently knocked with P0(v_x)*G(j)
-    # (physics/exit_strip.py forms); per accepted knock the mass drops m_He
-    # co-moving (carried KE -> E_mass_transfer), the top-rung binding D_0(c)
-    # is paid from the outbound KE (the E_pot e_bind fold rises by the same
-    # amount — count-consistent closure), and epsilon_carry per He books to
-    # E_dissip as the labeled strip sub-term; a full strip discards the
-    # residual E_int to E_dissip with the ledger label (OQ-H). Draws live on
-    # the dedicated per-stage strip streams (ion driver / relaxation stage).
-    # Biphasic-only; guard-checked below (check_exit_strip_config). Frozen
-    # P1 box (design §8): a = 2 [1.5, 2.5], j0 [1.5, 2], w_j [0.5, 1];
-    # v_strip 9.9 Sourced; epsilon_carry [0, 0.05].
-    exit_strip_mode: ExitStripMode = "off"
-    exit_strip_v_ref: float = 9.9        # A/ps; Sourced (equal-mass max transfer vs rq4graded)
-    exit_strip_exponent: float = 2.0     # a; Bounded [1.5, 2.5] (P1: a=1 disfavored)
-    exit_strip_protect_j0: float = 1.75  # rungs; Bounded [1.5, 2] (P1 box center)
-    exit_strip_width_rungs: float = 0.75  # rungs; Bounded [0.5, 1] (P1 box center)
-    exit_strip_carry_eV: float = 0.025   # eV/He; Bounded [0, 0.05] (0.2 eV total-scale)
-
     # -- Deferred (declared now, no Tier-0 reader; activated later) --
     noise_form: NoiseForm = "none"                       # Slice >=4 / Tier 3
     noise_calibration: NoiseCalibration = "hard_sphere_variance"   # Tier 3
@@ -926,7 +910,6 @@ class SimConfig:
         check_internal_energy_partition_config(self)
         check_drag_state_coupling_config(self)
         check_ce_channel_config(self)
-        check_exit_strip_config(self)
         check_biphasic_config(self)
         check_relaxation_config(self)
         check_detection_config(self)
@@ -1501,11 +1484,10 @@ def check_drag_state_coupling_config(cfg: "SimConfig") -> None:
 
 
 # ---------------------------------------------------------------------------
-# Tier-2 atlas (C) design config-load guards (TIER2_CE_CHANNEL_EXIT_STRIP_
-# DESIGN.md §3.1–§3.3/§5): the (B) channel mixture and the (A) exit strip.
+# Tier-2 atlas (C) design config-load guard (TIER2_CE_CHANNEL_EXIT_STRIP_
+# DESIGN.md §3.1/§5): the (B) channel mixture.
 # ---------------------------------------------------------------------------
 _KNOWN_CE_CHANNEL_MODES = ("off", "sampled")
-_KNOWN_EXIT_STRIP_MODES = ("off", "depth_graded")
 
 
 def check_ce_channel_config(cfg: "SimConfig") -> None:
@@ -1603,52 +1585,6 @@ def check_ce_channel_config(cfg: "SimConfig") -> None:
             "ce_internal_energy_partition_fractions must be 3 finite values "
             f"in [0, 1], got {f_int_c!r}"
         )
-
-
-def check_exit_strip_config(cfg: "SimConfig") -> None:
-    """Validate the (A) depth-graded exit-strip surface of ``cfg`` at config-load.
-
-    Rules (design §3.3/§10)
-    -----
-    1. ``exit_strip_mode`` must be a known selector (typo guard).
-    2. The form parameters must be well-formed **always** (fail-early even
-       while inert under ``off``): v_ref > 0, exponent a > 0, j₀ ≥ 0,
-       w_j > 0, ε_carry ≥ 0 — all finite.
-    3. ``depth_graded`` is biphasic-only: the strip operates on the
-       generative per-ion ``n_shell``/``E_int`` state and the SQ variable-
-       mass machinery (the T5/T6/s(n) no-silent-inert convention).
-
-    Raises
-    ------
-    ValueError
-        On any of the three rules above.
-    """
-    _reject_unknown_enum(
-        cfg.exit_strip_mode, _KNOWN_EXIT_STRIP_MODES, field="exit_strip_mode",
-    )
-    for name, value, lo_ok in (
-        ("exit_strip_v_ref", cfg.exit_strip_v_ref, lambda v: v > 0),
-        ("exit_strip_exponent", cfg.exit_strip_exponent, lambda v: v > 0),
-        ("exit_strip_protect_j0", cfg.exit_strip_protect_j0, lambda v: v >= 0),
-        ("exit_strip_width_rungs", cfg.exit_strip_width_rungs, lambda v: v > 0),
-        ("exit_strip_carry_eV", cfg.exit_strip_carry_eV, lambda v: v >= 0),
-    ):
-        if not (np.isfinite(value) and lo_ok(value)):
-            raise ValueError(
-                f"{name} must be finite and "
-                f"{'>= 0' if name in ('exit_strip_protect_j0', 'exit_strip_carry_eV') else '> 0'}, "
-                f"got {value!r}"
-            )
-    _require_pairing(
-        field="exit_strip_mode", value=cfg.exit_strip_mode,
-        trigger="depth_graded", dep_field="mass_scenario",
-        dep_value="biphasic", actual=cfg.mass_scenario,
-        reason=(
-            "the strip knocks rungs off the generative per-ion n_shell "
-            "state through the SQ variable-mass machinery, which only the "
-            "biphasic scenario evolves (keep the 'off' default there)"
-        ),
-    )
 
 
 # ---------------------------------------------------------------------------
