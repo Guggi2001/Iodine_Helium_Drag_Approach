@@ -20,6 +20,7 @@ import pytest
 from i2_helium_md import SimConfig, single_pulse_N2000_drag
 from i2_helium_md import config as config_mod
 from i2_helium_md import presets as presets_mod
+from tests.test_drag_defaults import drag_cfg as _legacy_drag_cfg
 from i2_helium_md.config import drag_gate_steepness
 from i2_helium_md.extraction.trajectory_matching import (
     CaseSetup,
@@ -75,7 +76,7 @@ def _stamped_coeffs(**kw) -> DragCoefficients:
 
 
 def _drag_cfg(coeffs, **kw) -> SimConfig:
-    return SimConfig(
+    return _legacy_drag_cfg(
         drag_form="linear_cubic", drag_coefficients=coeffs,
         binding_energy_I_ion_eV=coeffs.effective_binding_energy_I_ion_eV, **kw,
     )
@@ -142,14 +143,14 @@ class TestEscapeOnPotentialWidth:
         # The stub parks escaped ions at depth 3*drag_gate_steepness: 10.5 A at
         # a 3.5 A gate -- outside the density gate, inside 2*14.2 A of well.
         t_grid, ref = grid
-        setup = _setup(SimConfig(**_GATE_3P5), t_grid, ref)
+        setup = _setup(_legacy_drag_cfg(**_GATE_3P5), t_grid, ref)
         res = _evaluate(setup, _make_stub_run_fn(t_grid, ref))
         assert res.escape_fraction == 0.0
         assert res.penalty_Aps > 0.0
 
     def test_legacy_gate_unchanged(self, grid):
         t_grid, ref = grid
-        setup = _setup(SimConfig(), t_grid, ref)
+        setup = _setup(_legacy_drag_cfg(), t_grid, ref)
         res = _evaluate(setup, _make_stub_run_fn(t_grid, ref))
         assert res.escape_fraction == 1.0
 
@@ -162,7 +163,7 @@ class TestEscapeOnPotentialWidth:
             seen["stamp"] = cfg.drag_coefficients.extraction_gate_steepness_angstrom
             return stub(cfg, neutral)
 
-        _evaluate(_setup(SimConfig(**_GATE_3P5), t_grid, ref), run_fn)
+        _evaluate(_setup(_legacy_drag_cfg(**_GATE_3P5), t_grid, ref), run_fn)
         assert seen["stamp"] == 3.5
 
 
@@ -283,7 +284,7 @@ class TestSelector:
         cfg = build_drag_cfg("9A", "CC", num_molecules=2,
                              ion_time_ps=1.0, dt_ion_ps=0.01, seed=1)
         assert cfg.drag_bundle == "CC"
-        assert cfg.drag_spatial_gate == SimConfig().drag_spatial_gate
+        assert cfg.drag_spatial_gate == "density_proportional"   # the legacy CC gate
         cfg.validate()
 
     def test_misplaced_bundle_refused(self, tmp_path, monkeypatch):

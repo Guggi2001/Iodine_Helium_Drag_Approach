@@ -457,6 +457,14 @@ def load_capped_cc(*, expected_m_eff_amu: float = _DRAG_M_EFF_AMU) -> DragCoeffi
 # The frozen drag presets stay on this law.
 _SHARED_DRAG_BUNDLE_ID = "CC"
 
+# The unstamped CC bundle runs at the legacy gate it was extracted under (the
+# erf complement at the 14.2 A potential width). Set explicitly since C5.3.
+_LEGACY_GATE_CC = {
+    "drag_bundle": _SHARED_DRAG_BUNDLE_ID,
+    "drag_spatial_gate": "density_proportional",
+    "drag_gate_steepness": 14.2,
+}
+
 
 def single_pulse_N2000_drag(**overrides) -> SimConfig:
     """:func:`single_pulse_N2000` (9 A) wired with the validated drag law.
@@ -480,6 +488,7 @@ def single_pulse_N2000_drag(**overrides) -> SimConfig:
     cfg = single_pulse_N2000(
         drag_form="linear_cubic",
         drag_coefficients=coeffs,
+        **_LEGACY_GATE_CC,
         mass_scenario="fixed",
         m_eff_amu=_DRAG_M_EFF_AMU,
         mass_initial_amu=_DRAG_M_EFF_AMU,
@@ -504,6 +513,7 @@ def single_pulse_N2000_18Angst_drag(**overrides) -> SimConfig:
     cfg = single_pulse_N2000_18Angst(
         drag_form="linear_cubic",
         drag_coefficients=coeffs,
+        **_LEGACY_GATE_CC,
         mass_scenario="fixed",
         m_eff_amu=_DRAG_M_EFF_AMU,
         mass_initial_amu=_DRAG_M_EFF_AMU,

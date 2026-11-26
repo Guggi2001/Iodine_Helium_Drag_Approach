@@ -18,6 +18,7 @@ from i2_helium_md import (
     load_capped_cc,
     load_drag_bundle,
 )
+from tests.test_drag_defaults import drag_cfg as _drag_cfg
 from i2_helium_md.config import (
     HISTORICAL_DRAG_BUNDLE_IDS,
     current_drag_bundle_id,
@@ -56,7 +57,7 @@ def _finished_run(tmp_path, drag_bundle, bundle_id):
     coeffs = _stored_coeffs(bundle_id)
     gate = ({} if bundle_id is None else
             dict(drag_spatial_gate="erf_independent", drag_gate_steepness=3.5))
-    cfg = SimConfig(
+    cfg = _drag_cfg(
         drag_form=coeffs.form, drag_coefficients=coeffs, drag_bundle=drag_bundle,
         binding_energy_I_ion_eV=coeffs.effective_binding_energy_I_ion_eV, **gate)
     run = RunDirectory(tmp_path / "run")

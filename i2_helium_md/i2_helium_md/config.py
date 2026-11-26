@@ -373,6 +373,53 @@ RETIRED_FIELDS: dict[str, Retired] = {
     "drag_low_v_floor": Retired(0.0),
 }
 
+#: The drag surface set together with ``drag_coefficients`` (C5.3).
+DRAG_SURFACE_FIELDS = ("drag_form", "drag_bundle", "drag_spatial_gate", "drag_gate_steepness")
+
+#: Their defaults before C5.3 (handover P5): every stored cfg.json without a drag
+#: law holds exactly these, and a stored drag run without one of the keys ran with it.
+LEGACY_DRAG_DEFAULTS: dict[str, object] = {
+    "drag_form": "linear_cubic",
+    "drag_bundle": "CC",
+    "drag_spatial_gate": "density_proportional",
+    "drag_gate_steepness": 14.2,
+}
+
+
+def migrate_drag_surface(payload: dict, source: object = "cfg.json") -> dict:
+    """A stored ``payload`` with the drag surface as the C5.3 defaults read it.
+
+    Without coefficients, each of the four fields must hold its old default (or
+    ``None``) and becomes ``None``. With coefficients, a missing key takes its
+    old default -- a run without ``drag_bundle`` reads as ``CC`` (C6.2). The
+    payload is not modified; the file is never rewritten.
+
+    Raises
+    ------
+    ValueError
+        A field holds another value although the run has no drag coefficients.
+    """
+    out = dict(payload)
+    if out.get("drag_coefficients") is None:
+        def is_old_default(name):
+            value = out.get(name)
+            if name == "drag_bundle":   # pre-rename runs store CC's historical id
+                value = current_drag_bundle_id(value)
+            return value in (None, LEGACY_DRAG_DEFAULTS[name])
+
+        refused = [f"{name} = {out[name]!r}" for name in DRAG_SURFACE_FIELDS
+                   if not is_old_default(name)]
+        if refused:
+            raise ValueError(f"{source} sets {', '.join(refused)} without drag "
+                             "coefficients; the drag surface is all or nothing (C5.3)")
+        for name in DRAG_SURFACE_FIELDS:
+            out[name] = None
+        return out
+    for name in DRAG_SURFACE_FIELDS:
+        out.setdefault(name, LEGACY_DRAG_DEFAULTS[name])
+    return out
+
+
 #: Live field -> values it can no longer take. A stored run that used one cannot
 #: be rebuilt, so it does not load (handover P5).
 RETIRED_VALUES: dict[str, tuple] = {
@@ -565,18 +612,20 @@ class SimConfig:
     # for the field -> activating-slice table.
     # ------------------------------------------------------------------
     # -- Tier-0-live (read by the guard now and/or the Slice 4 stepper) --
-    drag_form: DragForm = "linear_cubic"                 # guard + Slice 4 build
+    # C5.3: no default implies a drag law. The coefficients and the four drag
+    # fields (DRAG_SURFACE_FIELDS) are set together or not at all.
+    drag_form: Optional[DragForm] = None                  # guard + Slice 4 build
     drag_coefficients: Optional[DragCoefficients] = None  # guard + Slice 4 gamma
-    drag_spatial_gate: DragSpatialGate = "density_proportional"  # erf-tied (§5.5)
-    drag_gate_steepness: float = 14.2     # A; = potential_steepness (Slice 4 gate)
+    drag_spatial_gate: Optional[DragSpatialGate] = None   # erf-tied (§5.5)
+    drag_gate_steepness: Optional[float] = None  # A; read under erf_independent
     mass_scenario: MassScenario = "fixed"                # inert member (guard)
     m_eff_amu: float = 202.953908         # amu; drag-law reference mass (§2.2)
     mass_initial_amu: float = 202.953908  # amu; = m_eff_amu under `fixed` (A-ii)
     allow_inconsistent_mass_pairing: bool = False        # refuse -> warn downgrade
     allow_unvalidated_binding_pairing: bool = False      # §6.5.1 refuse -> warn downgrade
     # Bundle selector (G4.3 change 6): the catalog id the drag_coefficients came
-    # from; resolved to a directory in presets. Default = the frozen preset law.
-    drag_bundle: str = "CC"
+    # from; resolved to a directory in presets.
+    drag_bundle: Optional[str] = None
     allow_inconsistent_gate_pairing: bool = False        # §6.5.2 refuse -> warn downgrade
 
     # -- Coulomb energy available per ion (birth internal-energy normalisation) --
@@ -1724,10 +1773,10 @@ def check_self_bound_gate_release(cfg: "SimConfig") -> None:
 def drag_gate_steepness(cfg: "SimConfig") -> float:
     """Resolve the spatial-gate steepness for the drag branch (§5.5 collapse).
 
-    The drag gate stays G2: ``density_proportional`` (the default) collapses to
-    the erf complement (G2) -- identical to ``erf_tied`` -- and both use
+    The drag gate stays G2: ``density_proportional`` collapses to the erf
+    complement (G2) -- identical to ``erf_tied`` -- and both use
     ``cfg.potential_steepness``. ``erf_independent`` (G3) uses its own
-    ``cfg.drag_gate_steepness`` (which itself defaults to ``potential_steepness``).
+    ``cfg.drag_gate_steepness``.
     (The Tier-2 ``cfg.helium_density_profile`` is the *pickup* occupancy gate, a
     separate G2 surface-density quantity -- **not** a drag-gate G4 promotion; the
     Slice-rho density gate reuses this resolver's steepness so the two share one
@@ -1755,7 +1804,7 @@ def drag_gate_steepness(cfg: "SimConfig") -> float:
         return cfg.drag_gate_steepness
     raise NotImplementedError(
         f"drag_spatial_gate={gate!r} is not supported on the Tier-0 drag path; "
-        "use 'density_proportional' (default), 'erf_tied', or 'erf_independent'. "
+        "use 'density_proportional', 'erf_tied', or 'erf_independent'. "
         "'sharp' (G1) is discarded -- a discontinuous force breaks the BAOAB "
         "O-step (DRAG_PORT_DESIGN_DECISIONS.md §5.4)."
     )
@@ -1769,15 +1818,13 @@ def check_drag_config(cfg: "SimConfig") -> None:
 
     A separate, unit-testable function called from :meth:`SimConfig.validate`.
 
-    First it **always** rejects an unrecognised ``cfg.drag_form`` (the runtime
-    recovery for the typo-catching given up by named ``Literal`` aliases vs.
-    ``enum.Enum``; mirrors the ``mass_scenario`` reject arm). This runs before
-    the ``drag_coefficients is None`` early return, so a typo is caught even on a
-    non-drag config; the default ``"linear_cubic"`` passes unchanged.
+    First the C5.3 all-or-nothing rule: without coefficients every field of
+    :data:`DRAG_SURFACE_FIELDS` must be ``None`` (the default -- no default
+    implies a drag law); with coefficients all four must be set. Then an
+    unrecognised ``drag_form`` / ``drag_bundle`` is rejected (``Literal`` is not
+    runtime-enforced).
 
-    The remaining two checks no-op when ``cfg.drag_coefficients is None`` (the
-    inert default -- a default config must do nothing surprising). When
-    coefficients are present, ``coeffs.form`` must equal ``cfg.drag_form`` (the
+    When coefficients are present, ``coeffs.form`` must equal ``cfg.drag_form`` (the
     Slice 4 stepper builds from ``cfg.drag_form`` while consuming ``coeffs``, so
     they must name the same form), then:
 
@@ -1834,18 +1881,28 @@ def check_drag_config(cfg: "SimConfig") -> None:
     Raises
     ------
     ValueError
-        On an unrecognised ``drag_form``, a ``drag_form``/coefficient-form
+        On a half-set drag surface, an unrecognised ``drag_form``, a ``drag_form``/coefficient-form
         mismatch, a non-dissipative form, or an inconsistent mass<->coefficient
         pairing when ``allow_inconsistent_mass_pairing`` is ``False``.
     """
-    # Typo-recovery arm: Literal is not runtime-enforced. Runs unconditionally
-    # so a typo'd drag_form fails loudly even on a non-drag config.
-    _reject_unknown_enum(cfg.drag_form, _KNOWN_DRAG_FORMS, field="drag_form")
-    _reject_unknown_enum(cfg.drag_bundle, _KNOWN_DRAG_BUNDLES, field="drag_bundle")
-
     coeffs = cfg.drag_coefficients
     if coeffs is None:
-        return  # inert default: nothing further to validate.
+        stray = [f for f in DRAG_SURFACE_FIELDS if getattr(cfg, f) is not None]
+        if stray:
+            raise ValueError(
+                f"{', '.join(stray)} set without drag_coefficients: the drag "
+                "surface is all or nothing (C5.3)"
+            )
+        return  # no drag law: nothing further to validate.
+    missing = [f for f in DRAG_SURFACE_FIELDS if getattr(cfg, f) is None]
+    if missing:
+        raise ValueError(
+            f"drag_coefficients set but {', '.join(missing)} is None: the drag "
+            "surface is all or nothing (C5.3)"
+        )
+    # Typo-recovery arm: Literal is not runtime-enforced.
+    _reject_unknown_enum(cfg.drag_form, _KNOWN_DRAG_FORMS, field="drag_form")
+    _reject_unknown_enum(cfg.drag_bundle, _KNOWN_DRAG_BUNDLES, field="drag_bundle")
 
     # The stepper (Slice 4) builds from cfg.drag_form while consuming coeffs, so
     # the two must name the same form.

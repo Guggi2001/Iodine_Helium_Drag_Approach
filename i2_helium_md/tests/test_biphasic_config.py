@@ -25,7 +25,7 @@ import warnings
 
 import pytest
 
-from i2_helium_md.config import SimConfig, check_biphasic_config
+from i2_helium_md.config import LEGACY_DRAG_DEFAULTS, SimConfig, check_biphasic_config
 from i2_helium_md.physics.drag import LINEAR_CUBIC, DragCoefficients
 
 
@@ -56,6 +56,7 @@ def _biphasic_cfg(**overrides):
         coulomb_available_eV=0.80,
         drag_coefficients=_drag_bundle(),
         allow_inconsistent_mass_pairing=True,  # §6.6 mid-window; constant coeffs
+        **LEGACY_DRAG_DEFAULTS,
     )
     base.update(overrides)
     return SimConfig(**base)

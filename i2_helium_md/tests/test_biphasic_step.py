@@ -610,6 +610,7 @@ class TestScopeAcceptsBiphasic:
             internal_energy_partition_fraction=0.3,
             internal_energy_retained_fraction=0.2,
             pickup_rate_coefficient=0.5,
+            drag_form="linear_cubic",
         )
         mass = np.full(4, complex_mass_amu(ANCHOR_N_START) * U)
         _check_drag_scope(cfg, mass)  # must not raise (biphasic now accepted)

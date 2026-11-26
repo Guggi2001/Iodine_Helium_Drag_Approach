@@ -15,7 +15,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from i2_helium_md import SimConfig, single_pulse_N2000_drag
+from i2_helium_md import single_pulse_N2000_drag
 from i2_helium_md.extraction.trajectory_matching import (
     CaseSetup,
     E_BIND_STATIC_EV,
@@ -27,6 +27,7 @@ from i2_helium_md.extraction.trajectory_matching import (
 
 # Reuse the Slice 4 synthetic neutral end-state (same cross-test reuse
 # precedent as test_run_directory -> test_checkpoint).
+from .test_drag_defaults import drag_cfg  # type: ignore
 from .test_ion_drag_smoke import _synthetic_neutral  # type: ignore
 
 # The linear_cubic stub's known optimum (a* [amu/ps], b* [amu*ps/A^2], E* [eV]);
@@ -147,7 +148,7 @@ def _form_joint_setups(t_grid, ref_speed, *, keys, true_by_case):
     for case, true in true_by_case.items():
         setups[case] = CaseSetup(
             case=case,
-            cfg_base=SimConfig(),
+            cfg_base=drag_cfg(),   # the gate the stub reads; no MD runs
             neutral=case,  # dispatch marker, as in _joint_setups
             t_ref_ps=t_grid,
             ref_speed_Aps=ref_speed,

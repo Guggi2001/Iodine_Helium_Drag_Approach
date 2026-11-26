@@ -567,3 +567,4 @@ docs/superpowers/plans/2026-11-25-handover-p4.md,doc,,,keep,removed in P6
 docs/superpowers/plans/2026-11-26-handover-p5.md,doc,,,keep,removed in P6
 tests/test_retired_fields.py,test,,,rewire,P5; reads options that change: mass_scenario
 tests/test_thesis_cfgs_load.py,test,,,keep,P5
+tests/test_drag_defaults.py,test,,,rewire,P5 (C5.3); reads options that change

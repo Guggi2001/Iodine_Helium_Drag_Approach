@@ -38,7 +38,11 @@ from i2_helium_md import (  # noqa: E402
     single_pulse_N2000,
     single_pulse_N2000_18Angst,
 )
-from i2_helium_md.config import HISTORICAL_DRAG_BUNDLE_IDS, SimConfig  # noqa: E402
+from i2_helium_md.config import (  # noqa: E402
+    HISTORICAL_DRAG_BUNDLE_IDS,
+    LEGACY_DRAG_DEFAULTS,
+    SimConfig,
+)
 from i2_helium_md.physics.drag import _REQUIRED_COEFF_KEYS  # noqa: E402
 from i2_helium_md.presets import CALIBRATION_RIDGE_ROOT  # noqa: E402
 from i2_helium_md.simulation.battery import TWO_STAGE_ARTIFACTS, is_finished  # noqa: E402
@@ -193,8 +197,12 @@ def build_drag_cfg(
     # The selector (G4.3 change 6): the bundle id rides on the cfg, and a bundle
     # that stamps the gate width it was extracted under brings that gate with it
     # (one VARIANT switches bundle + gate together; the §6.5.2 guard
-    # cross-checks). Unstamped (pre-G4) bundles leave the gate at its default.
-    gate_fields: dict[str, object] = {}
+    # cross-checks). Unstamped (pre-G4) bundles run at the legacy gate they were
+    # extracted under (set explicitly since C5.3, which made the defaults None).
+    gate_fields: dict[str, object] = {
+        "drag_spatial_gate": LEGACY_DRAG_DEFAULTS["drag_spatial_gate"],
+        "drag_gate_steepness": LEGACY_DRAG_DEFAULTS["drag_gate_steepness"],
+    }
     if coeffs.extraction_gate_steepness_angstrom is not None:
         gate_fields = dict(
             drag_spatial_gate="erf_independent",

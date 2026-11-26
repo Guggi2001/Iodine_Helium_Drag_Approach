@@ -24,6 +24,7 @@ from i2_helium_md import (
     single_pulse_N2000_drag,
     single_pulse_N2000_18Angst_drag,
 )
+from tests.test_drag_defaults import drag_cfg as _drag_cfg
 from i2_helium_md.config import (
     DragForm,
     DragSpatialGate,
@@ -77,20 +78,18 @@ def _form_coeffs(form: str, coefficients: dict, *, binding=0.3) -> DragCoefficie
 class TestInertDefaults:
     def test_drag_surface_inert_by_default(self):
         cfg = SimConfig()
-        assert cfg.drag_form == "linear_cubic"
+        assert cfg.drag_form is None          # C5.3: no default implies a drag law
         assert cfg.drag_coefficients is None
         assert cfg.mass_scenario == "fixed"
-        # form-selector deferred fields default to their inert member
-        assert cfg.drag_spatial_gate == "density_proportional"
+        assert cfg.drag_spatial_gate is None
         assert cfg.pickup_rate_form == "density_only"
 
     def test_mass_initial_defaults_to_m_eff(self):
         cfg = SimConfig()
         assert cfg.mass_initial_amu == cfg.m_eff_amu
 
-    def test_gate_steepness_defaults_to_potential_steepness(self):
-        cfg = SimConfig()
-        assert cfg.drag_gate_steepness == cfg.potential_steepness == 14.2
+    def test_gate_steepness_has_no_default(self):
+        assert SimConfig().drag_gate_steepness is None   # C5.3
 
     def test_default_config_validates_without_drag_checks(self):
         # drag_coefficients is None -> the guard is a no-op; validate() passes.
@@ -124,31 +123,31 @@ class TestExistingPresetsUnaffected:
 # ---------------------------------------------------------------------------
 class TestDissipativityGuard:
     def test_linear_cubic_positive_a_passes(self):
-        cfg = SimConfig(drag_coefficients=_constant_coeffs(a=13.86, b=2.58))
+        cfg = _drag_cfg(drag_coefficients=_constant_coeffs(a=13.86, b=2.58))
         check_drag_config(cfg)  # b > 0 => no real turnover => passes
 
     def test_linear_cubic_negative_a_refused(self):
-        cfg = SimConfig(drag_coefficients=_constant_coeffs(a=-1.0, b=2.58))
+        cfg = _drag_cfg(drag_coefficients=_constant_coeffs(a=-1.0, b=2.58))
         with pytest.raises(ValueError, match="a >= 0"):
             check_drag_config(cfg)
 
     def test_linear_cubic_zero_a_positive_b_passes(self):
         # METHOD_B §9.5 pure-cubic variant: gamma = g*b*v^2 >= 0 vanishes only
         # at v = 0 where no energy can be added -> strictly dissipative.
-        cfg = SimConfig(drag_coefficients=_constant_coeffs(a=0.0, b=2.58))
+        cfg = _drag_cfg(drag_coefficients=_constant_coeffs(a=0.0, b=2.58))
         check_drag_config(cfg)
 
     def test_linear_cubic_zero_a_nonpositive_b_refused(self):
         # a = 0 is dissipative ONLY while b > 0; a = b = 0 (no drag at all)
         # and a = 0, b < 0 (energy-adding) are both refused.
         for b in (0.0, -1.0):
-            cfg = SimConfig(drag_coefficients=_constant_coeffs(a=0.0, b=b))
+            cfg = _drag_cfg(drag_coefficients=_constant_coeffs(a=0.0, b=b))
             with pytest.raises(ValueError, match="requires b > 0"):
                 check_drag_config(cfg)
 
     def test_turnover_assert_and_skip_b_positive(self):
         # b > 0 => v_dagger = sqrt(-a/b) is imaginary => vacuously dissipative.
-        cfg = SimConfig(drag_coefficients=_constant_coeffs(a=1.0, b=5.0))
+        cfg = _drag_cfg(drag_coefficients=_constant_coeffs(a=1.0, b=5.0))
         check_drag_config(cfg)  # passes with no max-speed ceiling needed
 
 
@@ -157,7 +156,7 @@ class TestDissipativityGuard:
 # ---------------------------------------------------------------------------
 class TestFormPhaseDissipativityGuard:
     def _cfg(self, form, coefficients):
-        return SimConfig(
+        return _drag_cfg(
             drag_form=form,
             drag_coefficients=_form_coeffs(form, coefficients),
         )
@@ -197,7 +196,7 @@ class TestFormPhaseDissipativityGuard:
 # ---------------------------------------------------------------------------
 class TestCappedCubicGuard:
     def _cfg(self, coefficients):
-        return SimConfig(
+        return _drag_cfg(
             drag_form=CAPPED_CUBIC,
             drag_coefficients=_form_coeffs(CAPPED_CUBIC, coefficients),
         )
@@ -245,34 +244,33 @@ class TestCappedCubicGuard:
 # (the runtime recovery for the typo-catching given up by Literal vs Enum)
 # ---------------------------------------------------------------------------
 class TestDragFormGuard:
-    def test_unknown_drag_form_rejected_on_default_config(self):
-        # Fires before the drag_coefficients-is-None early return, so a typo is
-        # caught even with no coefficients loaded.
+    def test_drag_form_without_coefficients_rejected(self):
+        # C5.3: any drag field without coefficients is refused, typo or not.
         cfg = SimConfig(drag_form="linear_cubicc")  # typo
         assert cfg.drag_coefficients is None
-        with pytest.raises(ValueError, match="unknown drag_form"):
+        with pytest.raises(ValueError, match="drag_form"):
             check_drag_config(cfg)
 
-    def test_unknown_drag_form_rejected_via_validate(self):
+    def test_drag_form_without_coefficients_rejected_via_validate(self):
         cfg = SimConfig(drag_form="not_a_form")
-        with pytest.raises(ValueError, match="unknown drag_form"):
+        with pytest.raises(ValueError, match="drag_form"):
             cfg.validate()
 
     def test_unknown_drag_form_rejected_with_coefficients(self):
-        cfg = SimConfig(drag_form="bogus", drag_coefficients=_constant_coeffs())
+        cfg = _drag_cfg(drag_form="bogus", drag_coefficients=_constant_coeffs())
         with pytest.raises(ValueError, match="unknown drag_form"):
             check_drag_config(cfg)
 
     def test_drag_form_coeffs_mismatch_rejected(self):
         # coeffs are linear_cubic but the field claims linear_quadratic -> mismatch.
-        cfg = SimConfig(
+        cfg = _drag_cfg(
             drag_form="linear_quadratic", drag_coefficients=_constant_coeffs()
         )
         with pytest.raises(ValueError, match="does not match coefficient form"):
             check_drag_config(cfg)
 
     def test_valid_matching_drag_form_passes(self):
-        cfg = SimConfig(
+        cfg = _drag_cfg(
             drag_form="linear_cubic", drag_coefficients=_constant_coeffs()
         )
         check_drag_config(cfg)  # member + matching coeffs form -> ok
@@ -283,7 +281,7 @@ class TestDragFormGuard:
 # ---------------------------------------------------------------------------
 class TestMassConsistencyGuard:
     def test_fixed_with_matching_constant_passes(self):
-        cfg = SimConfig(
+        cfg = _drag_cfg(
             mass_scenario="fixed",
             m_eff_amu=_M_EFF,
             drag_coefficients=_constant_coeffs(m_eff=_M_EFF),
@@ -292,7 +290,7 @@ class TestMassConsistencyGuard:
 
     def test_fixed_within_band_passes(self):
         # within the ~8 amu band -> still consistent
-        cfg = SimConfig(
+        cfg = _drag_cfg(
             mass_scenario="fixed",
             m_eff_amu=_M_EFF,
             drag_coefficients=_constant_coeffs(m_eff=_M_EFF + 5.0),
@@ -300,7 +298,7 @@ class TestMassConsistencyGuard:
         check_drag_config(cfg)
 
     def test_fixed_beyond_band_refused(self):
-        cfg = SimConfig(
+        cfg = _drag_cfg(
             mass_scenario="fixed",
             m_eff_amu=_M_EFF,
             drag_coefficients=_constant_coeffs(m_eff=_M_EFF + 10.0),  # > 8 amu
@@ -309,7 +307,7 @@ class TestMassConsistencyGuard:
             check_drag_config(cfg)
 
     def test_allow_inconsistent_downgrades_to_warning(self):
-        cfg = SimConfig(
+        cfg = _drag_cfg(
             mass_scenario="fixed",
             m_eff_amu=_M_EFF,
             drag_coefficients=_constant_coeffs(m_eff=_M_EFF + 10.0),
@@ -319,7 +317,7 @@ class TestMassConsistencyGuard:
             check_drag_config(cfg)
 
     def test_evolving_scenario_with_constant_coeffs_refused(self):
-        cfg = SimConfig(
+        cfg = _drag_cfg(
             mass_scenario="biphasic",
             drag_coefficients=_constant_coeffs(),  # constant, not time_resolved
         )
@@ -327,7 +325,7 @@ class TestMassConsistencyGuard:
             check_drag_config(cfg)
 
     def test_evolving_scenario_inconsistency_can_be_overridden(self):
-        cfg = SimConfig(
+        cfg = _drag_cfg(
             mass_scenario="biphasic",
             drag_coefficients=_constant_coeffs(),
             allow_inconsistent_mass_pairing=True,
@@ -341,14 +339,14 @@ class TestMassConsistencyGuard:
 # ---------------------------------------------------------------------------
 class TestBindingPairingGuard:
     def test_matching_stamped_binding_passes(self):
-        cfg = SimConfig(
+        cfg = _drag_cfg(
             binding_energy_I_ion_eV=0.21,
             drag_coefficients=_constant_coeffs(binding=0.21),
         )
         check_drag_config(cfg)
 
     def test_mismatched_stamped_binding_refused(self):
-        cfg = SimConfig(
+        cfg = _drag_cfg(
             binding_energy_I_ion_eV=0.30,
             drag_coefficients=_constant_coeffs(binding=0.21),
         )
@@ -357,12 +355,12 @@ class TestBindingPairingGuard:
 
     def test_unstamped_legacy_bundle_refused(self):
         # A Method-A bundle has no jointly-validated binding: hard refuse.
-        cfg = SimConfig(drag_coefficients=_constant_coeffs(binding=None))
+        cfg = _drag_cfg(drag_coefficients=_constant_coeffs(binding=None))
         with pytest.raises(ValueError, match="not jointly validated"):
             check_drag_config(cfg)
 
     def test_escape_hatch_downgrades_to_warning(self):
-        cfg = SimConfig(
+        cfg = _drag_cfg(
             drag_coefficients=_constant_coeffs(binding=None),
             allow_unvalidated_binding_pairing=True,
         )
@@ -370,7 +368,7 @@ class TestBindingPairingGuard:
             check_drag_config(cfg)
 
     def test_escape_hatch_downgrades_mismatch_too(self):
-        cfg = SimConfig(
+        cfg = _drag_cfg(
             binding_energy_I_ion_eV=0.30,
             drag_coefficients=_constant_coeffs(binding=0.21),
             allow_unvalidated_binding_pairing=True,
@@ -606,7 +604,7 @@ class TestSeparateTolerances:
         # but FAR beyond the loader's exact-match provenance identity.
         delta = 0.001
         # guard: passes (within band)
-        cfg = SimConfig(
+        cfg = _drag_cfg(
             mass_scenario="fixed",
             m_eff_amu=_M_EFF,
             drag_coefficients=_constant_coeffs(m_eff=_M_EFF + delta),
