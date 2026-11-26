@@ -57,7 +57,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from ..config import SimConfig
+from ..config import SimConfig, drop_retired_fields
 from ..physics.drag import DragCoefficients
 from .checkpoint import (
     IonCheckpoint,
@@ -149,6 +149,8 @@ class RunDirectory:
         Raises ``ValueError`` if the JSON contains fields that are not in
         ``SimConfig`` (this signals a version skew between the run and the
         current code), or if a nested ``drag_coefficients`` bundle is invalid.
+        Fields of removed options (``config.RETIRED_FIELDS``) are dropped where
+        they took no effect and refused otherwise; the file is never rewritten.
         """
         if not self.has_cfg():
             raise FileNotFoundError(
@@ -157,6 +159,7 @@ class RunDirectory:
             )
         with self.cfg_path.open("r", encoding="utf-8") as fh:
             payload: dict[str, Any] = json.load(fh)
+        payload = drop_retired_fields(payload, self.cfg_path)
 
         valid_fields = {f.name for f in dataclasses.fields(SimConfig)}
         unknown = set(payload) - valid_fields

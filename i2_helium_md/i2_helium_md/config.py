@@ -11,7 +11,7 @@ code should have a tunable magic number.
 from __future__ import annotations
 
 import warnings
-from dataclasses import dataclass, field, replace
+from dataclasses import MISSING, dataclass, field, replace
 from typing import Literal, Optional
 
 import numpy as np
@@ -335,6 +335,83 @@ def current_drag_bundle_id(bundle_id: Optional[str]) -> Optional[str]:
 # the gate was tied to the solvation-potential width, 14.2 A (§5.5). A bundle
 # without an ``extraction_gate_steepness_angstrom`` stamp reads as this value.
 _LEGACY_EXTRACTION_GATE_STEEPNESS_ANGSTROM = 14.2
+
+
+# ---------------------------------------------------------------------------
+# cfg.json migration: fields of removed options (handover P5)
+# ---------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class Retired:
+    """A ``SimConfig`` field that was removed, as stored ``cfg.json`` files still hold it.
+
+    Attributes
+    ----------
+    inert : object
+        The value at which the option took no effect; a stored field holding it loads.
+    ignored_when : (str, object) or None
+        ``(switch, value)``: any stored value loads while the field ``switch`` holds
+        ``value``, because the option was then never read. ``switch`` is a live
+        ``SimConfig`` field or another retired one. None = only ``inert`` loads.
+    """
+
+    inert: object
+    ignored_when: Optional[tuple[str, object]] = None
+
+
+#: Removed field -> the values a stored cfg.json may hold for it. Each removal
+#: adds its row in the commit that removes the field. The table goes once no
+#: stored run predates the removals (handover P5 Q1).
+RETIRED_FIELDS: dict[str, Retired] = {}
+
+
+def _stored_or_default(payload: dict, name: str) -> object:
+    """``payload[name]``; if absent, the retired field's inert value or the live default."""
+    if name in payload:
+        return payload[name]
+    if name in RETIRED_FIELDS:
+        return RETIRED_FIELDS[name].inert
+    spec = SimConfig.__dataclass_fields__[name]
+    return spec.default if spec.default is not MISSING else spec.default_factory()
+
+
+def drop_retired_fields(payload: dict, source: object = "cfg.json") -> dict:
+    """The stored ``payload`` without its retired fields; refuse ones that took effect.
+
+    Parameters
+    ----------
+    payload : dict
+        A parsed ``cfg.json``. It is not modified.
+    source : object
+        Named in the error message (the file or run directory).
+
+    Returns
+    -------
+    dict
+        ``payload`` minus every key of :data:`RETIRED_FIELDS`.
+
+    Raises
+    ------
+    ValueError
+        A retired field holds a value other than its inert one while its
+        ``ignored_when`` condition does not hold; the message names every such
+        field with its value (the option is gone, so the run cannot be rebuilt).
+    """
+    refused = []
+    for name, entry in RETIRED_FIELDS.items():
+        if name not in payload or payload[name] == entry.inert:
+            continue
+        if entry.ignored_when is not None:
+            switch, off = entry.ignored_when
+            if _stored_or_default(payload, switch) == off:
+                continue
+            refused.append(f"{name} = {payload[name]!r} (loads only at {entry.inert!r} "
+                           f"or with {switch} = {off!r})")
+        else:
+            refused.append(f"{name} = {payload[name]!r} (loads only at {entry.inert!r})")
+    if refused:
+        raise ValueError(f"{source} uses removed options: " + "; ".join(refused))
+    return {k: v for k, v in payload.items() if k not in RETIRED_FIELDS}
 
 
 @dataclass

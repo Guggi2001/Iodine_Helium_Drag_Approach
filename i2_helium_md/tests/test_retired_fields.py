@@ -1,0 +1,95 @@
+"""RETIRED_FIELDS: stored cfg.json fields of removed options load only where they took no effect.
+
+Every case uses a synthetic table (monkeypatch), so these tests hold whatever
+the real table holds at a given commit.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import itertools
+import json
+
+import pytest
+
+from i2_helium_md import config, single_pulse_N2000
+from i2_helium_md.config import Retired, SimConfig
+from i2_helium_md.simulation.run_directory import RunDirectory
+
+_names = itertools.count()
+
+
+def _stored(tmp_path, **fields):
+    """A run directory whose cfg.json is a valid config with ``fields`` set or added."""
+    payload = dataclasses.asdict(single_pulse_N2000(num_molecules=2))
+    payload.update(fields)
+    path = tmp_path / f"run{next(_names)}"
+    path.mkdir()
+    (path / "cfg.json").write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    return RunDirectory(path)
+
+
+@pytest.fixture
+def table(monkeypatch):
+    """A plain field; a retired switch and a field ignored when it is off; a
+    field ignored under a live switch."""
+    monkeypatch.setattr(config, "RETIRED_FIELDS", {
+        "old_mode": Retired(inert="off"),
+        "old_switch": Retired(inert=False),
+        "old_rate": Retired(inert=1.0, ignored_when=("old_switch", False)),
+        "old_gate": Retired(inert=0.0, ignored_when=("mass_scenario", "fixed")),
+    })
+
+
+def test_inert_value_loads_and_the_field_is_gone(tmp_path, table):
+    cfg = _stored(tmp_path, old_mode="off").load_cfg()
+    assert cfg == single_pulse_N2000(num_molecules=2)
+    assert not hasattr(cfg, "old_mode")
+
+
+def test_other_value_is_refused_naming_field_and_value(tmp_path, table):
+    with pytest.raises(ValueError, match=r"old_mode = 'on'"):
+        _stored(tmp_path, old_mode="on").load_cfg()
+
+
+def test_predicate_that_holds_loads_any_value(tmp_path, table):
+    _stored(tmp_path, old_switch=False, old_rate=8000.0).load_cfg()
+    _stored(tmp_path, old_gate=3.0, mass_scenario="fixed").load_cfg()
+
+
+def test_predicate_that_fails_is_refused_naming_the_switch(tmp_path, table):
+    with pytest.raises(ValueError, match=r"old_gate = 3\.0.*mass_scenario"):
+        _stored(tmp_path, old_gate=3.0, mass_scenario="biphasic").load_cfg()
+
+
+def test_every_offending_field_is_named(tmp_path, table):
+    with pytest.raises(ValueError, match=r"old_switch = True.*old_rate = 8000\.0"):
+        _stored(tmp_path, old_switch=True, old_rate=8000.0).load_cfg()
+
+
+def test_a_missing_retired_switch_counts_at_its_inert_value(tmp_path, table):
+    _stored(tmp_path, old_rate=8000.0).load_cfg()
+
+
+def test_unknown_field_is_still_refused(tmp_path, table):
+    with pytest.raises(ValueError, match="unknown fields"):
+        _stored(tmp_path, never_was_a_field=1).load_cfg()
+
+
+def test_loading_leaves_the_file_unchanged(tmp_path, table):
+    run = _stored(tmp_path, old_mode="off", old_switch=False, old_rate=8000.0)
+    before = run.cfg_path.read_bytes()
+    run.load_cfg()
+    assert run.cfg_path.read_bytes() == before
+
+
+def test_retired_names_are_not_config_fields():
+    live = {f.name for f in dataclasses.fields(SimConfig)}
+    assert not live & set(config.RETIRED_FIELDS)
+
+
+def test_every_switch_is_a_config_field_or_retired():
+    live = {f.name for f in dataclasses.fields(SimConfig)}
+    for name, entry in config.RETIRED_FIELDS.items():
+        if entry.ignored_when is not None:
+            assert entry.ignored_when[0] in live | set(config.RETIRED_FIELDS), name
