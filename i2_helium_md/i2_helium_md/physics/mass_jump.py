@@ -48,8 +48,8 @@ class ShedResult:
     v_plus : np.ndarray
         Post-shed velocity [A/ps], same shape as the input ``v_minus``.
     m_plus_amu : float
-        Post-shed complex mass [amu]: ``m - m_He`` under a real shed, the input
-        mass under ``fixed``. This is the ``m+`` the post-jump O-step (SQ3) reads.
+        Post-shed complex mass [amu]: ``m - n_removed*m_He``. This is the ``m+``
+        the post-jump O-step (SQ3) reads.
     dE_mass_transfer : float
         The ledger increment [amu*A^2/ps^2]. For the production continuous shed
         this is ``+0.5*m_He*|v-|^2``; for the cold-shed bound this is the negative

@@ -329,9 +329,9 @@ def resolve_ladder(dissociation_ladder: str, rungs_eV=None):
 
     The single ``(cfg.dissociation_ladder, cfg.tabulated_ladder_rungs_eV)`` ->
     ``ladder`` bridge: ``config.check_ladder_config`` calls it at config load and
-    the three stages (ion ``biphasic_step`` / relaxation / detection) call it at
+    the two mass-model stages (ion ``biphasic_step`` and detection) call it at
     point-of-use, so an unvalidated config view still fails loudly here rather
-    than silently running Form-U physics (the pre-T2 relaxation-stage hazard).
+    than silently running Form-U physics.
 
     Memoised on the normalised ``(selector, rungs-tuple)`` key (review fix
     2026-07-16): ``biphasic_step`` resolves at point-of-use on every integrator

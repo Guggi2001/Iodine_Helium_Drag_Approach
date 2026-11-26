@@ -42,7 +42,7 @@ Self-bound gate release (docs/physics.md §4)
 ``cfg.self_bound_gate_release`` sets where the self-bound gate (argued from
 droplet confinement) stops acting. ``"never"`` (default) is the permanent
 ``suppressed`` state above. ``"decoupled"`` lifts it wherever the ion is
-outside the nominal surface (depth > 0) -- in Stage I/E2 (``biphasic_step``)
+outside the nominal surface (depth > 0) -- in Stage I (``biphasic_step``)
 and here in the event loop -- so with epsilon = 0 a net self-unbound complex
 boils off to bare I+ and no ``suppressed`` state arises.
 
@@ -62,7 +62,7 @@ the ``e_bind_pair`` fold ``E_pot += D_0(n_pre)``. Termination is
 unconditional: ``n`` strictly decreases per fire.
 
 There is **no timestep**, hence no ``nu*dt <= 0.1`` guard: exponential
-waiting times have zero discretization bias. The E2 per-step Bernoulli chain
+waiting times have zero discretization bias. The Stage-I per-step Bernoulli chain
 ``P = 1 - exp(-k*dt)`` at constant ``k`` converges in distribution to this
 exact process as ``dt -> 0`` -- the fixed-dt path is the biased approximation
 of *this* stage, not the reverse.
@@ -437,13 +437,9 @@ def run_detection_stage(
         the seed checkpoint is not ``biphasic``, the seed's final stored
         column is stale (stride guard), ``detection_time_ps`` does not lie
         beyond the realized handover time ``t_h``, or the P1-P3 handover
-        guard fails (the per-ion violator list, with the remedy).
-    NotImplementedError
-        If the config selects the declared-but-unbuilt ``tabulated``
-        density-profile arm (point-of-use refusal, the biphasic_step
-        precedent). The tabulated *ladder* is wired at Slice T2 (§I.10):
-        ``resolve_ladder`` injects it; selecting it without a rung table is
-        a loud ``ValueError`` instead.
+        guard fails (the per-ion violator list, with the remedy), or
+        ``dissociation_ladder='tabulated'`` is selected without a rung table
+        (from ``resolve_ladder``).
     """
     if not cfg.detection_stage_enabled:
         raise ValueError(

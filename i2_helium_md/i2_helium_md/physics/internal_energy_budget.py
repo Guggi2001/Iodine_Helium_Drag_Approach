@@ -32,8 +32,11 @@ the static binding split is valid only after the gate-crossing time ``t_x``;
 :func:`reconstruct_e_int_eV` therefore *raises* loudly when ``post_crossing`` is False so
 no downstream slice reconstructs ``E_int`` inside the early window.
 
-**The f_int floor is advisory, not a constraint** (docs/calibration.md (parameter provenance)): a
-sub-floor ``f_int`` is physically self-unbound but Tier 2 may probe it -- so
+**The f_int floor is advisory, not a constraint**: at the floor ``E_int(0) = Sigma(n*)``.
+Above it a full-shell ion is born net self-unbound (the self-bound gate holds the
+shell until cooling brings ``E_int`` below ``Sigma``; every thesis law is above it);
+a sub-floor ``f_int`` gives a self-bound start that may shed at once. Tier 2 may probe
+either side -- so
 :func:`e_int_onset_eV` performs no floor check, and :func:`f_int_floor` is a diagnostic
 helper only.
 
@@ -56,8 +59,8 @@ def e_int_onset_eV(*, f_int: float, e_avail_eV: float):
     """S2 Coulomb-onset internal-energy deposit ``E_int(0) = f_int * E_avail`` [eV].
 
     Pure arithmetic. Performs **no** floor check -- the self-unbound floor
-    ``f_int^floor = Sigma(n*)/E_avail`` is an *advisory* bound (docs/calibration.md,
-    parameter provenance: "not a constraint"); a sub-floor ``f_int`` is accepted. Use
+    ``f_int^floor = Sigma(n*)/E_avail`` is an *advisory* bound, not a
+    constraint; a sub-floor ``f_int`` is accepted. Use
     :func:`f_int_floor` for the diagnostic floor. Scalar-in -> float.
     """
     out = np.asarray(f_int) * np.asarray(e_avail_eV)
@@ -189,9 +192,9 @@ def f_int_floor(*, e_avail_eV: float, picture: str = "statistical_mixture",
                 kappa: float, ladder=None):
     """Self-unbound floor ``f_int^floor = Sigma(n*) / E_avail`` [dimensionless].
 
-    The S2 lower bound below which ``E_int(0)`` cannot keep the full first shell
-    net-bound (docs/calibration.md (parameter provenance)). Diagnostic only -- it is *not* enforced by
-    :func:`e_int_onset_eV` (docs/calibration.md (parameter provenance): advisory). Scenario-keyed through
+    The S2 onset at which ``E_int(0) = Sigma(n*)``: above it a full-shell ion is
+    born net self-unbound, below it self-bound. Diagnostic only -- it is *not*
+    enforced by :func:`e_int_onset_eV` (advisory). Scenario-keyed through
     ``e_avail_eV`` (0.80 eV validation / 2.70 eV production) and picture-set /
     near-kappa-independent through ``Sigma(n*)``. Consumes Slice L's ``ladder_cumsum``
     at ``n* = N_STAR``. Raises ``ValueError`` on a non-positive ``e_avail_eV``.
