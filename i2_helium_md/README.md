@@ -23,10 +23,11 @@ python -m pytest -q
 ```
 
 `pyproject.toml` gives the tested versions as lower bounds. Thesis figures come
-out pixel-identical only with the exact versions of `requirements-lock.txt`:
+out pixel-identical only with the exact versions of the thesis environment
+(handover P0 baseline): Python 3.13.0 and
 
 ```sh
-pip install -r requirements-lock.txt
+pip install numpy==2.4.2 scipy==1.16.3 matplotlib==3.10.7 pillow==12.0.0
 ```
 
 ## Quick start
@@ -44,7 +45,7 @@ python scripts/post_processing/tier0_law_figure.py
 ```
 
 Step 3 writes `tier0_ridge_m21_laws.png`, `tier2_B2_B3.png` and
-`tier2_B2_h405.png` in place under `data/figures/`. With the locked versions,
+`tier2_B2_h405.png` in place under `data/figures/`. With the exact versions,
 `git status` then shows no change.
 
 To regenerate every thesis run and figure, follow [docs/reproduce.md](docs/reproduce.md).
@@ -63,6 +64,7 @@ To regenerate every thesis run and figure, follow [docs/reproduce.md](docs/repro
 
 Documentation:
 
+- [PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md): the project as one story, from the hard-sphere predecessor to the thesis laws. Start here.
 - [docs/physics.md](docs/physics.md): equations, units, stages, mass model, detection, options.
 - [docs/calibration.md](docs/calibration.md): the Tier-0 ridge, parameter provenance, the three laws and their scores.
 - [docs/reproduce.md](docs/reproduce.md): the scripts, run order, run directories, figures.

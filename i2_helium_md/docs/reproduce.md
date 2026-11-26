@@ -127,9 +127,8 @@ which holds the committed tables that the figures and the docs quote.
 
 ## Which figures are bit-identical
 
-The thesis has 43 figure files. On the locked versions
-(`requirements-lock.txt`: Python 3.13.0, numpy 2.4.2, scipy 1.16.3,
-matplotlib 3.10.7, pillow 12.0.0), rerunning the four scripts gives:
+The thesis has 43 figure files. On the exact versions of
+[README §Install](../README.md#install), rerunning the four scripts gives:
 
 - **35 identical.** Every drag and Tier-0 run is seeded, the integrator draws
   in a frozen order, and the figure scripts are deterministic. These files are
@@ -139,6 +138,6 @@ matplotlib 3.10.7, pillow 12.0.0), rerunning the four scripts gives:
   seeded now, so their figures agree with the submitted ones statistically, not
   pixel for pixel. The committed files stay as submitted.
 
-Pixel identity holds only for the locked versions; other matplotlib versions
+Pixel identity holds only for the exact versions; other matplotlib versions
 move pixels without moving numbers. The counts are those of the handover gates
 of P3 and P5 (figure driver: 35 identical, 8 legacy differ, 0 numbers differ).

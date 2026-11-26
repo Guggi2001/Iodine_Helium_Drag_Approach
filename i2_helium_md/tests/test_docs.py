@@ -34,10 +34,12 @@ from i2_helium_md.config import HISTORICAL_DRAG_BUNDLE_IDS, RETIRED_FIELDS, RETI
 
 ROOT = Path(__file__).resolve().parents[1]
 
-#: The documents a successor reads: the seven of spec §7, the module
-#: walkthroughs (P6 E4), the figure table and the reference-data READMEs.
+#: The documents a successor reads: the seven of spec §7, the project
+#: overview (restored after P6 Task 10), the module walkthroughs (P6 E4), the
+#: figure table and the reference-data READMEs.
 KEPT_DOCS: tuple[str, ...] = (
     "README.md",
+    "PROJECT_OVERVIEW.md",
     "CLAUDE.md",
     "docs/physics.md",
     "docs/calibration.md",
@@ -52,6 +54,15 @@ KEPT_DOCS: tuple[str, ...] = (
     "docs/physics/interactions_module.md",
     "docs/physics/leapfrog_module.md",
     "docs/physics/physics_background.md",
+    "docs/physics/coulomb_closure_module.md",
+    "docs/physics/dissociation_ladder_module.md",
+    "docs/physics/evaporation_module.md",
+    "docs/physics/helium_density_module.md",
+    "docs/physics/internal_energy_budget_module.md",
+    "docs/physics/mass_jump_module.md",
+    "docs/physics/pickup_module.md",
+    "docs/physics/shell_schedule_module.md",
+    "docs/physics/solvation_cooling_module.md",
     "docs/simulation/checkpoint_module.md",
     "docs/simulation/initial_state_module.md",
     "docs/simulation/ion_initial_state_module.md",

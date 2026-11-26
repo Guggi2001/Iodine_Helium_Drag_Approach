@@ -156,7 +156,7 @@ Dimensions, with F in amu·Å/ps² and v in Å/ps:
 hard-sphere cfgs store it without effect.
 
 **Density gate** (`physics.drag.spatial_gate`, shared with the helium density
-through `physics/_gates.py`):
+through `physics/_gates.py`; see [physics/helium_density_module.md](physics/helium_density_module.md)):
 
     g(depth) = ½ · (1 − erf(depth / s_g))      (dimensionless, in [0, 1])
 
@@ -188,11 +188,16 @@ hard-sphere runs use it. `"biphasic"` is the thesis mass model of §4.
 
 ## 4. Mass model (biphasic)
 
-Detail: [physics/drag_module.md](physics/drag_module.md) for the mass contract.
-The module docstrings of `physics/pickup.py`, `physics/evaporation.py`,
-`physics/dissociation_ladder.py`, `physics/solvation_cooling.py`,
-`physics/internal_energy_budget.py` and `physics/mass_jump.py` hold each
-channel's derivation.
+Detail, one walkthrough per channel:
+[physics/dissociation_ladder_module.md](physics/dissociation_ladder_module.md) (D₀, Σ),
+[physics/pickup_module.md](physics/pickup_module.md),
+[physics/evaporation_module.md](physics/evaporation_module.md),
+[physics/solvation_cooling_module.md](physics/solvation_cooling_module.md),
+[physics/internal_energy_budget_module.md](physics/internal_energy_budget_module.md),
+[physics/mass_jump_module.md](physics/mass_jump_module.md),
+[physics/shell_schedule_module.md](physics/shell_schedule_module.md) (m(n)) and
+[physics/helium_density_module.md](physics/helium_density_module.md) (ρ̂).
+[physics/drag_module.md](physics/drag_module.md) has the mass contract of the drag.
 
 The tracked object is the complex I⁺Heₙ with mass `m(n) = m_I⁺ + n·m_He`
 (`physics.shell_schedule.complex_mass_amu`; `m_I⁺` = 126.90 amu,
@@ -265,7 +270,9 @@ is conserved to integrator accuracy. The binding fold `−Σ(n)` is part of
 
 ## 5. Detection stage
 
-Detail: the module docstring of `simulation/detection_stage.py`.
+Detail: the module docstring of `simulation/detection_stage.py`, and
+[physics/coulomb_closure_module.md](physics/coulomb_closure_module.md) for the
+closure.
 
 - **Stage I** (BAOAB plus the biphasic channels) runs to the handover at
   `t_h` = 500 ps (`simulation.battery.T_HANDOVER_PS`).
