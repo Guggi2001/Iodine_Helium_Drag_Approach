@@ -89,7 +89,7 @@ RETIRED_FIELDS: dict[str, Retired] = {
     "highly_charged_iodine": Retired(False),
     "custom_DFT_start": Retired(False),
     "hard_sphere_collision_mode": Retired(3),
-    "scattering_probability": Retired(0.004),
+    "scattering_probability": Retired(0.004, ignored_when=("hard_sphere_collision_mode", 3)),
     # Task 7b: sampler selectors with one stored value. The birth law is the
     # thermal (Boltzmann) sampler, droplet sizes the legacy post-pickup chain.
     "birth_position_law": Retired("boltzmann"),

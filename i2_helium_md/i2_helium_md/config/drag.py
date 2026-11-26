@@ -113,8 +113,8 @@ def drag_gate_steepness(cfg: "SimConfig") -> float:
     separate G2 surface-density quantity -- **not** a drag-gate G4 promotion; the
     Slice-rho density gate reuses this resolver's steepness so the two share one
     surface.) The discarded sharp boolean gate (G1) has no
-    continuous implementation in ``physics/drag.py`` and is rejected here so the
-    default preset cannot silently fall through with no gate.
+    continuous implementation in ``physics/drag.py`` and is rejected here; so is
+    a config without a drag law (``drag_spatial_gate=None``, the C5.3 default).
 
     Lives in the config layer (pure cfg logic) so the §6.5.2 gate-pairing guard
     can use it; ``simulation.ion`` re-exports it for the existing importers.
@@ -127,9 +127,15 @@ def drag_gate_steepness(cfg: "SimConfig") -> float:
     Raises
     ------
     NotImplementedError
-        On ``drag_spatial_gate="sharp"`` or any unsupported gate.
+        On ``drag_spatial_gate="sharp"``, any unsupported gate, or no drag law.
     """
     gate = cfg.drag_spatial_gate
+    if gate is None:
+        raise NotImplementedError(
+            "drag_spatial_gate is None: the config has no drag law (C5.3), so "
+            "there is no drag gate to resolve; set the drag surface with "
+            "drag_coefficients."
+        )
     if gate in ("density_proportional", "erf_tied"):
         return cfg.potential_steepness
     if gate == "erf_independent":
@@ -171,10 +177,8 @@ def check_drag_config(cfg: "SimConfig") -> None:
        max-trajectory-speed ceiling that a ``b < 0`` re-extraction would need
        is unsourced and recorded as a §7 open item, not invented here). The
        ``capped_cubic`` arm (Tier-2 §I.10 Slice T1) requires ``b > 0``,
-       ``v_c > 0``, and ``p_tail`` in the Step-1c-adjudicated set ``{0, -1}``.
-       The reserved forms' branches are written for completeness but
-       unreachable -- ``physics/drag.py`` raises ``NotImplementedError`` for
-       them upstream.
+       ``v_c > 0``, and ``-4 <= p_tail <= 0`` (the tail force must not grow
+       with v).
     2. **Mass <-> coefficient consistency (§6.5)** -- ``fixed`` is
        self-consistent only with ``constant``-mass coefficients whose
        ``extraction_mass_amu`` matches ``m_eff_amu`` within

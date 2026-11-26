@@ -116,6 +116,13 @@ def test_stored_drag_run_without_the_bundle_key_reads_as_cc(tmp_path):
     assert loaded == cfg
 
 
+def test_gate_steepness_without_a_drag_law_names_the_cause():
+    from i2_helium_md.config import drag_gate_steepness
+
+    with pytest.raises(NotImplementedError, match="no drag law"):
+        drag_gate_steepness(SimConfig())
+
+
 def test_stored_drag_cfg_loads_unchanged(tmp_path):
     cfg = single_pulse_N2000_drag(num_molecules=2)
     assert _stored(tmp_path, _payload(cfg)).load_cfg() == cfg

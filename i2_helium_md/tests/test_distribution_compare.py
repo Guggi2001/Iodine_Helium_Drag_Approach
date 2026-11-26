@@ -12,7 +12,6 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from i2_helium_md import single_pulse_N2000
 from i2_helium_md.postprocess.abundance_loader import load_he_abundance_reference
 from i2_helium_md.postprocess.distribution_compare import (
     cdf_gap_profile,

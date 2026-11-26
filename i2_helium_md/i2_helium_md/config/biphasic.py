@@ -74,7 +74,7 @@ DetectionCoulombClosure = Literal["none", "partner_aware"]
 # ``never`` (byte-inert default): the gate acts everywhere; an ion ejected net
 # self-unbound rides to the detector intact (state ``suppressed``).
 # ``decoupled``: lifted wherever the ion is outside the nominal droplet
-# surface (depth > 0, memoryless, every step) -- in Stage I, E2 and the
+# surface (depth > 0, memoryless, every step) -- in Stage I and the
 # detection stage alike. epsilon = 0, so a lifted cascade runs to bare I+.
 SelfBoundGateRelease = Literal["never", "decoupled"]
 
@@ -88,8 +88,8 @@ SelfBoundGateRelease = Literal["never", "decoupled"]
 # zeroth order for thermal evaporation from a moving complex: the He leaves
 # co-moving, the velocity is unchanged, and the ledger books the (positive)
 # ``+0.5*m_He*|v|^2`` the He carries away (Tier-1a's continuous-velocity
-# path). Read by evaporation_step(_components) via biphasic_step (ion + E2
-# stages) and by the detection-stage event loop — one field, three stages.
+# path). Read by evaporation_step(_components) via biphasic_step (ion
+# stage) and by the detection-stage event loop — one field, two stages.
 # RQ10 (co-moving + thermal recoil ε, coupled to RQ2) stays open.
 EvaporationShedConvention = Literal["cold", "co_moving"]
 
@@ -709,7 +709,7 @@ def check_self_bound_gate_release(cfg: "SimConfig") -> None:
     self-bound gate exists only in the biphasic evaporation channel; elsewhere
     the field is inert.
 
-    It acts in Stage I / E2 as well, so it does not need the detection stage.
+    It acts in Stage I as well, so it does not need the detection stage.
 
     Raises
     ------

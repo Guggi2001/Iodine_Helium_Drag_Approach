@@ -24,8 +24,8 @@ The stage is an **exact solver of the delivered mechanism** -- not new physics
   EPS_DRAIN`` where ``rho_cool`` is the local density under
   ``cooling_spatial_gate == "density_scaled"`` and **1.0 under ``"none"``**
   (ungated cooling acts everywhere, so a non-frozen ungated ion always
-  fails -- ungated runs must freeze in E2 and arrive here as per-ion
-  no-ops). Energetically frozen ions are exempt from this bound only
+  fails -- under ungated cooling only frozen ions can hand over).
+  Energetically frozen ions are exempt from this bound only
   (cooling cannot unfreeze; the exposure bound above still applies to them).
 
 Under the guard-verified P1-P3, ``E_int`` is constant between sheds, so the
@@ -238,7 +238,7 @@ class DetectionResult:
         ``N`` (the ensemble carries ``2N`` ions).
     t_handover_ps : float
         Absolute handover time ``t_h`` (the seed checkpoint's final column
-        time; continues the ion-stage/E2 axis).
+        time; continues the ion-stage axis).
     detection_time_ps : float
         Absolute detector arrival time ``t_detect`` (Sourced).
     n_detected : np.ndarray, shape (2N,)
@@ -373,8 +373,8 @@ def _permanent_reason(E_int_eV: float, n: int, *, picture: str, kappa: float,
     underflows to exactly 0 (s-1 up to 59) -> ``"frozen"`` (review fix
     2026-07-07: the expected waiting time exceeds any physical flight time
     by hundreds of orders of magnitude, so this IS the energetic floor;
-    E2's strict freeze mask ``E_int < D_0`` hands such ions over un-frozen,
-    making the lane reachable -- the earlier defensive raise crashed the
+    such near-floor in-band ions do reach the event loop, making the lane
+    reachable -- the earlier defensive raise crashed the
     whole run on it). Anything else contradicts the delivered gating and
     raises.
     """
@@ -503,7 +503,7 @@ def run_detection_stage(
     #   dead. rho_cool mirrors biphasic_step's cool_rho: the local erfc
     #   density under density_scaled, exactly 1.0 under "none" (ungated
     #   cooling acts everywhere -- a non-frozen ungated ion can never hand
-    #   over; it must freeze in E2).
+    #   over).
     # * **Helium exposure (P1/P2)** -- applies to EVERY ion, frozen
     #   included: pickup (lambda ~ lambda0*rho) adds He and re-heats E_int by
     #   f_ret*D_0 per capture (which can unfreeze the cascade), and drag

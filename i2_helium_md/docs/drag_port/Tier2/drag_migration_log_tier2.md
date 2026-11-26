@@ -14695,3 +14695,54 @@ changed.
   to P5 / P6: a neutral custom `RUN_TAG` default, the m = 21 He mass defined three times,
   the stale names in `generate_high_snr_iplus_he_mat.m` and `scripts/handover/allowlist.py`,
   and the removal of table copies when only figure scripts are selected.
+
+## 2026-11-26 — Handover P5: package pruned, drag off by default, `config` split
+
+Plan `docs/superpowers/plans/2026-11-26-handover-p5.md` (decisions Q1–Q6, Handoff
+rulings). No constant, draw order, checkpoint schema version, stored `cfg.json` or
+thesis-preset behaviour changed; the one default that changed is drag off (C5.3).
+
+- Migration (Task 1): `config.RETIRED_FIELDS` / `RETIRED_VALUES`, applied by
+  `drop_retired_fields` first in `RunDirectory.load_cfg`. A stored retired field loads
+  at its inert value, or while its switch holds the off value; otherwise the load
+  names the field and value. The 29 stored thesis runs and 3 fixtures load unchanged
+  (Q1: the 146 other run directories get no promise; they go in P7).
+- Removed, one family per commit: the two field-less diagnostics modules; the exit
+  strip, the CE channel mixture and the drag-shell state coupling; the E2 relaxation
+  stage (C1; `v_limit_m_per_s` stays one field, Q4); the Tier-3 noise stubs and the
+  histogram-metric selector; the gate-onset override; the Tier-1a `anchored_discrete`
+  scenario; force-balance extraction and the unused trajectory-matching variants
+  (C6.3, C6.4); the drag forms `power_law`, `pure_linear`, `capped_linear_quadratic`,
+  `threshold` with `drag_low_v_floor`; every single-valued selector (MATLAB scope
+  flags, samplers, ladder picture, density profile, pickup law). The code states the
+  stored value directly.
+- C5.3: `drag_form`, `drag_bundle`, `drag_spatial_gate`, `drag_gate_steepness` default
+  to `None` and are set together with `drag_coefficients` or not at all;
+  `migrate_drag_surface` reads the old defaults of stored runs.
+- Task 8 (Q5): the eight two-valued fields stay. Only `self_bound_gate_release = never`
+  is quoted in `THESIS_DISCUSSION.md` (§16); P6 documents all eight.
+- Task 9 (Q6): `config.py` is the package `config/` (`sim_config`, `drag`, `biphasic`,
+  `migration`, `_validation`); `from i2_helium_md.config import …` works for every old
+  name, plus the four private names read from outside.
+- Gate: suite 2954 → 2558 passed, 0 skipped; allowlist check 0 problems after every
+  commit. A fingerprint of 11 thesis models (B2 / B3 / h405 member s1 with detection,
+  3 legacy, 5 Tier-0; N = 20, 2 ps; 664 arrays) stayed identical after every commit.
+  P2 gate: the 18 member configs rebuild every surviving field; the scores equal the
+  decoupled rows of `g13_decoupled_table.csv` to 4 dp; the three pools rebuild array
+  for array; an N = 20 smoke run of the three laws; a B2 s1 production rerun into a
+  scratch directory equals the stored run in all 88 arrays of neutral / ion /
+  stage1_events / detection.npz. P3 gate: 35 figure files identical to the P0 render,
+  the 8 legacy files differ, none missing, no number differs; `git status` clean. The
+  three generators skip all 29 stored targets; no file under `data/runs` changed.
+- Count check: 570 test ids removed over P5, each belonging to removed code (13 test
+  files with their modules, the rest the cases of removed options). Four commit
+  messages under-count their removals: `3eacdee` 57 (58), `43d6d79` 92 (96), `1ff1a96`
+  77 (80), `5a5fa08` 43 (47); partly re-parametrized ids, the rest unexplained, no test
+  of kept code among them.
+- Independent review: 0 Critical, 0 Important. Fixed (two test-first): stale E2 prose
+  in `detection_stage.py` and `config/biphasic.py`; the `check_drag_config` docstring
+  (reserved forms, `p_tail` range); `drag_gate_steepness` names a missing drag law;
+  `scattering_probability` loads at any value under collision mode 3; two unused test
+  imports P5 left. `drag_low_v_floor` stays strict (it was read only under the removed
+  `power_law`). For P6: `CLAUDE.md`, `PHYSICS_BASELINE.md`,
+  `post_processing_strategy.md` and this log still name `i2_helium_md/config.py`.

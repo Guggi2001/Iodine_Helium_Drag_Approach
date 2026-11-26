@@ -11,8 +11,6 @@ The ``NU_EVAP_PER_PS = 2.42`` constants anchor exists and is the default for
 
 from __future__ import annotations
 
-import warnings
-
 import pytest
 
 from i2_helium_md.config import SimConfig, check_evaporation_config
