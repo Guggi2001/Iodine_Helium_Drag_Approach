@@ -5,15 +5,16 @@ mean energy with a full error budget, for comparison against the molecular-
 dynamics simulation (H.2b forward model).
 
 **Source of truth:** the MATLAB analysis path in
-`matfile_data_scripts/A_state_paper_figures_single_pulse/fragment scan/171024/`.
+`<MATLAB repo>/matfile_data_scripts/A_state_paper_figures_single_pulse/fragment scan/171024/`
+(outside this repo; written `<MATLAB analysis>/` below).
 Exporter: `export_IHe_KED_reference.m`. Measurement date 17.10.24, FLIR camera.
 
 **Current release: v2 (2026-10-23)** — written by `export_IHe_KED_withoutZaccess.m`
 with `rotate_for_pyabel = true` and `center_for_pyabel = true` (corrected 3-D
 inversion: symmetry axis = laser polarisation = image X, inversion centre =
 per-fragment centre). See the 2026-10-23 v2 changelog. The previous release (v1,
-2026-07-14) is kept in `archive_v1_2026-07-14/` (reference CSV + provenance) so
-numbers scored against it stay reproducible.
+2026-07-14) was kept in `archive_v1_2026-07-14/` (tag thesis-final) until handover P4
+removed it (reference CSV + provenance).
 
 ---
 
@@ -27,19 +28,19 @@ numbers scored against it stay reproducible.
 | `IHe_KED_curves_n5.csv` … `n7.csv` | **extended, not verified** curves for n = 5…7 (same recipe and columns as n0…n4; lower N_eff, noisier 3-D reconstruction) — shape plots only; provenance `curves_files.trust` |
 | `IHe_KED_beta.csv` | anisotropy β per fragment (n = 0…17): `beta_mean` (P(v)-weighted over the ⟨E⟩ signal mask) and `beta_core` (half-maximum core); diagnostic, no sysErr (see `COLUMNS.md`) |
 | `IHe_KED_beta_vs_v.csv` | β(v) per speed bin for n = 0…7 (long format) with the P(v) weight and the signal-mask flag |
-| `archive_v1_2026-07-14/` | the superseded v1 `IHe_KED_reference.csv` + provenance (wrong inversion axis and centre; kept for reproducing pre-2026-10-23 scores) |
+| `archive_v1_2026-07-14/` | removed in handover P4, in tag thesis-final: the superseded v1 `IHe_KED_reference.csv` + provenance (wrong inversion axis and centre; for reproducing pre-2026-10-23 scores) |
 | `IHe_KED_reference.provenance.json` | machine-readable record of every convention below |
 | `COLUMNS.md` | data dictionary — what every column in every CSV means and how to use it |
 | `IHe_KED_crosscheck_300mW.csv` | per-fragment ⟨E⟩ of the independent 300 mW series vs. the reference (same pipeline; see cross-check section) |
 | `IHe_KED_crosscheck_300mW.png` | the comparison figure for the row above |
 | `../../figures/thesis_rest/experimental_reference_fragments.png` | overview of the n = 0…4 curves, 2 × 2 (2-D / 3-D × per v / per E); generator `../scripts/experimental_reference_fragments.py` |
 | `../../figures/thesis_rest/experimental_reference_fragments_velocity.png` | the two velocity panels of the overview (2-D projection, 3-D P(v)), 1 × 2; same generator (v2 since 2026-10-25) |
-| `Experimental_details/New Section 1.one` | lab-book pages (OneNote) for 17.10.24: measurement tables, TOF gates, on-the-day plots |
+| `<MATLAB analysis>/Experimental_details/New Section 1.one` | lab-book pages (OneNote) for 17.10.24: measurement tables, TOF gates, on-the-day plots |
 | `README.md` | this file |
 
 To deploy: copy the CSVs, the provenance JSON, `COLUMNS.md`, and this README
 into the MD repo's `data/reference/ihe_ked/` (the crosscheck PNG and
-`Experimental_details/` stay here).
+`<MATLAB analysis>/Experimental_details/` stay in the MATLAB analysis folder).
 
 ---
 
@@ -159,7 +160,7 @@ including the sub-0.1-eV high-n points.
 
 The same day's **300 mW** series (43614–43631, ~half the count rate, much lower
 intrinsic high-E background) was run through the *identical* pipeline
-(`crosscheck_300mW_series.m` → `IHe_KED_crosscheck_300mW.csv/.png`).
+(`crosscheck_300mW_series.m` → `IHe_KED_crosscheck_300mW.csv` / `.png`).
 The calibration band cancels (same camera/vf); the analysis systematics are
 correlated between the series, so the z column is indicative.
 
@@ -194,7 +195,7 @@ correlated between the series, so the z column is indicative.
 ```
 matlab -batch "rotate_for_pyabel = true; center_for_pyabel = true; run('export_IHe_KED_withoutZaccess.m')"
 ```
-This writes the **v2** release (to `reference_export_withoutZaccess_rotated_centred/`).
+This writes the **v2** release (to `<MATLAB analysis>/reference_export_withoutZaccess_rotated_centred/`).
 `export_IHe_KED_reference.m` does not have the two inversion fixes and reproduces
 v1 (as does `export_IHe_KED_withoutZaccess.m` with both flags left false):
 
@@ -213,7 +214,7 @@ figure scripts.
 Without the raw-data drive (`Z:`, needed only for the `info_*.txt` frame
 count and for raw reprocessing) use `export_IHe_KED_withoutZaccess.m`: same
 recipe, loads the `VMIdata_*.mat` caches directly, errors instead of
-reprocessing, writes to `reference_export_withoutZaccess/`.
+reprocessing, writes to `<MATLAB analysis>/reference_export_withoutZaccess/`.
 
 The cross-check regenerates the same way:
 
@@ -232,7 +233,7 @@ matlab -batch "run('crosscheck_300mW_series.m')"    % ~4 min (2 Abel passes)
    to "analysis".
 2. **Mass gates: centers recovered, widths still unknown.** The TOF gate delay
    (D3) centers are absent from the data info files but WERE found in the lab
-   book (`Experimental_details/`) and are now in the provenance JSON
+   book (`<MATLAB analysis>/Experimental_details/`) and are now in the provenance JSON
    (`mass_gate.D3_gate_center_ns`): 8530 (I⁺), 8650, 8730, 8800, 8880, 8953,
    9030, 9105, 9175, 9248, 9317, 9386, 9458, 9527, 9595, 9662, 9729, 9790 ns
    (I⁺He₁₇). They sit on the observed I⁺Heₙ TOF peaks with √m-consistent
@@ -312,7 +313,7 @@ condition envelope (4 % ⊕ 6 %).
 series; the 300 / 600 mW ratios, hence `conditionSyst_frac`, are expected to be
 largely unaffected because both series carry the same bias; absolute values are
 v1). Every MD score computed before 2026-10-23 used v1 (archived in
-`archive_v1_2026-07-14/`).
+`archive_v1_2026-07-14/`, removed in handover P4; tag thesis-final).
 
 ---
 
@@ -367,7 +368,7 @@ annotation, and new exported artifacts.
 
 ### Lab-book audit (data selection verified)
 
-Recovered the 17.10.24 lab book (`Experimental_details/`, binary OneNote) and
+Recovered the 17.10.24 lab book (`<MATLAB analysis>/Experimental_details/`, binary OneNote) and
 cross-checked every filenumber: the export uses the day's final 600 mW
 production series, correctly swapping the contaminated IHe₂⁺ take 43637
 (accidental pump-probe; 43638/43639 were the pump-/probe-only checks) for its

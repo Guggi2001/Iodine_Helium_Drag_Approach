@@ -1,9 +1,18 @@
 # The `ion_propagation_step.py` module
 
+> Module `i2_helium_md/simulation/ion_propagation_step.py`. Checked against the code on 2026-11-26.
+
 ## What problem does this file solve?
 
 This module implements the **per-step physics body** of the ion
-propagation. One call advances the entire system by one `dt_ion`
+propagation. It has three pure step functions, one per path:
+
+- `ion_propagation_step`: the hard-sphere (legacy) path, described first;
+- `baoab_propagation_step`: the drag path (below);
+- `biphasic_step` / `biphasic_step_fired`: the pre-step of the biphasic mass
+  model (below).
+
+One call of `ion_propagation_step` advances the entire system by one `dt_ion`,
 including:
 
 - Leapfrog integration over Coulomb partner force + ion-droplet potential
@@ -21,7 +30,7 @@ including:
 It is the analogue of `propagation_step.py` for the ion stage. Both
 share the design principle that the step function is **pure** — no
 mutation of inputs, no side effects, no I/O. The driver
-(`simulation/ion.py` — Step 11d) handles orchestration.
+(`simulation/ion.py`) handles orchestration.
 
 ## Position in the dependency chain
 
@@ -44,7 +53,9 @@ IonStepState (input)  ──────────────► IonStepState
 from i2_helium_md.simulation.ion_propagation_step import (
     IonStepState,
     ion_propagation_step,
-    baoab_propagation_step,   # drag-branch sibling (Slice 4)
+    baoab_propagation_step,   # drag path
+    biphasic_step,            # biphasic pre-step (state only)
+    biphasic_step_fired,      # the same, plus the per-ion shed / pickup flags
 )
 
 new_state = ion_propagation_step(
@@ -58,9 +69,12 @@ new_state = ion_propagation_step(
 ```
 
 `IonStepState` is a frozen dataclass holding the per-atom dynamic
-quantities. The big difference from `NeutralStepState` is that
-**`mass_kg` is part of the state** — helium attachment changes it
-during the run. `droplet_radii` and `charge` stay constant and are
+quantities: positions, velocities, `mass_kg`, the energy terms `E_kin_eV`,
+`E_pot_eV`, `E_dissip_eV`, `E_mass_transfer_eV`, `E_int_eV`,
+`number_of_collisions`, `time_ps`, the shell count `n_shell` and the
+temperature diagnostic. The big difference from `NeutralStepState` is that
+**`mass_kg` is part of the state**: helium attachment, pickup and
+evaporation change it during the run. `droplet_radii` and `charge` stay constant and are
 passed to the function as separate arguments.
 
 ## Step sequence
@@ -85,7 +99,7 @@ passed to the function as separate arguments.
    is built from the lab cosine, not the COM cosine) and reduces to a
    3-element row written into the new ``IonStepState`` field
    ``temperature_diagnostic`` (and later into
-   ``IonCheckpoint.temperature_diagnostic`` -- see schema v5).
+   ``IonCheckpoint.temperature_diagnostic``).
 6. **Mass attachment**: `mass_attach_trial < p_attach` AND
    `b_collision` → mass += 4 amu (one He atom).  Random number
    drawn for ALL atoms (matches MATLAB rng pattern).
@@ -132,8 +146,8 @@ provided by the model. Mirroring the legacy MATLAB diagnostic at
 correction term per atom
 
 ```
-E_mass_attach_defect[t+1] = E_mass_attach_defect[t]
-                          - ½ (m_new − m_old) · v_post² · 100²/eV
+E_mass_transfer[t+1] = E_mass_transfer[t]
+                     - ½ (m_new − m_old) · v_post² · 100²/eV
 ```
 
 (``v_post`` in Å/ps, mass in kg, factor ``100²/eV`` for the unit
@@ -141,13 +155,14 @@ conversion). Adding this term to the per-side total gives the
 conservation invariant
 
 ```
-E_kin + E_pot + E_dissip + E_mass_attach_defect ≈ const
+E_kin + E_pot + E_dissip + E_mass_transfer ≈ const
 ```
 
 modulo Verlet symplectic drift. The diagnostic is exposed as
-``IonStepState.E_mass_attach_defect_eV`` (shape ``(2N,)``) and
-persisted in ``IonCheckpoint.E_mass_attach_defect_eV`` (shape
-``(2N, T)``) in schema v4.
+``IonStepState.E_mass_transfer_eV`` (shape ``(2N,)``) and persisted in
+``IonCheckpoint.E_mass_transfer_eV`` (shape ``(2N, T)``). It was called
+``E_mass_attach_defect_eV`` before the mass model of the drag runs used the
+same term for sheds and pickups.
 
 ## Temperature-diagnostic capture
 
@@ -172,20 +187,16 @@ that step is stored, so the array shape matches ``(num_stored_steps, 3)``
 ``diagnostic_array(1:reduction_timesteps:end, :)`` in
 ``vmi_sim_3d_ion_propa.m:883``.
 
-## Drag branch (Slice 4): `baoab_propagation_step` + `_check_drag_scope`
+## Drag branch: `baoab_propagation_step` + `_check_drag_scope`
 
-The drag-model port adds a **third sibling** per-step function alongside
-`neutral_propagation_step` and `ion_propagation_step`. The driver
-(`simulation/ion.py`) dispatches once per run on `cfg.drag_coefficients is not
-None`: present → drag path; absent → the collision path above, **bit-identical
-and uncalled-for-drag**. The collision step is *not* rewritten in place — it
-stays single-purpose so the hard-sphere regression surface is preserved.
+The drag path is a sibling per-step function. The driver (`simulation/ion.py`)
+dispatches once per run on `cfg.drag_coefficients is not None`: present → drag
+path; absent → the collision path above, unchanged. The collision step is not
+rewritten in place, so the hard-sphere regression surface is preserved.
 
-### Shared scaffolding (behavior-preserving §3.1 lifts)
+### Shared scaffolding
 
-Three physics-free helpers were extracted from the collision step and are now
-shared by both paths (CLAUDE.md rule 1), each guarded by
-`test_ion_propagation_step.py` staying green:
+Three physics-free helpers are shared by both paths (principle 1):
 
 - `_depth(x, y, z, droplet_radii)` — per-atom `r − r_droplet`.
 - `_E_kin_eV(mass_kg, vx, vy, vz)` — `½ m v²` in eV.
@@ -194,83 +205,103 @@ shared by both paths (CLAUDE.md rule 1), each guarded by
 
 ### `baoab_propagation_step(state, *, step, cfg, droplet_radii)`
 
-The Tier-0 drag analog of `ion_propagation_step`: symmetric, but with the
-*middle* replaced — **no** collision sampling, **no** `apply_collision`, **no**
-mass attachment. The conservative B/A kicks and the dissipative O-step both live
-inside the pre-built BAOAB closure `step` (built by the driver via
-`make_ion_baoab_step`); this function does thin per-step accounting only:
+The drag analog of `ion_propagation_step`, with the middle replaced: **no**
+collision sampling, **no** `apply_collision`, **no** hard-sphere attachment.
+The conservative B/A kicks and the dissipative O-step both live inside the
+BAOAB closure `step`, which the driver builds at the current mass with
+`make_ion_baoab_step` ([../physics/baoab.md](../physics/baoab.md)). This
+function does the per-step accounting only:
 
 1. `(pos', vel', E_pot_per_pair, ΔE_dissip) = step(pos, vel, cfg.dt_ion)`.
-2. `depth = _depth(...)`; `E_kin = _E_kin_eV(...)` (fixed mass);
+2. `depth = _depth(...)`; `E_kin = _E_kin_eV(...)`;
    `E_pot = _E_pot_per_atom(...)`.
-3. **Dissipation eV conversion** — `ΔE_dissip` arrives from the stepper in
-   `amu·Å²/ps²` (Slice 2's pure-mechanical handoff). It is converted with the
-   *baseline idiom* (amu→kg via `U`, Å/ps→m/s via `100`, J→eV via `EV`):
+3. **Dissipation eV conversion.** `ΔE_dissip` arrives in `amu·Å²/ps²` and is
+   converted with the baseline idiom (amu → kg via `U`, Å/ps → m/s via `100`,
+   J → eV via `EV`):
 
    ```
    dE_dissip_eV = ΔE_dissip * U * 100**2 / EV
    ```
 
-   the same conversion path as the mass-attach defect, so `E_dissip_eV` stays in
-   a consistent eV with `E_kin_eV`/`E_pot_eV`. It accumulates into the carried
-   `E_dissip_eV`.
-4. **Tier-0 fills:** `mass_kg` unchanged (fixed mass), `E_mass_attach_defect_eV`
-   and `number_of_collisions` carried unchanged (both 0 under the drag branch),
-   `temperature_diagnostic` set to an all-NaN `(3,)` sentinel (no collisions to
-   diagnose).
+   It accumulates into the carried `E_dissip_eV`.
+4. `mass_kg`, `n_shell`, `E_int_eV`, `E_mass_transfer_eV` and
+   `number_of_collisions` are carried unchanged (the mass jumps happen in the
+   biphasic pre-step), and `temperature_diagnostic` is an all-NaN `(3,)`
+   sentinel (no collisions to diagnose).
 
-The §2.9 energy invariant reduces to `E_kin + E_pot + E_dissip ≈ const`, and
-closure is **tight** (the O-step books dissipation analytically — exact — so the
-only drift is the conservative Verlet drift).
+With `mass_scenario="fixed"` the energy invariant reduces to
+`E_kin + E_pot + E_dissip ≈ const`. The closure is tight: the O-step books the
+dissipation exactly, so the only drift is the conservative Verlet drift.
 
 ### `_check_drag_scope(cfg, initial_mass_kg)`
 
-The drag-branch analog of `_check_scope`. `_check_scope` demands collision mode
-3, which is irrelevant under drag; this instead asserts the **Tier-0 runnability
-envelope** (distinct from `check_drag_config`, which validates config *internal
-consistency*). It raises `NotImplementedError` when:
+This asserts the runnability envelope of the drag path, which is distinct from
+`config.drag.check_drag_config` (internal consistency of the config). It raises
+`NotImplementedError` when:
 
 ```
-noise_form != "none"            (active Langevin noise is Tier 3)
-mass_scenario != "fixed"        (mass dynamics is Tier 1)
-drag_form != "linear_cubic"     (other forms NotImplemented in drag.py)
-effusive_dynamics / single_charge_ionization_allowed / additional_droplet_charges > 0
+mass_scenario not in ("fixed", "biphasic")
+drag_form not in REALIZED_FORMS          (linear_cubic, linear_quadratic, capped_cubic)
 ```
 
-**Realized-mass trip-wire (Slice 4 fix, §6.5).** The final check reads the
-**realized** initial ion mass `initial_mass_kg` — the array the stepper will
-actually integrate, passed by the driver as `ckpt.mass_kg` *downstream* of the
-`build_initial_ion_state` `m_eff` override — and raises if
+**Realized-mass trip-wire (§6.5).** For `fixed` runs, the final check reads the
+**realized** initial ion mass `initial_mass_kg` (the array the stepper will
+integrate, passed by the driver as `ckpt.mass_kg` after the
+`build_initial_ion_state` `m_eff` override) and raises if
 
 ```
-max| initial_mass_kg / U − cfg.m_eff_amu |  >  _MASS_COEFFICIENT_CONSISTENCY_TOL_AMU  (~8 amu)
+max| initial_mass_kg / U − cfg.m_eff_amu |  >  _MASS_COEFFICIENT_CONSISTENCY_TOL_AMU  (8 amu)
 ```
 
-It reuses the §6.5 mass-insensitivity band (no new tolerance constant) and reads
-the *realized* array, **not** the config field — reading the config would merely
-echo what the override set and guard nothing. A ~127-amu mass (76 amu below
-`m_eff`) trips it loudly. This is the trip-wire half of the defense-in-depth
-pairing with the `build_initial_ion_state` override.
+It reads the realized array, not the config field: reading the config would
+only echo what the override set. A bare-I⁺ mass of about 127 amu trips it. The
+check is skipped for `biphasic`, whose mass departs from `m_eff` by design.
+
+## Biphasic pre-step: `biphasic_step` / `biphasic_step_fired`
+
+Under `mass_scenario="biphasic"` the driver calls this before the BAOAB step of
+every internal step. It does no position or time advance. Per ion, in a fixed
+order:
+
+1. **Cooling** (K2). `E_int → E_int·exp(−dt·ρ̂/τ)` through
+   `solvation_cooling.newton_cool_step`, where ρ̂ is the local density under
+   `cooling_spatial_gate="density_scaled"` and 1 under `"none"`. The drain
+   goes to `E_dissip`.
+2. **Evaporation draw.** It uses the post-cooling `E_int`, the energy-gated RRK
+   rate and the self-bound gate, lifted outside the droplet under
+   `self_bound_gate_release="decoupled"`. A fire sets `n → n−1` and
+   `m → m − m_He`, applies the shed velocity convention
+   (`evaporation_shed_convention`), drains `E_int` by D₀(n), and books the
+   mechanical term in `E_mass_transfer`.
+3. **Pickup draw.** It uses the post-shed `(n, m, v)`. A fire sets `n → n+1`,
+   applies the momentum-conserving capture, adds `f_ret·D₀(n+1)` to `E_int`
+   and the rest of the bond energy to `E_dissip`, and books the capture defect
+   in `E_mass_transfer`.
+
+It draws exactly one `rng.random(size=2N)` for evaporation, then one for pickup
+(the frozen draw order). `biphasic_step_fired` returns the same state plus the
+boolean fire flags, read off the same draws, for the Stage-I event log. The
+pair-binding fold −Σ(n) into `E_pot` is applied by the driver after the BAOAB
+step. The equations are in [../physics.md](../physics.md) §4.
 
 ## Out-of-scope branches
 
-`ion_propagation_step` calls `_check_scope(cfg)` and raises
-`ValueError` if cfg requests:
+The MATLAB scope flags that `ion_propagation_step` used to refuse (collision
+modes 1 and 2, effusive dynamics, single ionisation, extra droplet charges)
+were removed from `SimConfig` in handover P5. A stored `cfg.json` loads only
+with their inert values, so the step no longer needs a scope check of its own.
 
-- `hard_sphere_collision_mode != 3`
-- `effusive_dynamics = True`
-- `single_charge_ionization_allowed = True`
-- `additional_droplet_charges > 0`
-
-The legacy MATLAB also has a `relative_energy_loss_ion` flag (an
-alternative energy-loss model). It is not in our `SimConfig`
-because both production input scripts leave it disabled. If we add
-the field later, mirror the existing scope-check pattern.
+The legacy MATLAB also has a `relative_energy_loss_ion` flag (an alternative
+energy-loss model). It is not in `SimConfig`, because both production input
+scripts leave it disabled.
 
 ## Testing
 
-- `test_ion_propagation_step.py` — 24 unit tests across 6 classes
-  (TestApi, TestFirstStep, TestReproducibility, TestEnergyBookkeeping,
-   TestMassAttachment, TestEnergyConservation, TestScopeChecks,
-   TestVelocityDependentSigma).
-- `smoke_test_ion_propagation_step.py` — 30 sandbox checks.
+- `tests/test_ion_propagation_step.py`: the hard-sphere step (TestApi,
+  TestFirstStep, TestReproducibility, TestEnergyBookkeeping,
+  TestMassAttachment, TestEnergyConservation, TestVelocityDependentSigma)
+  and the checkpoint-column seams for `E_int`.
+- `tests/test_baoab_propagation_step.py`: the drag step.
+- `tests/test_biphasic_step.py`: the biphasic pre-step (draw order, bookings,
+  5-term closure).
+- `tests/test_ion_drag_smoke.py`: drag-path driver smoke runs.

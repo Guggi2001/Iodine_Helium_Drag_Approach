@@ -1,5 +1,7 @@
 # The `collisions.py` module
 
+> Module `i2_helium_md/physics/collisions.py`. Checked against the code on 2026-11-26.
+
 ## What problem does this file solve?
 
 Inside a helium droplet, an iodine atom (or molecule) traveling through
@@ -15,6 +17,12 @@ The implementation is a clean port of **Mode 3** of the legacy
 MATLAB code's hard-sphere collision block
 (`vmi_sim_3d_neutral_propa_HeDFT_mimic.m`, lines ~595-820), which is
 itself based on **Andreas Braun's PhD thesis, section D.2**.
+
+It acts in the neutral stage of every run and in the ion stage of the legacy
+hard-sphere runs. In the thesis drag runs the ion stage uses the continuous
+drag of `drag.py` instead ([drag_module.md](drag_module.md)). Mode 3 is the
+only collision mode; the cutoff `E_min` comes from `SimConfig.v_limit_m_per_s`
+(the Landau velocity, [../physics.md](../physics.md) §2).
 
 ## Position in the dependency chain
 
@@ -230,13 +238,15 @@ from `cfg` and passes them in. This:
 ## What's NOT here
 
 - **Modes 1 and 2** of the legacy collision logic. Mode 1 uses a
-  fixed per-step probability; Mode 2 tracks the mean free path. Both
-  are considered legacy code paths; we'll add them if needed.
-- **Velocity-dependent cross section** (`sigma_lookup(v)`). Not
-  needed for the neutral stage; will be added for ions in Step 11.
-- **Mass attachment** (helium atoms accreting onto the projectile).
-  Not used in neutral propagation per the legacy code's
-  `attach_he = 0` setting.
+  fixed per-step probability; Mode 2 tracks the mean free path. Neither
+  was ever ported, and no run selects them.
+- **The velocity-dependent cross section of the ion stage** is the helper
+  `velocity_dependent_cross_section` above; the ion step
+  (`simulation/ion_propagation_step.py`) decides when to use it
+  (`sigma_dependent_on_v`).
+- **Mass attachment** (helium accreting onto the projectile) lives in the
+  hard-sphere ion step (`mass_attach_probability`), not here. The neutral
+  stage has none, as in the legacy code's `attach_he = 0`.
 
 ## Statistical regression-test signatures
 

@@ -1,0 +1,103 @@
+# i2_helium_md
+
+`i2_helium_md` is a molecular-dynamics model of I₂ in a helium nanodroplet. A
+laser pulse ionises the molecule to two I⁺ ions, which separate by Coulomb
+repulsion. The model follows them out of the droplet to the detector. It began
+as a Python port of a MATLAB hard-sphere code.
+
+It replaces the hard-sphere collisions with a continuous drag calibrated on
+TDDFT. The I⁺Heₙ complex gains helium by pickup and loses it by energy-gated
+evaporation. The output is the detected size distribution and the kinetic
+energies, compared with the experiment.
+
+The three thesis laws are B2 (production; "LQ" in the thesis), B3 and h405.
+Each runs by name from the package presets.
+
+## Install
+
+Python 3.13 or newer. From this folder:
+
+```sh
+pip install -e .[dev]
+python -m pytest -q
+```
+
+`pyproject.toml` gives the tested versions as lower bounds. Thesis figures come
+out pixel-identical only with the exact versions of `requirements-lock.txt`:
+
+```sh
+pip install -r requirements-lock.txt
+```
+
+## Quick start
+
+1. Open `scripts/gen_thesis_laws.py` and set `RUN_SIZE = "smoke"` in its
+   USER SETTINGS.
+2. Run it. This makes an N = 20, 1 ps run of every member of B2, B3 and h405
+   under `data/runs/smoke/`. It checks the whole pipeline; no pool and no
+   scores are made.
+3. Draw a figure that needs only committed data.
+
+```sh
+python scripts/gen_thesis_laws.py
+python scripts/post_processing/tier0_law_figure.py
+```
+
+Step 3 writes `tier0_ridge_m21_laws.png`, `tier2_B2_B3.png` and
+`tier2_B2_h405.png` in place under `data/figures/`. With the locked versions,
+`git status` then shows no change.
+
+To regenerate every thesis run and figure, follow [docs/reproduce.md](docs/reproduce.md).
+
+## Where things are
+
+| folder | content |
+|---|---|
+| `i2_helium_md/` | the package: `config/` (`SimConfig`), `physics/`, `sampling/`, `simulation/` (drivers, checkpoints, battery), `postprocess/`, `extraction/`, `presets.py` |
+| `scripts/` | the four regeneration scripts, `scripts/post_processing/` (figure and table scripts), `scripts/extraction/` (the Tier-0 ridge fit) |
+| `tests/` | the test suite, `python -m pytest -q` |
+| `data/reference/` | TDDFT traces, experimental references, drag bundles; see [docs/reference_data.md](docs/reference_data.md) |
+| `data/figures/` | the submitted thesis figures and the table of their scripts ([data/figures/README.md](data/figures/README.md)) |
+| `data/runs/` | run directories, git-ignored except the committed tables in `data/runs/h2b_forward_model/` |
+| `docs/` | the documentation below |
+
+Documentation:
+
+- [docs/physics.md](docs/physics.md): equations, units, stages, mass model, detection, options.
+- [docs/calibration.md](docs/calibration.md): the Tier-0 ridge, parameter provenance, the three laws and their scores.
+- [docs/reproduce.md](docs/reproduce.md): the scripts, run order, run directories, figures.
+- [docs/limits_and_open_questions.md](docs/limits_and_open_questions.md): known misfits and open questions.
+- [docs/reference_data.md](docs/reference_data.md): what is in `data/reference/` and where it came from.
+- `docs/physics/`, `docs/simulation/`, `docs/sampling/`: one walkthrough per module.
+- [CLAUDE.md](CLAUDE.md): working rules for code changes.
+
+## History
+
+The working history (phase logs, plans, design notes, studies) is not on this
+branch. It is in git tags:
+
+- `thesis-final`: the state of the submitted thesis, with every log, plan and
+  study document and the full model with all its options.
+  `THESIS_DISCUSSION.md` there holds the thesis numbers.
+- `pre-docs-cleanup`: the handover branch just before the old documents were
+  deleted. It includes the handover records (`drag_migration_log_tier2.md`, P2–P5).
+- `pre-drag-cleanup`: the drag-bundle tree before the bundle ids were renamed.
+
+Handover phase P5 removed model options that no thesis number uses. Finished
+runs that stored one still load, but only at the option's inert value
+(`config.migration.RETIRED_FIELDS`). The removed families are listed in
+[docs/physics.md](docs/physics.md) §6. These field names occur in stored
+`cfg.json` files:
+
+- `noise_form`, `relaxation_stage_enabled`, `exit_strip_mode`, `ce_channel_mode`,
+  `drag_state_coupling`;
+- the `mass_scenario` value `anchored_discrete`.
+
+## Known gaps
+
+- **Table copies.** `scripts/run_thesis_figures.py` removes the old table
+  copies under `data/figures_regenerated/tables/` even when `SCRIPTS` selects
+  only figure scripts, which do not write them again. Changing this would
+  change the driver's behaviour, so it was left as is.
+- **Physics.** The model's misfits against the experiment and the open physics
+  questions are in [docs/limits_and_open_questions.md](docs/limits_and_open_questions.md).

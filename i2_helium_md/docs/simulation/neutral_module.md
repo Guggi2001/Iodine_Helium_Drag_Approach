@@ -1,5 +1,7 @@
 # The `simulation/neutral.py` module
 
+> Module `i2_helium_md/simulation/neutral.py`. Checked against the code on 2026-11-26.
+
 ## What problem does this file solve?
 
 This is the top-level driver for neutral propagation. Given a
@@ -88,13 +90,13 @@ arrays.
 | HeDFT 9 Å | 2000 | 20 ps | 2000 | 640 MB | 3 | 667 | 214 MB |
 | Long | 2000 | 200 ps | 20000 | 6400 MB | 22 | 910 | 291 MB |
 
-## DFT pre-fill stub
+## No DFT pre-fill
 
-If `cfg.custom_DFT_start = True`, the driver raises
-`NotImplementedError`. The TD-HeDFT pre-fill block in MATLAB
-(replacing the first few timesteps with TD-DFT trajectory data) is
-not yet ported. When needed, add a function `apply_dft_prefill(state, cfg)`
-and call it after `build_initial_state`.
+The TD-HeDFT pre-fill block of the MATLAB code (replacing the first few
+timesteps with TD-DFT trajectory data) is not ported. Its config flag was
+removed in handover P5, and a stored `cfg.json` loads only with it off. If it
+is ever needed, add a function that the driver calls after
+`build_initial_state`.
 
 ## RunDirectory integration
 
@@ -113,7 +115,6 @@ run_neutral_propagation(cfg, *, rng, run_dir, max_bytes, verbose)
 ├─ _internal_step_count(cfg)                 -- single-pulse override
 ├─ _decide_stride(N, internal_steps, cap)    -- auto-stride math
 ├─ build_initial_state(cfg, num_steps, rng)  -- column 0 populated
-├─ raise NotImplementedError if cfg.custom_DFT_start
 ├─ inner loop:
 │    state = state_from_checkpoint_column(ckpt, 0)
 │    for internal_id in 1..num_internal_steps-1:
@@ -132,11 +133,9 @@ run_neutral_propagation(cfg, *, rng, run_dir, max_bytes, verbose)
 
 - **15 pytest tests** in `test_neutral.py` covering: API contract,
   single-pulse step count, long-run consistency, reproducibility,
-  DFT-prefill stub, stride math (small/large cases),
+  stride math (small/large cases),
   end-to-end strided run, RunDirectory round trip, energy bookkeeping,
   internal-helper bounds.
-- **23 sandbox checks** in `smoke_test_neutral.py` exercising the
-  same paths plus a real save/load through `RunDirectory`.
 
 The most informative regression guard is **energy bookkeeping**:
 `E_kin + E_pot + E_dissip` should be approximately conserved over a
@@ -152,8 +151,8 @@ tolerance).
    sets `t_max = dt*2` if `single_pulse=true`; we keep `t_max_neutral`
    in cfg as the user's *intent* and use `_internal_step_count(cfg)`
    to decide what actually runs.
-3. **`custom_DFT_start` stub.** Raises a clear error rather than
-   silently doing nothing.
+3. **No DFT pre-fill.** The MATLAB TD-HeDFT start is not ported (see
+   above).
 4. **Final state always stored.** When `(internal_steps - 1)` is not
    divisible by `stride`, MATLAB would lose the final state. We
    explicitly write it into the last reachable column so trajectories

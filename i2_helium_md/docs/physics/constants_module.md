@@ -1,5 +1,7 @@
 # The `constants.py` module — a walkthrough
 
+> Module `i2_helium_md/physics/constants.py`. Checked against the code on 2026-11-26.
+
 ## What problem does this file solve?
 
 Every physical constant the simulation needs lives here. The MATLAB code
@@ -12,7 +14,7 @@ global state, no script execution.
 ```
 physics/constants.py        ← THIS MODULE
    ↓
-config.py                   (uses K_B, EV, MASS_I_AMU for derived properties)
+config/ (SimConfig)         (uses K_B, EV, MASS_I_AMU for derived properties)
    ↓
 everything else             (physics, sampling, simulation modules)
 ```
@@ -41,15 +43,11 @@ values were wrong by ~100 ppm and quietly biased every energy
 calculation. We accept a small (~10 ppm) drift in regression tests
 against the literal MATLAB output in exchange for physical accuracy.
 
-If you need to reproduce a legacy MATLAB run bit-for-bit (e.g. to
-compare against an old saved checkpoint), override these by importing
-and reassigning before any other module loads:
-
-```python
-from i2_helium_md.physics import constants
-constants.EV = 1.602e-19              # legacy MATLAB
-constants.U  = 1.66053907e-27         # legacy MATLAB
-```
+Do not change these values to reproduce a legacy MATLAB run bit for bit:
+the corrected constants are a deliberate departure (principle 10 of
+`CLAUDE.md`), and changing a physical constant needs explicit approval.
+Reassigning a module attribute at run time would not work anyway, because the
+other modules import the names directly (`from .constants import EV`).
 
 ### 2. Iodine-specific constant
 
@@ -104,7 +102,7 @@ Used by ion-related code paths. Distances are in Angstrom (typical
 simulation units), but the output is in SI Joules — convert with
 `/EV` if you need eV.
 
-### 5. The unit-conversion constant (added during a post-Step-7 refactor)
+### 5. The unit-conversion constant
 
 ```python
 EV_PER_ANGSTROM_PER_KG_TO_A_PER_PS2: float = EV * 1e-4    # ≈ 1.602176634e-23
@@ -145,6 +143,25 @@ Combined:
                  = F[eV/A] / m[kg] * EV * 1e-4
                  ≈ F[eV/A] / m[kg] * 1.602176634e-23
 ```
+
+### 6. Mass-model constants (Tier 2)
+
+```python
+MASS_HE_AMU: float = 4.0026        # u, helium
+MASS_I_ION_AMU: float = 126.90     # u, I+ in the shell model m(n) = m_I+ + n*m_He
+N_STAR: int = 21                   # full first shell of I+
+D0_1_MIX_WAVENUMBER: float = 74.4  # cm^-1, first rung, statistical mixture
+D0_1_X2_WAVENUMBER: float = 106.9  # cm^-1, first rung, X2 only
+D_FLOOR_WAVENUMBER: float = 4.97   # cm^-1, bulk He chemical potential
+S_ABS_EV: float = 0.308            # eV, first-shell solvation magnitude |S|
+NU_EVAP_PER_PS: float = 2.42       # 1/ps, RRK evaporation prefactor
+```
+
+These are the sourced anchors of the biphasic mass model. `MASS_I_ION_AMU` is
+intentionally distinct from the MD `MASS_I_AMU = 127.0`. Where each value
+comes from: [../calibration.md](../calibration.md) (parameter provenance).
+The thesis ladder is built from the statistical-mixture rung; the X₂ value
+and `D0_1_COOLING_RELAXED_WAVENUMBER` serve the ladder tests.
 
 ## Departures from MATLAB
 
@@ -189,7 +206,7 @@ If you find yourself wanting to add a new constant:
 2. **Is it specific to one molecule species (e.g. iodine)?** → put it
    here with a species suffix (`MASS_I_AMU`, not `MASS_AMU`).
 3. **Is it a tunable simulation parameter?** → it belongs in
-   `config.py` as a `SimConfig` field, not here.
+   `i2_helium_md/config/sim_config.py` as a `SimConfig` field, not here.
 4. **Is it a unit-conversion factor used in multiple places?** → put it
    here. Single source of truth beats parallel implementations.
 5. **Is it only used inside one module?** → keep it private (`_LOCAL_NAME`)
@@ -200,6 +217,6 @@ If you find yourself wanting to add a new constant:
 
 - `physical_constants.m` (legacy MATLAB) — primary source for steps 1–4.
 - Phys. Rev. B 58, 3341 (1998) — bulk liquid helium density.
-- CODATA 2018 — modern values of `K_B`, `e`, `u`, `hc` (current values
-  are slightly more precise than the MATLAB ones, but we keep MATLAB's
-  values to match legacy results bit-for-bit).
+- CODATA 2022 / SI 2019 — the values of `K_B`, `e`, `u`, `hc` used here
+  (more precise than the MATLAB ones; Python deliberately does not match
+  legacy results bit for bit).

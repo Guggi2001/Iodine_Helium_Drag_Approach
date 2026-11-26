@@ -1,5 +1,7 @@
 # The `simulation/propagation_step.py` module
 
+> Module `i2_helium_md/simulation/propagation_step.py`. Checked against the code on 2026-11-26.
+
 ## What problem does this file solve?
 
 This module implements the **per-timestep advance** for the neutral
@@ -123,25 +125,24 @@ the checkpoint.
 
 ## Mode 3 only
 
-The `cfg.hard_sphere_collision_mode` field exists for backward
-compatibility, but only Mode 3 is implemented. Modes 1 and 2 raise
-`ValueError`. They were never used in production runs and we
-deliberately did not port them.
+Only collision Mode 3 is implemented. Modes 1 and 2 were never used in
+production runs and were deliberately not ported. Their selector field was
+removed from `SimConfig` in handover P5; a stored `cfg.json` loads only with
+mode 3.
 
 ## Tests
 
-- **11 pytest tests** in `test_propagation_step.py`: validation,
+- **10 pytest tests** in `test_propagation_step.py`: validation,
   purity, time advance, no-collisions-on-first-step, atoms-outside,
   cumulative monotonicity, reproducibility, energy bookkeeping,
   state-helper round trip.
-- **14 sandbox checks** in `smoke_test_propagation_step.py`.
 
 ## Departures from MATLAB
 
 1. **Pure function instead of in-place on a 2D array.** Decouples the
    physics step from the storage stride.
-2. **Mode 1, 2 not ported.** Raise `ValueError`.
-3. **No `attach_he`, `effusive_dynamics`, `relative_energy_loss`, `DEBUG`.**
+2. **Mode 1, 2 not ported.**
+3. **No `attach_he`, effusive dynamics, `relative_energy_loss`, `DEBUG`.**
    All deliberately not ported (out of scope or unused in production).
 4. **`prev_distance` is an explicit argument**, not derived from a
    trajectory array. The driver tracks it as it loops.

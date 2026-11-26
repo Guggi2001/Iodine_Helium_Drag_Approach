@@ -1,5 +1,7 @@
 # The `checkpoint.py` module — a walkthrough
 
+> Module `i2_helium_md/simulation/checkpoint.py`. Checked against the code on 2026-11-26.
+
 ## What problem does this file solve?
 
 The MATLAB pipeline runs in two stages: **neutral propagation** (atoms before
@@ -24,7 +26,7 @@ This module provides exactly that.
 ## Position in the dependency chain
 
 ```
-config.py
+config/ (SimConfig)
    ↓
 physics/* (all)
 sampling/* (all)
@@ -122,7 +124,7 @@ The minimum sufficient set to:
 
 - **Physical constants** (`eV`, `u`, `K_B`, ...) — they live in `constants.py`
   and are imported by readers.
-- **Config flags** (`single_pulse`, `effusive_dynamics`, `Xdip_active`, ...) —
+- **Config flags** (`single_pulse`, `Xdip_active`, `mass_scenario`, ...) —
   these come from `cfg`. The loader can validate against a passed `cfg`.
 - **Mode-specific scalars** (`he_direction_scattering`, `binding_energy_*`,
   ...) — derived from `cfg`.
@@ -187,12 +189,13 @@ on read and refuses to load incompatible versions.
   `vmi_sim_3d_ion_propa.m:683`. Note this is the only ion-checkpoint
   array whose leading dimension is `num_steps` rather than `2N`.
   Older v4 files cannot be loaded; rerun the ion stage to upgrade.
-- `6` -- Tier-1a mass dynamics. **Renames** `E_mass_attach_defect_eV`
+- `6` -- mass dynamics. **Renames** `E_mass_attach_defect_eV`
   → `E_mass_transfer_eV` (same `(2N, T)`; the channel now also covers He
-  *shedding* under `anchored_discrete`, so the cumulative defect can go
-  negative). **Adds** `n_shell: (2N, num_steps)` (per-atom integer
-  He-shell count -- constant under `fixed`, the 21→14 staircase under
-  `anchored_discrete`) and a scalar `mass_scenario` metadata field.
+  *shedding*, so the cumulative defect can go negative; the first shedding
+  scenario was the Tier-1a anchored shell schedule, removed in handover P5).
+  **Adds** `n_shell: (2N, num_steps)` (per-atom integer He-shell count,
+  constant under `fixed`, evolving under `biphasic`) and a scalar
+  `mass_scenario` metadata field.
   **Drops** the `mass_history_kg` non-decreasing assumption (mass falls
   on a shed). Unlike earlier bumps, **legacy v5 files still load**: a
   back-compat shim (`_migrate_ion_checkpoint`, wired into
@@ -201,11 +204,25 @@ on read and refuses to load incompatible versions.
   `round((m/U − MASS_I_ION_AMU)/MASS_HE_AMU)` (the same rule the live
   writer uses), and defaults `mass_scenario` to `"fixed"`. Pre-v5 files
   are still rejected.
+- `7` -- **adds** `E_int_eV: (2N, T)`, the per-atom internal energy [eV] of
+  the biphasic mass model (all zero under `fixed`). The v6→v7 migration arm
+  synthesizes an all-zero `E_int_eV` and warns that the file predates the
+  reservoir.
+- `8` -- **adds** three per-ion static fields of the CE-channel / exit-strip
+  design: `ce_channel: (2N,)` int, `ce_E_m_eV: (2N,)` float and
+  `ce_strip_count: (2N,)` int. Handover P5 removed both features, so every
+  current run writes the no-channel sentinels (−1 / NaN / 0). The fields stay
+  because changing the checkpoint schema needs explicit approval. The v7→v8
+  arm synthesizes the same sentinels silently. This is the current version
+  (`_ION_SCHEMA_VERSION = 8`; neutral stays at 2).
+
+The migration shim is a stepwise cascade (v5 → v6 → v7 → v8) in
+`_migrate_ion_checkpoint`, wired into `load_ion_checkpoint`.
 
 When bumping, update `_NEUTRAL_SCHEMA_VERSION` or `_ION_SCHEMA_VERSION` in
-`checkpoint.py` and document the change in `migration_log.md`. To accept an
-older version instead of rejecting it, supply a `migrate` callable to
-`_load_checkpoint` (see the v5→v6 ion shim).
+`checkpoint.py` and add the change to the schema-history comment above those
+constants. To accept an older version instead of rejecting it, supply a
+`migrate` callable to `_load_checkpoint` (see the ion shim).
 
 ## Validation against `SimConfig`
 
@@ -226,8 +243,8 @@ inspection scripts that don't want to bring up a full SimConfig).
 2. **No constants saved.** MATLAB saved `eV`, `u`, `mass`, `m`, ... — all
    recoverable from current code.
 
-3. **No flags saved.** MATLAB saved `effusive_dynamics`, `hard_sphere_collision_mode`,
-   ... — these belong to `cfg`, not state.
+3. **No flags saved.** MATLAB saved its mode flags (effusive dynamics, the
+   collision mode, ...) with the state; in Python they belong to `cfg`.
 
 4. **Path is explicit.** MATLAB hardcoded `'neutral_propagation_checkpoint'`
    and used `cd()` to change directories. Python takes a `Path` argument and

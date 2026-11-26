@@ -1,5 +1,7 @@
 # The `run_directory.py` module — a walkthrough
 
+> Module `i2_helium_md/simulation/run_directory.py`. Checked against the code on 2026-11-26.
+
 ## What problem does this file solve?
 
 `checkpoint.py` gave us low-level save/load functions, but each one takes a
@@ -117,7 +119,7 @@ All three scripts only need to agree on the **directory path** —
    explicit relative paths, never CWD.
 
 2. **No file-name branching by config flag.** MATLAB used different
-   filenames for `effusive_dynamics` (`ion_propagation_checkpoint_gas`)
+   filenames for effusive dynamics (`ion_propagation_checkpoint_gas`)
    vs `single_droplet_size && single_initial_position`
    (`ion_propagation_checkpoint_hedft`). We use **the same filenames**
    inside different run directories. The variant lives in `cfg.json`,
@@ -141,13 +143,37 @@ that:
   side-effect free.
 - We don't litter the filesystem with empty directories from typoed paths.
 
-### Cfg unknown-field check
+### Cfg unknown-field check and migration
 
-When loading `cfg.json`, any field in the JSON that is not a `SimConfig`
-field raises `ValueError` with the offending field names. This catches
-the case where a run was produced by a different version of the code
-and the schema has drifted. The alternative (silently dropping the
-field) would hide real bugs.
+`load_cfg` first applies the two migration steps of `config/migration.py`,
+then builds the `SimConfig`:
+
+1. `drop_retired_fields` removes the fields of `RETIRED_FIELDS`. Each loads
+   only at its inert value, or while its `ignored_when` switch is off. A
+   retired field with any other value, or a field holding one of
+   `RETIRED_VALUES`, raises `ValueError` that names it: the option is gone,
+   so the run cannot be rebuilt.
+2. `migrate_drag_surface` reads a run without a drag law with the current
+   defaults (`None`). A drag run missing one of the four drag-surface keys
+   takes its old default.
+
+Any remaining field in the JSON that is not a `SimConfig` field raises
+`ValueError` with the offending field names. This catches a run produced by a
+different version of the code. Silently dropping the field would hide real
+bugs. The stored file is never rewritten. Historical bundle ids
+(`config.HISTORICAL_DRAG_BUNDLE_IDS`) are accepted by `SimConfig.validate`.
+
+### Other files in a run directory
+
+`RunDirectory` names `cfg.json`, `neutral.npz` and `ion.npz`. The biphasic
+thesis runs also hold two files written by their own modules, next to them:
+
+- `stage1_events.npz` (`simulation/stage1_events.py`);
+- `detection.npz` (`simulation/detection_stage.py`, `save_detection_result` /
+  `load_detection_result`).
+
+A pool directory holds `cfg.json`, `detection.npz` and `README_POOLED.txt`
+(`simulation/battery.py`).
 
 ### `save_neutral` accepts `cfg=None`
 

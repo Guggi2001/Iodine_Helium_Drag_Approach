@@ -234,7 +234,6 @@ docs/post_process/scripts/plot_run_summary.md,doc,,,delete,content to the six ha
 docs/post_process/smaller_helper_modules.md,doc,,,delete,content to the six handover documents first (P6)
 docs/post_process/velocity_distribution_module.md,doc,,,delete,content to the six handover documents first (P6)
 docs/run_single_pulse_script.md,doc,,,delete,content to the six handover documents first (P6)
-docs/sampling/droplet_sizes_diagnostics_module.md,doc,,,rewire,update or fold into docstrings (P6)
 docs/sampling/droplet_sizes_module.md,doc,,,rewire,update or fold into docstrings (P6)
 docs/sampling/droplet_sizes_visualization.png,doc,,,rewire,update or fold into docstrings (P6)
 docs/sampling/orientations_module.md,doc,,,rewire,update or fold into docstrings (P6)
@@ -552,3 +551,11 @@ docs/superpowers/plans/2026-11-26-handover-p6.md,doc,,,keep,removed in P7
 tests/test_retired_fields.py,test,,,rewire,P5; reads options that change: mass_scenario
 tests/test_thesis_cfgs_load.py,test,,,keep,P5
 tests/test_drag_defaults.py,test,,,rewire,P5 (C5.3); reads options that change
+tests/test_docs.py,test,,,keep,P6 Task 1 (doc tests)
+README.md,doc,,,keep,P6 Task 4 (spec §7)
+docs/physics.md,doc,,,keep,P6 Task 2 (spec §7)
+docs/calibration.md,doc,,,keep,P6 Task 3 (spec §7)
+docs/reproduce.md,doc,,,keep,P6 Task 4 (spec §7)
+requirements-lock.txt,doc,,,keep,P6 Task 4 (E5)
+docs/limits_and_open_questions.md,doc,,,keep,P6 Task 5 (spec §7)
+docs/reference_data.md,doc,,,keep,P6 Task 6 (spec §7)

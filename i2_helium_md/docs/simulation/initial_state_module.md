@@ -1,5 +1,7 @@
 # The `simulation/initial_state.py` module
 
+> Module `i2_helium_md/simulation/initial_state.py`. Checked against the code on 2026-11-26.
+
 ## What problem does this file solve?
 
 The neutral propagation needs a complete physical state at `t=0` and pre-allocated
@@ -204,13 +206,11 @@ E_kin_per_molecule = ckpt.E_kin_eV[:N] + ckpt.E_kin_eV[N:]
    verifies atoms spawn near the droplet centre as expected from
    the radial sampler.
 
-4. **No DFT pre-fill (yet).** The `custom_DFT_start` block of MATLAB
-   is intentionally left out. When that path is needed (HeDFT
-   comparison runs with TD-HeDFT initial conditions), we'll add a
-   separate function `apply_dft_prefill(state, cfg)` that's invoked
-   optionally by the driver. Until then, calling with
-   `cfg.custom_DFT_start=True` will need the driver to raise
-   NotImplementedError (not this function's responsibility).
+4. **No DFT pre-fill.** The custom-DFT-start block of the MATLAB code
+   (TD-HeDFT initial conditions) is not ported. Its config flag was
+   removed in handover P5; a stored `cfg.json` loads only with it off.
+   If the path is ever needed, it belongs in a separate function the
+   driver calls optionally.
 
 5. **No debug plots.** MATLAB scatters `(x0, y0, z0)` in a figure;
    our smoke tests verify the geometry instead.

@@ -1,5 +1,7 @@
 # The `radial_positions.py` module — a walkthrough
 
+> Module `i2_helium_md/sampling/radial_positions.py`. Checked against the code on 2026-11-26.
+
 ## What problem does this file solve?
 
 Once we know **how big** each helium droplet is (Step 7), we still need to
@@ -14,7 +16,7 @@ This module does that draw.
 ## Position in the dependency chain
 
 ```
-config.py
+config/ (SimConfig)
    ↓
 physics/constants.py
 physics/potentials.py        (provides droplet_potential)
@@ -82,7 +84,7 @@ from i2_helium_md.sampling.radial_positions import sample_radial_positions
 cfg = single_pulse_N2000(num_molecules=500, seed=42, T_particles_K=0.4)
 
 # Step 7: pick droplet sizes
-N = sample_droplet_sizes(cfg, mode="post_pickup")
+N = sample_droplet_sizes(cfg)
 droplet_radii = (3 * N / (4 * np.pi * 0.0218 * 0.8)) ** (1/3)  # A
 
 # Step 8: place each molecule inside its droplet
@@ -219,5 +221,5 @@ temperatures (0.4 K, 4 K, 50 K).
 - The "place a thermal point particle inside a smooth potential well"
   problem is standard textbook physics; we follow the formulation used
   in the original MATLAB code, which in turn cites the helium droplet
-  literature for the potential shape. See `docs/physics_background.md`
+  literature for the potential shape. See [../physics/physics_background.md](../physics/physics_background.md)
   for the connection to the larger simulation pipeline.
