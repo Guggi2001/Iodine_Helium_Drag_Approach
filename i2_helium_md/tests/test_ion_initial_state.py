@@ -302,36 +302,6 @@ class TestInitialEnergies:
 
 
 # ===========================================================================
-# Scope-check error handling
-# ===========================================================================
-class TestScopeChecks:
-    def test_effusive_dynamics_raises(self, small_neutral_run):
-        cfg, neutral = small_neutral_run
-        cfg2 = replace(cfg, effusive_dynamics=True)
-        with pytest.raises(NotImplementedError, match="effusive_dynamics"):
-            build_initial_ion_state(cfg2, neutral, num_steps_ion=10)
-
-    def test_single_charge_ionization_raises(self, small_neutral_run):
-        cfg, neutral = small_neutral_run
-        cfg2 = replace(cfg, single_charge_ionization_allowed=True)
-        with pytest.raises(NotImplementedError,
-                           match="single_charge_ionization_allowed"):
-            build_initial_ion_state(cfg2, neutral, num_steps_ion=10)
-
-    def test_additional_droplet_charges_raises(self, small_neutral_run):
-        cfg, neutral = small_neutral_run
-        cfg2 = replace(cfg, additional_droplet_charges=2)
-        with pytest.raises(NotImplementedError, match="additional_droplet_charges"):
-            build_initial_ion_state(cfg2, neutral, num_steps_ion=10)
-
-    def test_highly_charged_iodine_raises(self, small_neutral_run):
-        cfg, neutral = small_neutral_run
-        cfg2 = replace(cfg, highly_charged_iodine=True)
-        with pytest.raises(NotImplementedError, match="highly_charged_iodine"):
-            build_initial_ion_state(cfg2, neutral, num_steps_ion=10)
-
-
-# ===========================================================================
 # Validation
 # ===========================================================================
 class TestValidation:

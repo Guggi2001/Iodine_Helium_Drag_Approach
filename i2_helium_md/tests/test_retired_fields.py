@@ -116,6 +116,8 @@ SWITCHED_ON = [
     ("t_star_ps", 0.5, {}),
     ("anchor_mode", "onset_strip", {}),
     ("drag_low_v_floor", 0.5, {}),
+    ("effusive_dynamics", True, {}),
+    ("hard_sphere_collision_mode", 1, {}),
 ]
 
 

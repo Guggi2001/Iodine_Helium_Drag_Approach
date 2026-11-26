@@ -227,7 +227,6 @@ class _StepContext:
     droplet_radii: np.ndarray
     # optional:
     charge: np.ndarray | None = None
-    state_ids: np.ndarray | None = None
 
 
 def _neutral_accel_fn(
@@ -270,8 +269,7 @@ def _ion_accel_fn(
 
     Sums two contributions:
     1. Droplet solvation force (with ion binding energy).
-    2. Ion-ion partner interaction (pure Coulomb, or Morse+Coulomb if
-       ``cfg.single_charge_ionization_allowed``).
+    2. Ion-ion partner interaction (pure Coulomb).
     """
     x, y, z = pos
     if ctx.charge is None:
@@ -282,7 +280,7 @@ def _ion_accel_fn(
     )
 
     ax_p, ay_p, az_p, E_pot_per_atom = partner_interaction_ion(
-        x, y, z, ctx.mass, ctx.charge, cfg, state_ids=ctx.state_ids,
+        x, y, z, ctx.mass, ctx.charge, cfg,
     )
     ax = ax + ax_p
     ay = ay + ay_p
@@ -336,7 +334,6 @@ def make_ion_accel_fn(
     mass: np.ndarray,
     droplet_radii: np.ndarray,
     charge: np.ndarray,
-    state_ids: np.ndarray | None = None,
 ) -> AccelFn:
     """Build the bare conservative ion acceleration ``acc_fn``.
 
@@ -357,9 +354,6 @@ def make_ion_accel_fn(
         Per-atom droplet radius in Angstrom.
     charge : np.ndarray, shape (2N,)
         Per-atom integer charge (0 or 1).
-    state_ids : np.ndarray, shape (N,), optional
-        Per-molecule I2+ electronic state (0..3). Only used when
-        ``cfg.single_charge_ionization_allowed`` is True.
 
     Returns
     -------
@@ -370,7 +364,6 @@ def make_ion_accel_fn(
         mass=mass,
         droplet_radii=droplet_radii,
         charge=charge,
-        state_ids=state_ids,
     )
 
     def acc_fn(p: Positions) -> tuple[Accelerations, np.ndarray]:
@@ -384,7 +377,6 @@ def make_ion_step(
     mass: np.ndarray,
     droplet_radii: np.ndarray,
     charge: np.ndarray,
-    state_ids: np.ndarray | None = None,
 ) -> Callable[[Positions, Velocities, float], tuple[Positions, Velocities, np.ndarray]]:
     """Build a single-call step function for ion propagation.
 
@@ -397,16 +389,13 @@ def make_ion_step(
         Per-atom droplet radius in Angstrom.
     charge : np.ndarray, shape (2N,)
         Per-atom integer charge (0 or 1).
-    state_ids : np.ndarray, shape (N,), optional
-        Per-molecule I2+ electronic state (0..3). Only used when
-        ``cfg.single_charge_ionization_allowed`` is True.
 
     Returns
     -------
     step : callable
         ``step(pos, vel, dt) -> (new_pos, new_vel, E_pot_per_pair)``
     """
-    acc_fn = make_ion_accel_fn(cfg, mass, droplet_radii, charge, state_ids)
+    acc_fn = make_ion_accel_fn(cfg, mass, droplet_radii, charge)
 
     def step(pos, vel, dt):
         return velocity_verlet_step(pos, vel, acc_fn, dt)

@@ -134,8 +134,6 @@ def build_initial_state(
         mean_v_a_per_ps = (
             np.sqrt((E_initial_J - cfg.E_diss_eV * EV) / mass_kg) / 100.0
         )
-    if cfg.effusive_dynamics:
-        fwhm_v_a_per_ps = 0.0
 
     v0 = rng.standard_normal(N) * fwhm_v_a_per_ps + mean_v_a_per_ps
     if cfg.single_pulse:

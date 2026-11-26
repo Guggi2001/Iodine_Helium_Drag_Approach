@@ -353,13 +353,6 @@ def run_ion_propagation(
 def _check_scope_ion_driver(cfg: SimConfig) -> None:
     """Refuse to run with cfg flags that need driver-level support
     we haven't implemented.
-
-    The other ion-stage scope flags (``effusive_dynamics``,
-    ``single_charge_ionization_allowed``, ``additional_droplet_charges``,
-    ``highly_charged_iodine``, ``hard_sphere_collision_mode != 3``) are
-    not re-checked here -- ``build_initial_ion_state`` and
-    ``ion_propagation_step`` already raise on those, and the failure
-    surfaces before any expensive stepping.
     """
     if cfg.mass_scenario == "biphasic" and cfg.drag_coefficients is None:
         # Slice-G review fix: biphasic is a drag-path scenario. Without a bundle

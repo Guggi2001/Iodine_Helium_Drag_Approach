@@ -60,17 +60,6 @@ class TestReproducibility:
 
 
 # ===========================================================================
-# DFT pre-fill stub
-# ===========================================================================
-class TestDftPrefill:
-    def test_custom_dft_start_raises(self):
-        cfg = single_pulse_N2000(num_molecules=3, seed=42)
-        cfg = replace(cfg, custom_DFT_start=True)
-        with pytest.raises(NotImplementedError, match="custom_DFT_start"):
-            run_neutral_propagation(cfg)
-
-
-# ===========================================================================
 # Auto-stride
 # ===========================================================================
 class TestStride:

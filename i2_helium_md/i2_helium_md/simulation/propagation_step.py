@@ -129,17 +129,7 @@ def neutral_propagation_step(
     -------
     NeutralStepState
         The new state at ``state.time_ps + dt_neutral``.
-
-    Raises
-    ------
-    ValueError
-        If ``cfg.hard_sphere_collision_mode != 3``.
     """
-    if cfg.hard_sphere_collision_mode != 3:
-        raise ValueError(
-            f"Only collision mode 3 is implemented; got "
-            f"hard_sphere_collision_mode={cfg.hard_sphere_collision_mode}."
-        )
 
     dt = cfg.dt_neutral
 

@@ -143,8 +143,7 @@ class TestTwoAtomGeometry:
         cfg = single_pulse_N2000(num_molecules=20, seed=0)
         # Override single_pulse so v0 != 0
         from dataclasses import replace
-        cfg = replace(cfg, single_pulse=False, partner_interaction=True,
-                      effusive_dynamics=False)
+        cfg = replace(cfg, single_pulse=False, partner_interaction=True)
         ckpt = build_initial_state(cfg, num_steps=2,
                                    rng=np.random.default_rng(0))
         N = ckpt.num_molecules

@@ -453,47 +453,6 @@ class TestEnergyConservation:
 
 
 # ===========================================================================
-# Scope checks
-# ===========================================================================
-class TestScopeChecks:
-    def test_collision_mode_other_than_3_raises(self, setup_ion_state):
-        cfg, state, charge, droplet_radii, _ = setup_ion_state
-        cfg_bad = replace(cfg, hard_sphere_collision_mode=1)
-        with pytest.raises(ValueError, match="mode 3"):
-            ion_propagation_step(
-                state, cfg=cfg_bad, droplet_radii=droplet_radii, charge=charge,
-                prev_distance_angstrom=None, rng=np.random.default_rng(0),
-            )
-
-    def test_effusive_dynamics_raises(self, setup_ion_state):
-        cfg, state, charge, droplet_radii, _ = setup_ion_state
-        cfg_bad = replace(cfg, effusive_dynamics=True)
-        with pytest.raises(ValueError, match="effusive_dynamics"):
-            ion_propagation_step(
-                state, cfg=cfg_bad, droplet_radii=droplet_radii, charge=charge,
-                prev_distance_angstrom=None, rng=np.random.default_rng(0),
-            )
-
-    def test_single_charge_ionization_raises(self, setup_ion_state):
-        cfg, state, charge, droplet_radii, _ = setup_ion_state
-        cfg_bad = replace(cfg, single_charge_ionization_allowed=True)
-        with pytest.raises(ValueError, match="single_charge_ionization"):
-            ion_propagation_step(
-                state, cfg=cfg_bad, droplet_radii=droplet_radii, charge=charge,
-                prev_distance_angstrom=None, rng=np.random.default_rng(0),
-            )
-
-    def test_additional_droplet_charges_raises(self, setup_ion_state):
-        cfg, state, charge, droplet_radii, _ = setup_ion_state
-        cfg_bad = replace(cfg, additional_droplet_charges=2)
-        with pytest.raises(ValueError, match="additional_droplet_charges"):
-            ion_propagation_step(
-                state, cfg=cfg_bad, droplet_radii=droplet_radii, charge=charge,
-                prev_distance_angstrom=None, rng=np.random.default_rng(0),
-            )
-
-
-# ===========================================================================
 # Velocity-dependent vs constant cross section
 # ===========================================================================
 class TestVelocityDependentSigma:

@@ -113,24 +113,6 @@ class TestIonInteractionPotential:
         U = ion_interaction_potential(r, z, z, cfg)
         np.testing.assert_allclose(U, 0.0)
 
-    def test_single_charge_allowed_requires_state_ids(self):
-        cfg = single_pulse_N2000(single_charge_ionization_allowed=True)
-        r = np.array([2.666])
-        with pytest.raises(ValueError):
-            ion_interaction_potential(r, np.array([1]), np.array([0]), cfg)
-
-    def test_single_charge_mode_adds_morse_on_singly_ionized(self):
-        """For (q1,q2)=(1,0), U = Coulomb(1*0=0) + Morse = Morse only."""
-        cfg = single_pulse_N2000(single_charge_ionization_allowed=True)
-        r = np.array([2.666])
-        q1 = np.array([1])
-        q2 = np.array([0])
-        state_ids = np.array([0])
-        U = ion_interaction_potential(r, q1, q2, cfg, state_ids=state_ids)
-        # Coulomb term = 1*0*14.4/2.666 = 0
-        # Morse term at R_e gives 0 (minimum), then shifted by IP_0 + IP_rel[0] = 9.36
-        assert U[0] == pytest.approx(9.36, rel=1e-10)
-
 
 # ---------------------------------------------------------------------------
 # partner_interaction_neutral

@@ -31,13 +31,6 @@ the unsupported branches stripped out):
    E_dissip, cumulative number_of_collisions) and assemble the new
    state.
 
-Out-of-scope branches (raise ValueError if cfg requests them):
-
-- ``hard_sphere_collision_mode != 3``
-- ``effusive_dynamics = True``
-- ``single_charge_ionization_allowed = True``
-- ``additional_droplet_charges > 0``
-
 The legacy MATLAB also has a ``relative_energy_loss_ion`` alternative-
 energy-loss-model branch which is not in our SimConfig (both
 production input scripts leave it disabled) and is therefore not
@@ -204,13 +197,7 @@ def ion_propagation_step(
     -------
     IonStepState
         The new state at ``state.time_ps + dt_ion``.
-
-    Raises
-    ------
-    ValueError
-        If cfg requests out-of-scope features.
     """
-    _check_scope(cfg)
 
     dt = cfg.dt_ion
 
@@ -699,9 +686,7 @@ def _E_pot_per_atom(depth, E_pot_coulomb_per_pair, cfg):
 def _check_drag_scope(cfg: SimConfig, initial_mass_kg: np.ndarray) -> None:
     """Refuse to run the drag branch outside the deterministic mass envelope.
 
-    The drag-branch analog of :func:`_check_scope`. ``_check_scope`` demands
-    collision mode 3, which is irrelevant under drag; the drag path instead
-    asserts the realised-form envelope for ``fixed`` and the Tier-2
+    The drag path asserts the realised-form envelope for ``fixed`` and the Tier-2
     ``biphasic`` scenario (``DRAG_PORT_DESIGN_DECISIONS.md``
     §6.4, form set widened by the METHOD_B §10 form phase) so an out-of-scope
     drag config fails at the driver, not deep in a half-implemented path.
@@ -739,12 +724,6 @@ def _check_drag_scope(cfg: SimConfig, initial_mass_kg: np.ndarray) -> None:
         unsupported.append(
             f"drag_form={cfg.drag_form!r} (realised forms: {REALIZED_FORMS})"
         )
-    if cfg.effusive_dynamics:
-        unsupported.append("effusive_dynamics")
-    if cfg.single_charge_ionization_allowed:
-        unsupported.append("single_charge_ionization_allowed")
-    if cfg.additional_droplet_charges > 0:
-        unsupported.append("additional_droplet_charges > 0")
 
     if unsupported:
         raise NotImplementedError(
@@ -773,35 +752,6 @@ def _check_drag_scope(cfg: SimConfig, initial_mass_kg: np.ndarray) -> None:
             "scenario must run at m_eff (DRAG_PORT_DESIGN_DECISIONS.md §6.5); "
             "the build_initial_ion_state m_eff override appears not to have "
             "fired."
-        )
-
-
-def _check_scope(cfg: SimConfig) -> None:
-    """Refuse to step when cfg requests features not yet implemented."""
-    if cfg.hard_sphere_collision_mode != 3:
-        raise ValueError(
-            "Only collision mode 3 is implemented; got "
-            f"hard_sphere_collision_mode={cfg.hard_sphere_collision_mode}."
-        )
-
-    unsupported = []
-    if cfg.effusive_dynamics:
-        unsupported.append("effusive_dynamics")
-    if cfg.single_charge_ionization_allowed:
-        unsupported.append("single_charge_ionization_allowed")
-    if cfg.additional_droplet_charges > 0:
-        unsupported.append("additional_droplet_charges > 0")
-    # Note: legacy MATLAB also has a `relative_energy_loss_ion` flag (a
-    # different model from hard-sphere). It isn't in our SimConfig
-    # because both production input scripts leave it disabled. If we
-    # ever add the field, mirror the check pattern above.
-
-    if unsupported:
-        raise ValueError(
-            "ion_propagation_step does not support: "
-            + ", ".join(unsupported)
-            + ". The two production input scripts leave all of these "
-            "at their default-disabled values."
         )
 
 

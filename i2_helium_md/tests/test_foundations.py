@@ -106,15 +106,12 @@ class TestSinglePulsePreset:
         assert cfg.R0_GS_angstrom == 9.0
         assert cfg.E_coulomb_scale == 1.0
         assert cfg.single_initial_position is True
-        assert cfg.custom_DFT_start is False
         assert cfg.deltaR0_angstrom == 0.0
         assert cfg.T_particles_K == 0.4
         assert cfg.sigma_dependent_on_v is True
         assert cfg.single_pulse is True
         assert cfg.partner_interaction is True
         assert cfg.num_molecules == 2000
-        assert cfg.effusive_dynamics is False
-        assert cfg.hard_sphere_collision_mode == 3
         assert cfg.geometric_scattering_crosssection_I == 30.0
         assert cfg.geometric_scattering_crosssection_Iplus == 2500.0
         assert cfg.binding_energy_I_ion_eV == 0.3
@@ -141,12 +138,6 @@ class TestSinglePulsePreset:
         with pytest.raises(ValueError):
             cfg.validate()
 
-    def test_validate_catches_bad_collision_mode(self):
-        cfg = single_pulse_N2000()
-        cfg.hard_sphere_collision_mode = 5  # type: ignore[assignment]
-        with pytest.raises(ValueError):
-            cfg.validate()
-
 
 class TestSinglePulseDropletDistributionPreset:
     def test_preset_reproduces_matlab_inputfile(self):
@@ -155,19 +146,13 @@ class TestSinglePulseDropletDistributionPreset:
         # inputfiles_dft_comparison/single_pulse_droplet_distribution.m.
         assert cfg.R0_GS_angstrom == pytest.approx(2.666)
         assert cfg.E_coulomb_scale == pytest.approx(0.8)
-        assert cfg.custom_DFT_start is False
         assert cfg.single_initial_position is False
         assert cfg.deltaR0_angstrom == 0.0
         assert cfg.T_particles_K == 0.4
         assert cfg.sigma_dependent_on_v is True
         assert cfg.single_pulse is True
         assert cfg.partner_interaction is True
-        assert cfg.additional_droplet_charges == 0
-        assert cfg.highly_charged_iodine is False
         assert cfg.num_molecules == 8000
-        assert cfg.effusive_dynamics is False
-        assert cfg.hard_sphere_collision_mode == 3
-        assert cfg.scattering_probability == pytest.approx(0.004)
         assert cfg.geometric_scattering_crosssection_I == pytest.approx(30.0)
         assert cfg.scatter_mass_neutral_amu == pytest.approx(4.0)
         assert cfg.scatter_mass_ion_amu == pytest.approx(4.0)
@@ -176,7 +161,6 @@ class TestSinglePulseDropletDistributionPreset:
         assert cfg.neutral_scatter_angle_std_deg == pytest.approx(0.0)
         assert cfg.ion_scatter_angle_std_deg == pytest.approx(0.0)
         assert cfg.mass_attach_probability == pytest.approx(0.09)
-        assert cfg.single_charge_ionization_allowed is False
         assert cfg.use_single_droplet_size is False
         assert cfg.p_source_mbar == pytest.approx(40.0)
         assert cfg.T_source_K == pytest.approx(14.0)
@@ -200,18 +184,12 @@ class TestSinglePulseN200018AngstPreset:
         assert cfg.R0_GS_angstrom == pytest.approx(18.0)
         assert cfg.E_coulomb_scale == pytest.approx(1.0)
         assert cfg.single_initial_position is True
-        assert cfg.custom_DFT_start is False
         assert cfg.deltaR0_angstrom == pytest.approx(0.0)
         assert cfg.T_particles_K == pytest.approx(0.4)
         assert cfg.sigma_dependent_on_v is True
         assert cfg.single_pulse is True
         assert cfg.partner_interaction is True
-        assert cfg.additional_droplet_charges == 0
-        assert cfg.highly_charged_iodine is False
         assert cfg.num_molecules == 2000
-        assert cfg.effusive_dynamics is False
-        assert cfg.hard_sphere_collision_mode == 3
-        assert cfg.scattering_probability == pytest.approx(0.004)
         assert cfg.geometric_scattering_crosssection_I == pytest.approx(30.0)
         assert cfg.scatter_mass_neutral_amu == pytest.approx(4.0)
         assert cfg.scatter_mass_ion_amu == pytest.approx(4.0)
@@ -220,7 +198,6 @@ class TestSinglePulseN200018AngstPreset:
         assert cfg.neutral_scatter_angle_std_deg == pytest.approx(0.0)
         assert cfg.ion_scatter_angle_std_deg == pytest.approx(0.0)
         assert cfg.mass_attach_probability == pytest.approx(0.005)
-        assert cfg.single_charge_ionization_allowed is False
         assert cfg.use_single_droplet_size is True
         assert cfg.single_droplet_size == 2000
         assert cfg.p_source_mbar == pytest.approx(40.0)

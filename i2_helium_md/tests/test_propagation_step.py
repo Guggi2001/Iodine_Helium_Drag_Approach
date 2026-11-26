@@ -35,20 +35,6 @@ def _step_distance(prev: NeutralStepState, new: NeutralStepState) -> np.ndarray:
     )
 
 
-# ===========================================================================
-class TestValidation:
-    def test_collision_mode_not_3_raises(self):
-        cfg, ckpt, state0 = _bootstrap()
-        cfg = replace(cfg, hard_sphere_collision_mode=1)
-        with pytest.raises(ValueError, match="mode 3"):
-            neutral_propagation_step(
-                state0, cfg=cfg, mass_kg=ckpt.mass_kg,
-                droplet_radii=ckpt.droplet_radii,
-                prev_distance_angstrom=None,
-                rng=np.random.default_rng(0),
-            )
-
-
 class TestPurity:
     def test_input_state_unchanged(self):
         cfg, ckpt, state0 = _bootstrap()

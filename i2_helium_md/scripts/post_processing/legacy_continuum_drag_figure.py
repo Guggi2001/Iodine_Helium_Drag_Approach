@@ -83,7 +83,7 @@ def _check_run_matches_preset(run_dir: Path, preset) -> None:
     """The committed run must carry the preset's collision settings."""
     cfg = json.loads((run_dir / "cfg.json").read_text(encoding="utf-8"))
     for key in ("geometric_scattering_crosssection_Iplus", "sigma_ion_exponent",
-                "scatter_mass_ion_amu", "hard_sphere_collision_mode", "R0_GS_angstrom"):
+                "scatter_mass_ion_amu", "R0_GS_angstrom"):
         if cfg[key] != getattr(preset, key):
             raise AssertionError(f"{run_dir.name}: {key} {cfg[key]!r} != preset {getattr(preset, key)!r}")
 

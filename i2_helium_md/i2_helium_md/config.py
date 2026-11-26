@@ -28,7 +28,6 @@ from .physics.drag import (
 # ---------------------------------------------------------------------------
 # Enumerations for readability
 # ---------------------------------------------------------------------------
-CollisionMode = Literal[1, 2, 3]
 # 1: constant scattering probability per timestep
 # 2: scatter after traveling one mean free path
 # 3: scatter w/ probability sigma * dR * rho_droplet  (default, "sigma mode")
@@ -36,7 +35,7 @@ CollisionMode = Literal[1, 2, 3]
 # ---------------------------------------------------------------------------
 # Drag-model enum aliases (Slice 3, DRAG_PORT_DESIGN_DECISIONS.md §1-§6).
 #
-# Named module-scope ``Literal`` aliases mirror the existing ``CollisionMode``
+# Named module-scope ``Literal`` aliases
 # house style: a single source of truth for each enum's *members* (greppable,
 # all members declared) without introducing ``enum.Enum``. The full member sets
 # are declared now -- even members unreachable at Tier 0 -- because the §6.5
@@ -371,6 +370,15 @@ RETIRED_FIELDS: dict[str, Retired] = {
     "anchor_n_final": Retired(14),
     # Task 6b: the low-velocity floor existed for power_law n < 1 only; never read.
     "drag_low_v_floor": Retired(0.0),
+    # Task 7a: MATLAB-port scope flags no thesis run sets (each was refused by the
+    # drivers); collision modes 1 and 2 were never implemented.
+    "effusive_dynamics": Retired(False),
+    "single_charge_ionization_allowed": Retired(False),
+    "additional_droplet_charges": Retired(0),
+    "highly_charged_iodine": Retired(False),
+    "custom_DFT_start": Retired(False),
+    "hard_sphere_collision_mode": Retired(3),
+    "scattering_probability": Retired(0.004),
 }
 
 #: The drag surface set together with ``drag_coefficients`` (C5.3).
@@ -499,7 +507,6 @@ class SimConfig:
     # Simulation mode flags
     # ------------------------------------------------------------------
     single_pulse: bool = True
-    effusive_dynamics: bool = False
     debug: bool = False                 # was global DEBUG
 
     # ------------------------------------------------------------------
@@ -577,8 +584,6 @@ class SimConfig:
     # ------------------------------------------------------------------
     # Hard-sphere collisions
     # ------------------------------------------------------------------
-    hard_sphere_collision_mode: CollisionMode = 3
-    scattering_probability: float = 0.004              # mode 1 only
     geometric_scattering_crosssection_I: float = 30.0  # A^2, neutral I
     geometric_scattering_crosssection_Iplus: float = 2500.0  # A^2, ion I+
     scatter_mass_neutral_amu: float = 4.0              # He mass
@@ -594,15 +599,7 @@ class SimConfig:
     # ------------------------------------------------------------------
     binding_energy_I_ion_eV: float = 0.3
     mass_attach_probability: float = 0.09
-    single_charge_ionization_allowed: bool = False
-    additional_droplet_charges: int = 0
-    highly_charged_iodine: bool = False
     E_coulomb_scale: float = 1.0        # scaling factor for Coulomb potential
-
-    # ------------------------------------------------------------------
-    # HeDFT "custom start" mimic
-    # ------------------------------------------------------------------
-    custom_DFT_start: bool = False
 
     # ------------------------------------------------------------------
     # Drag model (Slice 3 -- declarative + validation surface only; no
@@ -854,8 +851,6 @@ class SimConfig:
             raise ValueError("num_molecules must be positive")
         if self.dt_neutral <= 0 or self.dt_ion <= 0:
             raise ValueError("timesteps must be positive")
-        if self.hard_sphere_collision_mode not in (1, 2, 3):
-            raise ValueError("hard_sphere_collision_mode must be 1, 2, or 3")
         check_birth_position_config(self)
         check_droplet_prior_config(self)
         check_drag_config(self)

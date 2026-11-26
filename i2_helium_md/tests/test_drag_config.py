@@ -111,7 +111,6 @@ class TestExistingPresetsUnaffected:
     def test_existing_preset_core_fields_unchanged(self):
         cfg = single_pulse_N2000()
         # spot-check the hard-sphere/ensemble fields that Slice 3 must not touch
-        assert cfg.hard_sphere_collision_mode == 3
         assert cfg.num_molecules == 2000
         assert cfg.R0_GS_angstrom == 9.0
         assert cfg.mass_attach_probability == 0.09
@@ -185,7 +184,6 @@ class TestFormPhaseDissipativityGuard:
     def test_lq_zero_drag_refused(self):
         with pytest.raises(ValueError, match=r"a \+ c > 0"):
             check_drag_config(self._cfg(LINEAR_QUADRATIC, {"a": 0.0, "c": 0.0}))
-
 
 
 # ---------------------------------------------------------------------------
@@ -650,7 +648,6 @@ class TestDragPresets:
         # Slice 3: collision path still runs; hard-sphere fields inherited.
         cfg = single_pulse_N2000_drag()
         base = single_pulse_N2000()
-        assert cfg.hard_sphere_collision_mode == base.hard_sphere_collision_mode
         assert cfg.geometric_scattering_crosssection_Iplus == (
             base.geometric_scattering_crosssection_Iplus
         )

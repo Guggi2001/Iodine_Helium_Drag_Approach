@@ -15,22 +15,6 @@ Replaces the initialization block of ``vmi_sim_3d_ion_propa.m``
 (lines ~127-294) for the **single-pulse, no-effusive, no-additional-
 charges** scope of the project.
 
-Out of scope
-------------
-The legacy MATLAB code supports many features that are unused in our
-two production input scripts (``single_pulse_N2000.m`` and
-``single_pulse_droplet_distribution.m``). When the cfg has any of the
-following set, this builder raises ``NotImplementedError`` rather
-than silently producing wrong physics:
-
-- ``effusive_dynamics = True``
-- ``single_charge_ionization_allowed = True``
-- ``additional_droplet_charges > 0``
-- ``highly_charged_iodine = True``
-
-The check fires here (at build time) so an unsupported run fails
-loudly with a clear message before any expensive ion stepping.
-
 Bug fixes vs. legacy MATLAB
 ---------------------------
 The legacy ``vmi_sim_3d_ion_propa.m`` has two **t=0 bookkeeping bugs**
@@ -124,9 +108,6 @@ def build_initial_ion_state(
     ValueError
         If shapes don't match or num_steps_ion < 1.
     """
-    # 1. Scope checks: refuse to run with unsupported features.
-    _check_scope(cfg)
-
     if num_steps_ion < 1:
         raise ValueError(f"num_steps_ion must be >= 1, got {num_steps_ion}")
 
@@ -218,8 +199,7 @@ def build_initial_ion_state(
         mass_kg_initial = neutral_ckpt.mass_kg.copy()
     droplet_radii_angstrom = neutral_ckpt.droplet_radii.copy()
 
-    # 5. Charges: all +1, since single_charge_ionization_allowed=False
-    #    (verified above by _check_scope).
+    # 5. Charges: all +1 (the doubly-ionized I+ + I+ pair).
     charge = np.ones(two_N, dtype=float)
 
     # 6. Compute t=0 energies. These are the "fixed" formulas (see
@@ -392,31 +372,6 @@ def build_initial_ion_state(
 # ===========================================================================
 # Internal helpers
 # ===========================================================================
-def _check_scope(cfg: SimConfig) -> None:
-    """Refuse to build an ion state for cfg flags we don't support."""
-    unsupported = []
-    if cfg.effusive_dynamics:
-        unsupported.append("effusive_dynamics")
-    if cfg.single_charge_ionization_allowed:
-        unsupported.append("single_charge_ionization_allowed")
-    if cfg.additional_droplet_charges > 0:
-        unsupported.append(
-            f"additional_droplet_charges={cfg.additional_droplet_charges} (must be 0)"
-        )
-    if cfg.highly_charged_iodine:
-        unsupported.append("highly_charged_iodine")
-
-    if unsupported:
-        raise NotImplementedError(
-            "ion stage does not yet support: "
-            + ", ".join(unsupported)
-            + ". The two production input scripts (single_pulse_N2000.m and "
-            "single_pulse_droplet_distribution.m) leave all of these at "
-            "their default disabled values. To re-enable, see the design "
-            "discussion in migration_log.md."
-        )
-
-
 def _compute_E_kin_per_atom(
     mass_kg: np.ndarray,
     vx: np.ndarray,

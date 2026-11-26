@@ -228,36 +228,6 @@ class TestScopeChecks:
         with pytest.raises(NotImplementedError, match="single_pulse"):
             run_ion_propagation(cfg_bad, neutral)
 
-    def test_effusive_dynamics_raises(self, small_neutral):
-        cfg, neutral = small_neutral
-        cfg_bad = _ion_cfg(cfg, effusive_dynamics=True)
-        with pytest.raises(NotImplementedError, match="effusive_dynamics"):
-            run_ion_propagation(cfg_bad, neutral)
-
-    def test_single_charge_ionization_raises(self, small_neutral):
-        cfg, neutral = small_neutral
-        cfg_bad = _ion_cfg(cfg, single_charge_ionization_allowed=True)
-        with pytest.raises(NotImplementedError, match="single_charge_ionization"):
-            run_ion_propagation(cfg_bad, neutral)
-
-    def test_additional_droplet_charges_raises(self, small_neutral):
-        cfg, neutral = small_neutral
-        cfg_bad = _ion_cfg(cfg, additional_droplet_charges=1)
-        with pytest.raises(NotImplementedError, match="additional_droplet_charges"):
-            run_ion_propagation(cfg_bad, neutral)
-
-    def test_highly_charged_iodine_raises(self, small_neutral):
-        cfg, neutral = small_neutral
-        cfg_bad = _ion_cfg(cfg, highly_charged_iodine=True)
-        with pytest.raises(NotImplementedError, match="highly_charged_iodine"):
-            run_ion_propagation(cfg_bad, neutral)
-
-    def test_collision_mode_not_3_raises(self, small_neutral):
-        cfg, neutral = small_neutral
-        cfg_bad = _ion_cfg(cfg, hard_sphere_collision_mode=1)
-        with pytest.raises(ValueError, match="collision mode 3"):
-            run_ion_propagation(cfg_bad, neutral)
-
 
 # ===========================================================================
 # Energy bookkeeping
