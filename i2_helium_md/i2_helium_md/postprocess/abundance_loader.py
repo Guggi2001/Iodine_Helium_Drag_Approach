@@ -22,7 +22,8 @@ verbatim and never recomputes it, so the two conventions do not collide.
 Provenance is **to be completed**: the file ships without a documented producer
 (no exporter under ``data/reference/scripts/`` for it; the only in-repo
 reference is the consumer ``data/reference/scripts/plotting_histogram.py``). The
-verified data contract is recorded in ``data/reference/README.md``; the user
+verified data contract is recorded in ``docs/reference_data.md`` (section "The
+abundance reference"); the user
 supplies measurement IDs / the producing script when available.
 """
 
