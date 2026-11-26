@@ -24,10 +24,6 @@ ROOT = Path(__file__).resolve().parents[1]
 
 # --- imports ---------------------------------------------------------------
 
-#: Package modules to be pruned in P5 that kept scripts still reach through the package.
-PRUNED_IN_P5 = {"i2_helium_md/physics/state_coupling.py"}
-
-
 def kept_closure():
     """Every file the kept scripts (drivers included) import, themselves included."""
     rows = [r for r in read_rows(ROOT / "docs/handover/ALLOWLIST.csv")
@@ -40,7 +36,7 @@ def kept_closure():
 def test_kept_scripts_reach_no_file_to_be_deleted():
     decide = decisions(ROOT / "docs/handover/ALLOWLIST.csv")
     gone = {p for p in kept_closure() if decide(p) in ("move", "delete")}
-    assert gone == PRUNED_IN_P5
+    assert gone == set()
 
 
 def test_kept_scripts_reach_no_study_generator():

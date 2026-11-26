@@ -104,6 +104,8 @@ SWITCHED_ON = [
     ("ce_channel_mode", "sampled", {}),
     ("ce_internal_energy_partition_fractions", [0.15, 0.15, 0.1],
      {"ce_channel_mode": "sampled"}),
+    ("drag_state_coupling", "shell_area", {}),
+    ("state_coupling_R_core_angstrom", 3.4, {"drag_state_coupling": "shell_area"}),
 ]
 
 
