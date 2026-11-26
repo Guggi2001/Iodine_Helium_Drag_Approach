@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from i2_helium_md.simulation.thesis_runs import (
+from i2_helium_md.presets import (
     RUNS_ROOT,
     TABLES_ROOT,
     member_dir,

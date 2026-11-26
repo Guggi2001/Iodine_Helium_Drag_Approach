@@ -27,15 +27,17 @@ from .physics.drag import (
 )
 from .physics.shell_schedule import complex_mass_amu
 
+#: The project root that holds ``data/`` (editable install of the source tree).
+#: This file is i2_helium_md/i2_helium_md/presets.py, so ``parents[1]`` is the
+#: root. Every data path of the package derives from this one constant.
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+
 # Anchor for the frozen drag-coefficient layout (data/reference/drag/<bundle>/...).
-# ``parents[1]`` is the project root: this file is i2_helium_md/i2_helium_md/
-# presets.py, so parents[0] = the package dir, parents[1] = the repo root that
-# holds ``data/``. Defined once here so the directory is not a scattered literal.
-REFERENCE_DRAG_ROOT = Path(__file__).resolve().parents[1] / "data" / "reference" / "drag"
+REFERENCE_DRAG_ROOT = PROJECT_ROOT / "data" / "reference" / "drag"
 
 # Anchor for the TDDFT references: one folder per droplet case, holding the raw
 # trajectory export ``<case>_All_Data.csv`` and its smoothed speed traces.
-REFERENCE_TDDFT_ROOT = Path(__file__).resolve().parents[1] / "data" / "reference" / "TDDFT"
+REFERENCE_TDDFT_ROOT = PROJECT_ROOT / "data" / "reference" / "TDDFT"
 TDDFT_CASES = ("9A", "18A")
 
 
@@ -643,6 +645,72 @@ THESIS_PRESETS: dict[str, Callable[..., SimConfig]] = {
     "B3": drag_effective_B3,
     "h405": drag_contrast_h405,
 }
+
+
+# --- thesis run directories (git-ignored, under data/runs) ------------------
+
+#: Run directories (git-ignored) of the source tree.
+RUNS_ROOT = PROJECT_ROOT / "data" / "runs"
+#: Committed tables of the thesis numbers.
+TABLES_ROOT = RUNS_ROOT / "h2b_forward_model"
+#: Molecules per thesis member.
+PRODUCTION_N = 1000
+
+
+def _check_law(law: str) -> None:
+    if law not in THESIS_PRESETS:
+        raise KeyError(f"unknown law {law!r}; expected one of {list(THESIS_PRESETS)}")
+
+
+def member_dir(law: str, member: str, *, root: Path = RUNS_ROOT, tag: str = "") -> Path:
+    """Run directory of one battery member.
+
+    Parameters
+    ----------
+    law : str
+        A key of ``THESIS_PRESETS``.
+    member : str
+        A key of ``THESIS_MEMBER_SEEDS``.
+    root : Path
+        Parent directory.
+    tag : str
+        Suffix of the law name, for variants of a thesis law.
+
+    Raises
+    ------
+    KeyError
+        Unknown law or member; the message lists the choices.
+    """
+    _check_law(law)
+    if member not in THESIS_MEMBER_SEEDS:
+        raise KeyError(f"unknown member {member!r}; expected one of {list(THESIS_MEMBER_SEEDS)}")
+    return root / f"{law}{tag}_N{PRODUCTION_N}_{member}"
+
+
+def pool_dir(law: str, *, root: Path = RUNS_ROOT, tag: str = "") -> Path:
+    """Directory of the pool of all members; arguments as for :func:`member_dir`."""
+    _check_law(law)
+    return root / f"{law}{tag}_N{PRODUCTION_N * len(THESIS_MEMBER_SEEDS)}_pooled"
+
+
+def require_run(path: Path, driver: str) -> Path:
+    """Return ``path``, or name the script that makes it.
+
+    Parameters
+    ----------
+    path : Path
+        Run directory, or a file in one.
+    driver : str
+        File name of the script under ``scripts/`` that writes it.
+
+    Raises
+    ------
+    FileNotFoundError
+        ``path`` does not exist.
+    """
+    if not path.exists():
+        raise FileNotFoundError(f"{path} is missing; make it with scripts/{driver}")
+    return path
 
 
 #: Seeded hard-sphere runs behind the legacy figures: run directory -> builder.

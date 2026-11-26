@@ -9,8 +9,14 @@ from pathlib import Path
 
 import pytest
 
-from i2_helium_md.presets import LEGACY_THESIS_RUNS, THESIS_MEMBER_SEEDS, THESIS_PRESETS
-from i2_helium_md.simulation.thesis_runs import TABLES_ROOT, member_dir, pool_dir
+from i2_helium_md.presets import (
+    LEGACY_THESIS_RUNS,
+    THESIS_MEMBER_SEEDS,
+    THESIS_PRESETS,
+    TABLES_ROOT,
+    member_dir,
+    pool_dir,
+)
 from scripts.tier0_runs import tier0_runs
 
 ROOT = Path(__file__).resolve().parents[1]

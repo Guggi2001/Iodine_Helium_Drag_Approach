@@ -64,8 +64,7 @@ from matplotlib.patches import Patch  # noqa: E402
 from matplotlib.transforms import blended_transform_factory  # noqa: E402
 
 from i2_helium_md.physics.constants import DENSITY_DROPLET, EV, U  # noqa: E402
-from i2_helium_md.presets import LEGACY_THESIS_RUNS  # noqa: E402
-from i2_helium_md.simulation.thesis_runs import RUNS_ROOT, require_run  # noqa: E402
+from i2_helium_md.presets import LEGACY_THESIS_RUNS, RUNS_ROOT, require_run  # noqa: E402
 
 STEM = "fig_continuum_drag"
 #: eV/A -> amu A/ps^2

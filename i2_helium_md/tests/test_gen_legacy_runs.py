@@ -8,10 +8,9 @@ import numpy as np
 import pytest
 
 from i2_helium_md import presets
-from i2_helium_md.presets import LEGACY_THESIS_RUNS, same_model
+from i2_helium_md.presets import LEGACY_THESIS_RUNS, same_model, RUNS_ROOT
 from i2_helium_md.simulation import battery
 from i2_helium_md.simulation.battery import RunDirectoryMismatch
-from i2_helium_md.simulation.thesis_runs import RUNS_ROOT
 import scripts.gen_legacy_runs as script
 from i2_helium_md.simulation.run_directory import RunDirectory
 

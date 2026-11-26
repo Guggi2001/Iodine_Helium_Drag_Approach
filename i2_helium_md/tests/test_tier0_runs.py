@@ -15,11 +15,10 @@ from pathlib import Path
 import pytest
 
 from i2_helium_md import DRAG_BUNDLE_CATALOG, load_capped_cc, resolve_drag_bundle_dir
-from i2_helium_md.presets import same_model
+from i2_helium_md.presets import same_model, RUNS_ROOT
 from i2_helium_md.simulation import battery
 from i2_helium_md.simulation.battery import LOCK_NAME, RunDirectoryMismatch
 from i2_helium_md.simulation.run_directory import RunDirectory
-from i2_helium_md.simulation.thesis_runs import RUNS_ROOT
 from scripts import gen_tier0_runs, tier0_runs
 from scripts.extraction import method_b_g412_ridge as ridge
 from scripts.tier0_runs import (

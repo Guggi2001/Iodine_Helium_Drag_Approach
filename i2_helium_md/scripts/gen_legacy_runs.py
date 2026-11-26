@@ -115,12 +115,11 @@ from i2_helium_md import (  # noqa: E402
     single_pulse_droplet_distribution,
 )
 from i2_helium_md.config import SimConfig  # noqa: E402
-from i2_helium_md.presets import LEGACY_THESIS_RUNS  # noqa: E402
+from i2_helium_md.presets import LEGACY_THESIS_RUNS, RUNS_ROOT  # noqa: E402
 from i2_helium_md.simulation.battery import run_neutral_and_ion  # noqa: E402
 from i2_helium_md.simulation.ion import run_ion_propagation  # noqa: E402
 from i2_helium_md.simulation.neutral import run_neutral_propagation  # noqa: E402
 from i2_helium_md.simulation.run_directory import RunDirectory  # noqa: E402
-from i2_helium_md.simulation.thesis_runs import RUNS_ROOT  # noqa: E402
 
 OUTPUT_ROOT = RUNS_ROOT
 PRODUCTION_OVERRIDES = (

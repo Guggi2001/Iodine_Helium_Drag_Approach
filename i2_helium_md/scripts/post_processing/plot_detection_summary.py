@@ -60,7 +60,7 @@ from i2_helium_md.simulation.detection_stage import (  # noqa: E402
     STATE_REASONS,
     load_detection_result,
 )
-from i2_helium_md.simulation.thesis_runs import require_run  # noqa: E402
+from i2_helium_md.presets import require_run  # noqa: E402
 
 from summary_sections import (  # noqa: E402
     _SectionSkipped,

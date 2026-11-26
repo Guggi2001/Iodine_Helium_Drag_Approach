@@ -44,10 +44,9 @@ from i2_helium_md.config import (  # noqa: E402
     SimConfig,
 )
 from i2_helium_md.physics.drag import _REQUIRED_COEFF_KEYS  # noqa: E402
-from i2_helium_md.presets import CALIBRATION_RIDGE_ROOT  # noqa: E402
+from i2_helium_md.presets import CALIBRATION_RIDGE_ROOT, RUNS_ROOT, require_run  # noqa: E402
 from i2_helium_md.simulation.battery import TWO_STAGE_ARTIFACTS, is_finished  # noqa: E402
 from i2_helium_md.simulation.run_directory import RunDirectory  # noqa: E402
-from i2_helium_md.simulation.thesis_runs import RUNS_ROOT, require_run  # noqa: E402
 from scripts.extraction.method_b_g412_ridge import (  # noqa: E402
     BOUND_DT_ION_PS,
     BOUND_ION_TIME_PS,

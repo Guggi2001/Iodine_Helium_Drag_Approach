@@ -61,14 +61,13 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
-from i2_helium_md.presets import tddft_reference_path  # noqa: E402
+from i2_helium_md.presets import tddft_reference_path, require_run  # noqa: E402
 from i2_helium_md.postprocess import (  # noqa: E402
     HedftTrajectory,
     load_hedft_trajectory,
 )
 from i2_helium_md.simulation.checkpoint import IonCheckpoint  # noqa: E402
 from i2_helium_md.simulation.run_directory import RunDirectory  # noqa: E402
-from i2_helium_md.simulation.thesis_runs import require_run  # noqa: E402
 
 
 # Color and style constants ----------------------------------------------------

@@ -85,7 +85,7 @@ colors = [plasma_colors(i) for i in np.linspace(0, 1,10)]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from i2_helium_md.presets import tddft_reference_path  # noqa: E402
+from i2_helium_md.presets import tddft_reference_path, require_run  # noqa: E402
 from scripts.post_processing.thesis_style import (  # noqa: E402
     FONT,
     HEDFT_V1_LINE,
@@ -153,7 +153,6 @@ from i2_helium_md.config import SimConfig  # noqa: E402
 from i2_helium_md.simulation.checkpoint import IonCheckpoint  # noqa: E402
 from i2_helium_md.simulation.ion_propagation_step import _E_kin_eV  # noqa: E402
 from i2_helium_md.simulation.run_directory import RunDirectory  # noqa: E402
-from i2_helium_md.simulation.thesis_runs import require_run  # noqa: E402
 
 
 # The calibration figures sit side by side in the thesis: half the text width,

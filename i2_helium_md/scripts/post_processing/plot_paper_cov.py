@@ -94,7 +94,7 @@ from i2_helium_md.postprocess.paper_cov import (  # noqa: E402
 from i2_helium_md.postprocess import paper_cov_plotting as covplot  # noqa: E402
 from i2_helium_md.postprocess.paper_v2 import max_normalise  # noqa: E402
 from i2_helium_md.simulation.run_directory import RunDirectory  # noqa: E402
-from i2_helium_md.simulation.thesis_runs import require_run  # noqa: E402
+from i2_helium_md.presets import require_run  # noqa: E402
 
 
 def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:

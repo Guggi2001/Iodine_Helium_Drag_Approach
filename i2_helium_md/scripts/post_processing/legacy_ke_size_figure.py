@@ -100,7 +100,7 @@ from i2_helium_md.postprocess import (  # noqa: E402
     load_ihe_ked_reference,
 )
 from i2_helium_md.simulation.run_directory import RunDirectory  # noqa: E402
-from i2_helium_md.simulation.thesis_runs import require_run  # noqa: E402
+from i2_helium_md.presets import require_run  # noqa: E402
 from scripts.post_processing.tier2_b2_thesis_figure import (  # noqa: E402
     FIG_B2_1,
     FIG_B2_2,

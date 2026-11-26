@@ -257,7 +257,7 @@ from i2_helium_md.postprocess.tier2_confirmation import (  # noqa: E402
     solvated_renormalized,
 )
 from i2_helium_md.simulation.detection_stage import load_detection_result  # noqa: E402
-from i2_helium_md.simulation.thesis_runs import require_run  # noqa: E402
+from i2_helium_md.presets import require_run  # noqa: E402
 from scripts.post_processing.anchors import report, row_differences  # noqa: E402
 from summary_sections import (  # noqa: E402
     DETECTED_KE_INCLUDE_SIM_SE,

@@ -54,7 +54,7 @@ from i2_helium_md.postprocess.tier2_confirmation import (  # noqa: E402
     solvated_renormalized,
 )
 from i2_helium_md.simulation.detection_stage import load_detection_result  # noqa: E402
-from i2_helium_md.simulation.thesis_runs import (  # noqa: E402
+from i2_helium_md.presets import (  # noqa: E402
     TABLES_ROOT,
     pool_dir,
     require_run,

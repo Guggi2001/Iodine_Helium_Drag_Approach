@@ -85,13 +85,13 @@ from i2_helium_md.postprocess.emission_chord import (  # noqa: E402
     emission_chords,
 )
 from i2_helium_md.postprocess.ihe_ked import load_ihe_ked_reference  # noqa: E402
-from i2_helium_md.presets import THESIS_MEMBER_SEEDS  # noqa: E402
-from i2_helium_md.simulation.detection_stage import load_detection_result  # noqa: E402
-from i2_helium_md.simulation.thesis_runs import (  # noqa: E402
+from i2_helium_md.presets import (  # noqa: E402
+    THESIS_MEMBER_SEEDS,
     TABLES_ROOT,
     member_dir,
     require_run,
 )
+from i2_helium_md.simulation.detection_stage import load_detection_result  # noqa: E402
 from scripts.post_processing.thesis_style import (  # noqa: E402
     THESIS_NAMES,
     CONTRAST_COLOR,

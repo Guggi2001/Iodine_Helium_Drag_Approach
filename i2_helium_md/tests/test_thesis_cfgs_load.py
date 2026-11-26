@@ -10,9 +10,8 @@ from pathlib import Path
 
 import pytest
 
-from i2_helium_md.presets import THESIS_MEMBER_SEEDS
+from i2_helium_md.presets import THESIS_MEMBER_SEEDS, RUNS_ROOT, member_dir, pool_dir
 from i2_helium_md.simulation.run_directory import RunDirectory
-from i2_helium_md.simulation.thesis_runs import RUNS_ROOT, member_dir, pool_dir
 
 LAWS = ("B2", "B3", "h405")
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "thesis_laws"

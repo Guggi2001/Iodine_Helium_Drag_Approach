@@ -152,15 +152,17 @@ from matplotlib.ticker import MaxNLocator  # noqa: E402
 
 from i2_helium_md.postprocess.battery_score import format_table, write_rows_csv  # noqa: E402
 from i2_helium_md.postprocess.emission_chord import emission_chords  # noqa: E402
-from i2_helium_md.presets import THESIS_MEMBER_SEEDS  # noqa: E402
+from i2_helium_md.presets import (  # noqa: E402
+    THESIS_MEMBER_SEEDS,
+    TABLES_ROOT,
+    member_dir,
+    require_run,
+)
 from i2_helium_md.simulation.detection_stage import load_detection_result  # noqa: E402
 from i2_helium_md.simulation.ion_propagation_step import _E_kin_eV  # noqa: E402
 from i2_helium_md.simulation.run_directory import RunDirectory  # noqa: E402
 from i2_helium_md.simulation.stage1_events import (  # noqa: E402
     KIND_SHED, STAGE1_EVENTS_FILENAME, load_stage1_events, replay_n_shell,
-)
-from i2_helium_md.simulation.thesis_runs import (  # noqa: E402
-    TABLES_ROOT, member_dir, require_run,
 )
 from scripts.post_processing.anchors import report, row_differences  # noqa: E402
 

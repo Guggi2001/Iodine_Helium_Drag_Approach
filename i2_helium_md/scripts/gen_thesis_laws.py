@@ -27,15 +27,14 @@ from i2_helium_md.postprocess.battery_score import (  # noqa: E402
     score_pool,
     write_rows_csv,
 )
-from i2_helium_md.presets import THESIS_MEMBER_SEEDS, THESIS_PRESETS  # noqa: E402
+from i2_helium_md.presets import THESIS_MEMBER_SEEDS, THESIS_PRESETS, RUNS_ROOT  # noqa: E402
 from i2_helium_md.simulation.battery import (  # noqa: E402
     POOL_ARTIFACTS,
     is_finished,
     pool_battery,
     run_battery,
 )
-from i2_helium_md.simulation import thesis_runs  # noqa: E402
-from i2_helium_md.simulation.thesis_runs import RUNS_ROOT  # noqa: E402
+from i2_helium_md import presets  # noqa: E402
 
 # =============================================================================
 # USER SETTINGS
@@ -59,12 +58,12 @@ def member_dir(law: str, member: str) -> Path:
     """Run directory of one member."""
     if RUN_SIZE == "smoke":
         return OUTPUT_ROOT / "smoke" / f"{law}{TAG}_N{SMOKE['num_molecules']}_{member}"
-    return thesis_runs.member_dir(law, member, root=OUTPUT_ROOT, tag=TAG)
+    return presets.member_dir(law, member, root=OUTPUT_ROOT, tag=TAG)
 
 
 def pool_dir(law: str) -> Path:
     """Directory of the six-member pool."""
-    return thesis_runs.pool_dir(law, root=OUTPUT_ROOT, tag=TAG)
+    return presets.pool_dir(law, root=OUTPUT_ROOT, tag=TAG)
 
 
 def scores_csv() -> Path:

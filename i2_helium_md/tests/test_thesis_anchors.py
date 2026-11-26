@@ -11,8 +11,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from i2_helium_md.presets import THESIS_MEMBER_SEEDS
-from i2_helium_md.simulation.thesis_runs import RUNS_ROOT, TABLES_ROOT, member_dir, pool_dir
+from i2_helium_md.presets import THESIS_MEMBER_SEEDS, RUNS_ROOT, TABLES_ROOT, member_dir, pool_dir
 from scripts.post_processing import (
     anchors,
     tier0_law_figure,

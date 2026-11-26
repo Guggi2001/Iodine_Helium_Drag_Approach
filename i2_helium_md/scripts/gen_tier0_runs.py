@@ -53,7 +53,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from i2_helium_md.simulation.battery import run_neutral_and_ion  # noqa: E402
-from i2_helium_md.simulation.thesis_runs import RUNS_ROOT  # noqa: E402
+from i2_helium_md.presets import RUNS_ROOT  # noqa: E402
 from scripts.tier0_runs import (  # noqa: E402
     TIER0_M_EFF_AMU,
     build_tier0_cfg,

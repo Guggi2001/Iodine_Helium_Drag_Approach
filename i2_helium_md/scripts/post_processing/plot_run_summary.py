@@ -73,7 +73,7 @@ from i2_helium_md.postprocess import (  # noqa: E402
     radial_distribution_evolution,
 )
 from i2_helium_md.simulation.run_directory import RunDirectory  # noqa: E402
-from i2_helium_md.simulation.thesis_runs import require_run  # noqa: E402
+from i2_helium_md.presets import require_run  # noqa: E402
 
 # Shared section builders (rule 1: one implementation per recipe, used by
 # this script and plot_detection_summary.py alike). The module lives next

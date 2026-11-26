@@ -66,7 +66,7 @@ from i2_helium_md.postprocess._smoothing import (  # noqa: E402
     normalise_trace,
 )
 from i2_helium_md.simulation.run_directory import RunDirectory  # noqa: E402
-from i2_helium_md.simulation.thesis_runs import require_run  # noqa: E402
+from i2_helium_md.presets import require_run  # noqa: E402
 
 
 def main() -> int:
