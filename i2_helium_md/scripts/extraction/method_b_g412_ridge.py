@@ -73,11 +73,9 @@ from i2_helium_md.extraction.trajectory_matching import (  # noqa: E402
     LQ_FIXED_C,
     _git_branch,
     build_case_setup,
-    evaluate_form_objective,
     fit_form_trajectory_matching,
 )
 from i2_helium_md.physics.constants import MASS_HE_AMU, MASS_I_ION_AMU  # noqa: E402
-from i2_helium_md.physics.drag import LINEAR_QUADRATIC  # noqa: E402
 from i2_helium_md.physics.helium_density import rho_he_ratio  # noqa: E402
 from i2_helium_md.postprocess import load_hedft_trajectory  # noqa: E402
 from i2_helium_md.presets import CALIBRATION_RIDGE_ROOT, tddft_reference_path  # noqa: E402
@@ -399,5 +397,4 @@ if __name__ == "__main__":
     if mode == "bound_m21":   # labels: floats = refit ridge points, names = checks
         labels = tuple(args[1:]) or (*G11_CHECK_POINTS, *(f"{c:g}" for c in C_GRID))
         raise SystemExit(main(mode, labels))
-    default_c = G414_C_FINE if mode.endswith("414") else C_GRID
     raise SystemExit(main(mode, tuple(float(x) for x in args[1:]) or C_GRID))

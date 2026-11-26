@@ -9,22 +9,14 @@ nor in ``postprocess/`` (analysis of finished runs) nor ``simulation/``
 
 from .trajectory_matching import (
     CaseSetup,
-    ObjectiveResult,
-    TrajectoryMatchingFit,
     build_case_setup,
-    evaluate_objective,
-    fit_trajectory_matching,
-    sensitivity_halfwidths,
-    write_fit_parameters,
+    evaluate_form_objective,
+    fit_form_trajectory_matching,
 )
 
 __all__ = [
     "CaseSetup",
-    "ObjectiveResult",
-    "TrajectoryMatchingFit",
     "build_case_setup",
-    "evaluate_objective",
-    "fit_trajectory_matching",
-    "sensitivity_halfwidths",
-    "write_fit_parameters",
+    "evaluate_form_objective",
+    "fit_form_trajectory_matching",
 ]

@@ -4,10 +4,8 @@ Covers the G4.3 code changes, all without production MD:
 
 1. gate pass-through into the extraction setup (``build_case_setup(cfg_overrides=)``);
 2. the escape criterion reads the *potential* width, not the drag-gate width;
-3. the ``shared_linear`` joint variant and the ``shared_cubic`` /
-   ``shared_linear_cubic`` aliases (stub landscape, as in
-   ``test_extraction_trajectory_matching``);
-4. bundles stamp the gate / bundle id; the loader round-trips them;
+3. the loader round-trips stamped bundles (the shared-fit writer and its
+   variants were removed in handover P5);
 5. the §6.5.2 gate<->bundle guard and the bundle-id guard at config load;
 6. the ``drag_bundle`` selector: catalog <-> config enum identity,
    ``build_drag_cfg`` brings a stamped bundle's gate along, export folders.
@@ -25,30 +23,26 @@ from i2_helium_md import presets as presets_mod
 from i2_helium_md.config import drag_gate_steepness
 from i2_helium_md.extraction.trajectory_matching import (
     CaseSetup,
-    SHARED_3PARAM,
-    SHARED_CUBIC,
-    SHARED_LINEAR,
-    SHARED_LINEAR_CUBIC,
-    SHARED_PURE_CUBIC,
     build_case_setup,
-    evaluate_objective,
-    fit_shared_trajectory_matching,
-    joint_sensitivity_halfwidths,
-    write_shared_fit_parameters,
+    evaluate_form_objective,
 )
 from i2_helium_md.physics.drag import DragCoefficients
 from i2_helium_md.presets import (
     DRAG_BUNDLE_CATALOG,
     load_drag_bundle,
-    load_drag_coefficients,
     resolve_drag_bundle_dir,
 )
 
 from .test_extraction_trajectory_matching import (  # type: ignore
     _TRUE,
-    _joint_setups,
     _make_stub_run_fn,
 )
+
+
+def _evaluate(setup, run_fn):
+    """The linear_cubic objective at the stub optimum ``_TRUE``."""
+    return evaluate_form_objective("linear_cubic", {"a": _TRUE[0], "b": _TRUE[1]},
+                                   _TRUE[2], setup, run_fn=run_fn)
 
 _M_EFF = 202.953908
 _GATE_3P5 = {"drag_spatial_gate": "erf_independent", "drag_gate_steepness": 3.5}
@@ -149,14 +143,14 @@ class TestEscapeOnPotentialWidth:
         # a 3.5 A gate -- outside the density gate, inside 2*14.2 A of well.
         t_grid, ref = grid
         setup = _setup(SimConfig(**_GATE_3P5), t_grid, ref)
-        res = evaluate_objective(_TRUE, setup, run_fn=_make_stub_run_fn(t_grid, ref))
+        res = _evaluate(setup, _make_stub_run_fn(t_grid, ref))
         assert res.escape_fraction == 0.0
         assert res.penalty_Aps > 0.0
 
     def test_legacy_gate_unchanged(self, grid):
         t_grid, ref = grid
         setup = _setup(SimConfig(), t_grid, ref)
-        res = evaluate_objective(_TRUE, setup, run_fn=_make_stub_run_fn(t_grid, ref))
+        res = _evaluate(setup, _make_stub_run_fn(t_grid, ref))
         assert res.escape_fraction == 1.0
 
     def test_candidate_bundle_stamped_with_run_gate(self, grid):
@@ -168,104 +162,14 @@ class TestEscapeOnPotentialWidth:
             seen["stamp"] = cfg.drag_coefficients.extraction_gate_steepness_angstrom
             return stub(cfg, neutral)
 
-        evaluate_objective(_TRUE, _setup(SimConfig(**_GATE_3P5), t_grid, ref),
-                           run_fn=run_fn)
+        _evaluate(_setup(SimConfig(**_GATE_3P5), t_grid, ref), run_fn)
         assert seen["stamp"] == 3.5
 
 
 # ---------------------------------------------------------------------------
-# 3. shared_linear variant + aliases
-# ---------------------------------------------------------------------------
-class TestFamilies:
-    def test_shared_linear_fixes_b_to_zero_and_recovers_a(self, grid):
-        t_grid, ref = grid
-        true = (14.0, 0.0, 0.20)
-        setups, run_fn = _joint_setups(t_grid, ref, {"18A": true, "9A": true})
-        fit = fit_shared_trajectory_matching(
-            setups, variant=SHARED_LINEAR, anchors=(14.0, 2.0),
-            run_fn=run_fn, maxfev_per_start=400, extra_starts=False,
-            prescan_e_bind_eV=[0.15, 0.2, 0.25],
-        )
-        assert fit.variant == SHARED_LINEAR
-        assert fit.best.b == 0.0  # fixed, not fitted
-        assert fit.best.a == pytest.approx(true[0], rel=0.01)
-        assert set(fit.best.e_bind_eV.values()).pop() == pytest.approx(true[2], abs=0.005)
-        # b fixed at 0 -> half-width 0 by convention.
-        _, hw_b, _ = joint_sensitivity_halfwidths(setups, fit.best, run_fn=run_fn)
-        assert hw_b == 0.0
-
-    @pytest.mark.parametrize(
-        "alias, engine",
-        [(SHARED_CUBIC, SHARED_PURE_CUBIC), (SHARED_LINEAR_CUBIC, SHARED_3PARAM)],
-    )
-    def test_alias_runs_engine_unchanged_but_keeps_its_name(self, grid, alias, engine):
-        t_grid, ref = grid
-        setups, run_fn = _joint_setups(t_grid, ref, {"18A": _TRUE, "9A": _TRUE})
-        kw = dict(anchors=(14.0, 2.0), run_fn=run_fn, maxfev_per_start=60,
-                  extra_starts=True, prescan_e_bind_eV=[0.15, 0.2, 0.25])
-        fa = fit_shared_trajectory_matching(setups, variant=alias, **kw)
-        fe = fit_shared_trajectory_matching(setups, variant=engine, **kw)
-        assert fa.variant == alias and fe.variant == engine
-        assert fa.n_evaluations == fe.n_evaluations
-        for ra, re_ in zip(fa.starts, fe.starts):
-            assert (ra.a, ra.b, ra.e_bind_eV, ra.objective) == (
-                re_.a, re_.b, re_.e_bind_eV, re_.objective)
-
-    def test_gate_provenance_recorded_and_mismatch_refused(self, grid):
-        t_grid, ref = grid
-        setups, run_fn = _joint_setups(t_grid, ref, {"18A": _TRUE, "9A": _TRUE})
-        for s in setups.values():
-            s.cfg_base = SimConfig(**_GATE_3P5)
-        fit = fit_shared_trajectory_matching(
-            setups, variant=SHARED_CUBIC, anchors=(14.0, 2.0), run_fn=run_fn,
-            maxfev_per_start=5, extra_starts=False, prescan_e_bind_eV=[0.2],
-        )
-        assert (fit.drag_spatial_gate, fit.gate_steepness_angstrom,
-                fit.potential_steepness_angstrom) == ("erf_independent", 3.5, 14.2)
-        setups["9A"].cfg_base = SimConfig()
-        with pytest.raises(ValueError, match="spatial gate"):
-            fit_shared_trajectory_matching(
-                setups, variant=SHARED_CUBIC, anchors=(14.0, 2.0), run_fn=run_fn,
-            )
-
-
-# ---------------------------------------------------------------------------
-# 4. Bundle stamps: writer -> loader round trip
+# 3. Bundle stamps: the loader
 # ---------------------------------------------------------------------------
 class TestBundleStamps:
-    def test_writer_stamps_and_loader_round_trips(self, grid, tmp_path):
-        t_grid, ref = grid
-        setups, stub = _joint_setups(t_grid, ref, {"18A": _TRUE, "9A": _TRUE})
-        for s in setups.values():
-            s.cfg_base = SimConfig(**_GATE_3P5)
-
-        def run_fn(cfg, neutral):
-            # The stub parks ions at 3 x gate width (10.5 A here), inside the
-            # 14.2 A well; move them past 2 x potential width so they escape.
-            ion = stub(cfg, neutral)
-            ion.positions_x = ion.positions_x + 3.0 * cfg.potential_steepness
-            return ion
-
-        fit = fit_shared_trajectory_matching(
-            setups, variant=SHARED_CUBIC, anchors=(14.0, 2.0), run_fn=run_fn,
-            maxfev_per_start=5, extra_starts=False, prescan_e_bind_eV=[0.2],
-        )
-        fit.a_err, fit.b_err, fit.e_bind_err_eV, fit.uncertainty_model = 0, 0.1, 0.01, "x"
-        out = write_shared_fit_parameters(
-            fit, tmp_path, bundle_id="LQ",
-            density_width_source="src", held_out_axis="none (stage-2 only)",
-        )
-        raw = json.loads(out.read_text(encoding="utf-8"))
-        assert raw["variant"] == SHARED_CUBIC
-        assert raw["drag_spatial_gate"] == "erf_independent"
-        assert raw["drag_gate_steepness_angstrom"] == 3.5
-        assert raw["potential_steepness_angstrom"] == 14.2
-        assert raw["bundle_id"] == "LQ"
-        assert raw["held_out_axis"] == "none (stage-2 only)"
-        coeffs = load_drag_coefficients(tmp_path, expected_m_eff_amu=_M_EFF)
-        assert coeffs.extraction_gate_steepness_angstrom == 3.5
-        assert coeffs.bundle_id == "LQ"
-
     def test_legacy_bundle_loads_unstamped(self):
         coeffs = load_drag_bundle("CC", expected_m_eff_amu=_M_EFF)
         assert coeffs.extraction_gate_steepness_angstrom is None
