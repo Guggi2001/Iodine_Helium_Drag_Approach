@@ -611,3 +611,4 @@ tests/test_thesis_anchors.py,test,,,keep,P3
 tests/test_thesis_runs.py,test,,,keep,P3
 tests/test_tier0_runs.py,test,,,rewire,reads options that change: drag_form drag_gate_steepness drag_spatial_gate mass_scenario
 docs/superpowers/plans/2026-11-25-handover-p4.md,doc,,,keep,removed in P6
+docs/superpowers/plans/2026-11-26-handover-p5.md,doc,,,keep,removed in P6
