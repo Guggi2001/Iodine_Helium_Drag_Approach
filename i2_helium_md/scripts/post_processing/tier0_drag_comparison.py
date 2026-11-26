@@ -62,7 +62,7 @@ RUN_NAME: str | None = "tier0_18A_B2"
 # CASE / N / RUN_TAG) the run was generated with by scripts/gen_tier0_runs.py.
 VARIANT = "LQ"
 N = 50
-RUN_TAG = "B2m21"  # set to the same marker used in gen_tier0_runs.py for a tuned run
+RUN_TAG = ""  # set to the same marker used in gen_tier0_runs.py for a tuned run
 
 # Show the figure window. Off for headless / batch use.
 SHOW_FIGURE = True

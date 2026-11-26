@@ -7,7 +7,6 @@ from i2_helium_md import SimConfig, single_pulse_N2000
 from i2_helium_md.physics.constants import EV, U
 from i2_helium_md.physics.potentials import (
     I2_X_STATE,
-    MorseParams,
     _gaussian,
     _morse_a,
     droplet_force,

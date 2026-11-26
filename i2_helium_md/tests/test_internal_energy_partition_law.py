@@ -29,10 +29,9 @@ from i2_helium_md.config import (
     SimConfig,
     check_internal_energy_partition_config,
 )
-from i2_helium_md.physics.constants import N_STAR, U
+from i2_helium_md.physics.constants import N_STAR
 from i2_helium_md.physics.dissociation_ladder import ladder_cumsum, resolve_ladder
 from i2_helium_md.physics.internal_energy_budget import sigma_partition_factor
-from i2_helium_md.physics.shell_schedule import ANCHOR_N_START, complex_mass_amu
 from i2_helium_md.presets import single_pulse_N2000, single_pulse_N2000_drag
 from i2_helium_md.simulation.checkpoint import NeutralCheckpoint
 from i2_helium_md.simulation.ion_initial_state import build_initial_ion_state

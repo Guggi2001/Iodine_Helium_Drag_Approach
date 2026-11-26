@@ -42,7 +42,7 @@ M_EFF_AMU = None   # fixed ion mass [amu]; None = I+ + 21 He (G11.2)
 
 # Marker appended to the run-dir name; set the same value in
 # tier0_drag_comparison.py to score the run.
-RUN_TAG = "B2m21"
+RUN_TAG = ""
 
 # =============================================================================
 # PROJECT IMPORT SETUP

@@ -75,8 +75,8 @@ from i2_helium_md.extraction.trajectory_matching import (  # noqa: E402
     build_case_setup,
     fit_form_trajectory_matching,
 )
-from i2_helium_md.physics.constants import MASS_HE_AMU, MASS_I_ION_AMU  # noqa: E402
 from i2_helium_md.physics.helium_density import rho_he_ratio  # noqa: E402
+from i2_helium_md.physics.shell_schedule import complex_mass_amu  # noqa: E402
 from i2_helium_md.postprocess import load_hedft_trajectory  # noqa: E402
 from i2_helium_md.presets import CALIBRATION_RIDGE_ROOT, tddft_reference_path  # noqa: E402
 from i2_helium_md.simulation.battery import run_neutral_and_ion  # noqa: E402
@@ -93,7 +93,7 @@ GATE_WIDTH_A = float(GATE_OVERRIDES["drag_gate_steepness"])
 # G11.2: extraction mass = I+ + 21 He under the production m(n) convention
 # (constants.py), so the fit mass equals production's n0 = 21 start exactly.
 G11_N_HE = 21
-G11_M_EFF_AMU = MASS_I_ION_AMU + G11_N_HE * MASS_HE_AMU   # 210.9546 amu
+G11_M_EFF_AMU = complex_mass_amu(G11_N_HE)   # 210.9546 amu
 G11_RIDGE_DIR = CALIBRATION_RIDGE_ROOT / "ridge"
 G11_BOUND_DIR = CALIBRATION_RIDGE_ROOT / "exit_bound_9A"
 # Committed production points re-scored unchanged at m = 21 (label -> c;

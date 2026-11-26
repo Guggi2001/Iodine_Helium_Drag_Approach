@@ -133,7 +133,7 @@ from typing import Optional
 import numpy as np
 
 from ..config import SimConfig, check_detection_config
-from ..physics.constants import MASS_HE_AMU, MASS_I_ION_AMU, U
+from ..physics.constants import MASS_HE_AMU, U
 from ..physics.coulomb_closure import (
     fixed_centre_coulomb_asymptote,
     two_body_coulomb_asymptote,
@@ -145,6 +145,7 @@ from ..physics.interactions import ion_interaction_potential
 from ..physics.internal_energy_budget import dE_int_shed_eV
 from ..physics.mass_jump import cold_shed, continuous_velocity_shed
 from ..physics.potentials import droplet_potential
+from ..physics.shell_schedule import complex_mass_amu
 from .checkpoint import check_biphasic_seed_checkpoint, stage_stream_rng
 from .ion import drag_gate_steepness
 from .ion_propagation_step import (
@@ -717,7 +718,7 @@ def run_detection_stage(
 
     # m <-> n lockstep (the biphasic_step Q3 guard, cheap structural catch).
     if not np.allclose(
-        m_amu_out, MASS_I_ION_AMU + n_out * MASS_HE_AMU, rtol=0.0, atol=1e-6,
+        m_amu_out, complex_mass_amu(n_out), rtol=0.0, atol=1e-6,
     ):
         raise AssertionError(
             "detection stage m<->n consistency drift: mass and n disagree "

@@ -432,6 +432,7 @@ tests/test_run_directory.py,test,,,rewire,reads options that change: dissociatio
 tests/test_gen_legacy_runs.py,test,,,keep,
 tests/test_gen_thesis_laws.py,test,,,keep,
 tests/test_self_bound_gate_release.py,test,,,rewire,reads options that change: cooling_spatial_gate evaporation_shed_convention gate_onset_override_eV mass_scenario self_bound_gate_release
+tests/test_shell_mass.py,test,,,keep,
 tests/test_shell_schedule.py,test,,,rewire,"covers kept and removed code, or imports a moved script"
 tests/test_size_distribution.py,test,,,keep,
 tests/test_solvation_cooling.py,test,,,keep,

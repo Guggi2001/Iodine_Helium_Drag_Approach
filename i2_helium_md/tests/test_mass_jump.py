@@ -21,7 +21,6 @@ from i2_helium_md.physics.mass_jump import (
     capture,
     capture_velocity_components,
     cold_shed,
-    cold_shed_velocity_components,
     continuous_velocity_shed,
     kick_factor,
 )

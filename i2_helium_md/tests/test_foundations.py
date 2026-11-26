@@ -1,7 +1,5 @@
 """Sanity tests for the foundational modules (Steps 1-3)."""
 
-import math
-
 import pytest
 
 from i2_helium_md import (

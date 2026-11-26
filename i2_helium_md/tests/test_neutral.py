@@ -1,8 +1,6 @@
 """Tests for i2_helium_md/simulation/neutral.py driver."""
 
 from dataclasses import replace
-import math
-from pathlib import Path
 
 import numpy as np
 import pytest

@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from i2_helium_md import SimConfig, single_pulse_N2000
+from i2_helium_md import single_pulse_N2000
 from i2_helium_md.physics.constants import MASS_I_AMU, U
 from i2_helium_md.physics.interactions import (
     _pair_geometry,

@@ -64,9 +64,9 @@ from ..physics.internal_energy_budget import pickup_bath_release_eV
 from ..physics.pickup import pickup_step_components
 from ..physics.solvation_cooling import e_infinity_eV, newton_cool_step
 from ..physics.drag import REALIZED_FORMS
-from ..physics.interactions import partner_interaction_ion
 from ..physics.leapfrog import make_ion_step
 from ..physics.potentials import droplet_potential
+from ..physics.shell_schedule import complex_mass_amu
 
 #: Tight tolerance [amu] for the per-step ``m == m_I+ + n*m_He`` consistency assert
 #: (Slice G; the reduced-mass resets produce exact +/- m_He, so the residual is
@@ -581,13 +581,13 @@ def biphasic_step_fired(
     # m <-> n consistency (deferred Phase-B Q3 guard, owned here): the two
     # bookkeepings must never drift (a cheap structural catch on a channel/reset bug).
     if not np.allclose(
-        m_p_amu, MASS_I_ION_AMU + n_p * MASS_HE_AMU,
+        m_p_amu, complex_mass_amu(n_p),
         rtol=0.0, atol=_M_N_CONSISTENCY_TOL_AMU,
     ):
         raise AssertionError(
             "biphasic_step m<->n consistency drift: mass and n_shell disagree beyond "
             f"{_M_N_CONSISTENCY_TOL_AMU} amu (max gap "
-            f"{float(np.max(np.abs(m_p_amu - (MASS_I_ION_AMU + n_p * MASS_HE_AMU)))):.3e} "
+            f"{float(np.max(np.abs(m_p_amu - complex_mass_amu(n_p)))):.3e} "
             "amu). The pickup/evaporation resets and the integer n counter must stay "
             "in lockstep (the capture / shed operators are the single mass source)."
         )

@@ -1,5 +1,7 @@
-% Generate the averaged I+He high-SNR VMI reference MAT used by the Python
-% paper_v2 pipeline.
+% Generate the averaged I+He high-SNR VMI reference MAT read by the MATLAB
+% exporters export_paper_v2_reference_data.m, export_paper_v3_reference_data.m
+% and export_vmi_reference_data.m (this folder), which write the CSVs under
+% data/reference/paper_v2/, paper_v3/ and vmi_summary/.
 %
 % Replaces the previous personal "generate_high_snr_matfile_data" workflow,
 % which accidentally kept only the first file because of a debug-leftover
@@ -26,13 +28,17 @@
 % Scope: I+He droplet channel only (set 2). Other channels can be added by
 % duplicating the SET block.
 %
-% Output (in-place replacement, MAT v7):
-%   i2_helium_md/old_data/ressumI2HeNI^+He.mat
+% Output (in-place replacement, MAT v7), on the legacy MATLAB share OUT_DIR
+% (USER SETTINGS):
+%   <OUT_DIR>\ressumI2HeNI^+He.mat
 %       res_sum     : averaged plot_processed_VMI struct (1/N sum over N files)
 %       filenumbers : 1xN array of the file IDs that went into res_sum
 %
 % Diagnostic figure:
-%   i2_helium_md/old_data/ressumI2HeNI^+He.fig
+%   <OUT_DIR>\ressumI2HeNI^+He.fig
+%
+% The repository holds no copy of the MAT (the old i2_helium_md/old_data/
+% copy was removed in handover P4; tag thesis-final).
 %
 % Requirements:
 %   - setup_VMI_path_office_flir on the MATLAB path
@@ -76,8 +82,8 @@ VELOCITY_FACTOR = 8.6178;
 % bakes the center into the cached .mat.
 REPROCESS_RAW = true;
 
-% Output location. Matches the existing shipped file path so the Python
-% paper_v2 export reads the new average without any path change.
+% Output location. The path the MATLAB exporters load, so they read the
+% new average without any path change.
 script_dir = fileparts(mfilename('fullpath'));
 OUT_DIR    = ['T:\github synchronized\VMI_matlab\matfile_data_scripts\A_state_paper_figures_single_pulse\high_snr'];
 OUT_NAME   = 'ressumI2HeNI^+He';   % .mat and .fig share this stem
