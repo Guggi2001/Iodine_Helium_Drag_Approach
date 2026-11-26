@@ -18,14 +18,18 @@ from i2_helium_md import (
     load_capped_cc,
     load_drag_bundle,
 )
-from i2_helium_md.config import HISTORICAL_DRAG_BUNDLE_IDS, current_drag_bundle_id
+from i2_helium_md.config import (
+    HISTORICAL_DRAG_BUNDLE_IDS,
+    current_drag_bundle_id,
+    with_current_bundle_ids,
+)
 from i2_helium_md.physics.drag import DragCoefficients
+from i2_helium_md.presets import CALIBRATION_RIDGE_ROOT, same_model
 from i2_helium_md.simulation.run_directory import RunDirectory
-from scripts.gen_tier2_detfix_postpickup import B1W_C, B1W_E_BIND_EV, B3_A
-from scripts.gen_tier2_g413_ridge_battery import ridge_point
-from scripts.tier2_common import cfg_diff_vs_reference, with_current_bundle_ids
 
 _M_EFF = 202.953908
+# B3 = LQ_eff: the effective high-tail cell (a, c, E_bind) of the thesis.
+_B3_A, _B3_C, _B3_E_BIND_EV = 19.8, 1.6, 0.0482
 _OLD_LQ = "srho3p5A18A_linear_quadratic"
 _OLD_CC = "shared_pure_cubic"
 
@@ -105,12 +109,14 @@ class TestCurrentIds:
         run, cfg = _finished_run(tmp_path, old, bundle_id)
         built = with_current_bundle_ids(cfg)
         assert built.drag_bundle == new
-        assert cfg_diff_vs_reference(built, run.cfg_path) == []
+        # same_model ignores both labels, so the nested id is checked on its own
+        assert built.drag_coefficients.bundle_id == current_drag_bundle_id(bundle_id)
+        assert same_model(built, run.load_cfg()) == []
 
     def test_a_real_difference_still_shows(self, tmp_path):
         run, cfg = _finished_run(tmp_path, _OLD_LQ, _OLD_LQ)
         built = dataclasses.replace(with_current_bundle_ids(cfg), seed=7)
-        assert cfg_diff_vs_reference(built, run.cfg_path) == ["seed"]
+        assert same_model(built, run.load_cfg()) == ["seed"]
 
     def test_with_current_bundle_ids_leaves_every_other_field(self, tmp_path):
         _, cfg = _finished_run(tmp_path, _OLD_LQ, _OLD_LQ)
@@ -131,10 +137,10 @@ class TestThesisLaws:
         assert c.extraction_gate_steepness_angstrom == 3.5
         assert c.bundle_id == "LQ"
 
-    def test_lq_eff_is_the_b3_cell_of_the_generator(self):
+    def test_lq_eff_is_the_b3_cell(self):
         c = load_drag_bundle("LQ_eff", expected_m_eff_amu=_M_EFF)
-        assert c.coefficients == {"a": B3_A, "c": B1W_C}
-        assert c.effective_binding_energy_I_ion_eV == B1W_E_BIND_EV
+        assert c.coefficients == {"a": _B3_A, "c": _B3_C}
+        assert c.effective_binding_energy_I_ion_eV == _B3_E_BIND_EV
         assert c.extraction_gate_steepness_angstrom == 3.5
         assert c.bundle_id == "LQ_eff"
 
@@ -148,17 +154,20 @@ class TestThesisLaws:
         assert load_capped_cc() == _stored_coeffs(None)
 
 
+def _ridge_check_point(name):
+    """(a, c, E_bind) of a committed ridge check point; it must pass the bands."""
+    rec = json.loads((CALIBRATION_RIDGE_ROOT / "ridge" / name).read_text(encoding="utf-8"))
+    assert rec["bands_pass"] is True
+    return {"a": rec["a_amu_per_ps"], "c": rec["c_amu_per_A"], "e_bind_eV": rec["e_bind_eV"]}
+
+
 class TestCommittedLaws:
     def test_b2_law_is_the_lq_bundle(self):
         lq = load_drag_bundle("LQ", expected_m_eff_amu=_M_EFF)
-        assert ridge_point(1.6) == {
+        assert _ridge_check_point("check_B2.json") == {
             "a": lq.coefficients["a"], "c": 1.6,
             "e_bind_eV": lq.effective_binding_energy_I_ion_eV}
 
     def test_a5_law(self):
-        assert ridge_point(2.0) == {
+        assert _ridge_check_point("check_A5.json") == {
             "a": 16.71720991124528, "c": 2.0, "e_bind_eV": 0.11747528461884696}
-
-    def test_other_points_are_refused(self):
-        with pytest.raises(ValueError, match="no committed law"):
-            ridge_point(1.8)

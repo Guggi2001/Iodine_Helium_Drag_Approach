@@ -53,8 +53,13 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 # =============================================================================
 CASE = "18A"      # droplet geometry: "9A" or "18A"
 
-# Drag law to score: "LQ", "LQ_eff" or "CC". Must match the LAW (and CASE / N /
-# RUN_TAG) the run was generated with by scripts/gen_tier0_runs.py.
+# Run to score: a thesis run of scripts/gen_tier0_runs.py (tier0_18A_B2_stuck,
+# tier0_18A_B2, tier0_9A_B2, tier0_9A_B3, tier0_9A_h405; its case must be CASE),
+# or None for a custom run, named by CASE / VARIANT / N / RUN_TAG below.
+RUN_NAME: str | None = "tier0_18A_B2"
+
+# Custom run only. Drag law: "LQ", "LQ_eff" or "CC"; must match the LAW (and
+# CASE / N / RUN_TAG) the run was generated with by scripts/gen_tier0_runs.py.
 VARIANT = "LQ"
 N = 50
 RUN_TAG = "B2m21"  # set to the same marker used in gen_tier0_runs.py for a tuned run
@@ -91,9 +96,27 @@ from scripts.post_processing.thesis_style import (  # noqa: E402
 )
 from scripts.tier0_common import TIER0_WINDOWS_PS, run_dir_name  # noqa: E402
 
-# --- Paths resolved from CASE + VARIANT (no hand-edited path triple) ---
+
+def run_dir(run_name: str | None, case: str, variant: str, n: int, run_tag: str) -> Path:
+    """Directory of the run to score, under ``data/runs``.
+
+    ``run_name`` names a thesis run of ``gen_tier0_runs.py``; ``None`` names the
+    custom run of ``case`` / ``variant`` / ``n`` / ``run_tag``.
+
+    Raises
+    ------
+    ValueError
+        ``run_name`` is a run of another droplet case than ``case``.
+    """
+    if run_name is None:
+        return PROJECT_ROOT / "data" / "runs" / run_dir_name(case, variant, n, run_tag)
+    if f"_{case}_" not in f"{run_name}_":
+        raise ValueError(f"{run_name} is not a {case} run; set CASE to its case")
+    return PROJECT_ROOT / "data" / "runs" / run_name
+
+
 # The finished drag run to score (produced by scripts/gen_tier0_runs.py).
-RUN_DIR = PROJECT_ROOT / "data" / "runs" / run_dir_name(CASE, VARIANT, N, RUN_TAG)
+RUN_DIR = run_dir(RUN_NAME, CASE, VARIANT, N, RUN_TAG)
 
 # HeDFT reference trace for the same case.
 HEDFT_PATH = tddft_reference_path(CASE)
@@ -131,6 +154,8 @@ from i2_helium_md.config import SimConfig  # noqa: E402
 from i2_helium_md.simulation.checkpoint import IonCheckpoint  # noqa: E402
 from i2_helium_md.simulation.ion_propagation_step import _E_kin_eV  # noqa: E402
 from i2_helium_md.simulation.run_directory import RunDirectory  # noqa: E402
+from i2_helium_md.simulation.thesis_runs import require_run  # noqa: E402
+from scripts.tier0_runs import finished_tier0_run  # noqa: E402
 
 
 # The calibration figures sit side by side in the thesis: half the text width,
@@ -747,8 +772,17 @@ def build_force_figure(ion, cfg, window, hedft, *, atom_index=1, t_max=T_MAX,
     return fig
 
 
+def load_run() -> RunDirectory:
+    """The run to score: a thesis run through ``finished_tier0_run`` (missing, partial
+    or another model is refused), else the custom ``RUN_DIR`` (missing is named)."""
+    if RUN_NAME is not None:
+        return finished_tier0_run(RUN_NAME, root=RUN_DIR.parent)
+    require_run(RUN_DIR / "ion.npz", "gen_tier0_runs.py")
+    return RunDirectory(RUN_DIR)
+
+
 def main() -> int:
-    run = RunDirectory(RUN_DIR)
+    run = load_run()
     ion = run.load_ion()
     cfg = run.load_cfg()
     hedft = load_hedft_trajectory(HEDFT_PATH)

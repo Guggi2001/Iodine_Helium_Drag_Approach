@@ -11,6 +11,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
+from i2_helium_md.presets import THESIS_MEMBER_SEEDS
 from i2_helium_md.simulation.thesis_runs import RUNS_ROOT, TABLES_ROOT, member_dir, pool_dir
 from scripts.post_processing import (
     anchors,
@@ -24,7 +25,7 @@ from scripts.post_processing import (
 )
 from scripts.tier0_runs import tier0_runs
 
-LAWS = ("B2", "B3", "h405")
+LAWS = tier2_thesis_observable_table.LAWS
 pytestmark = pytest.mark.filterwarnings("ignore::RuntimeWarning")
 needs_pools = pytest.mark.skipif(
     not all((pool_dir(law) / "detection.npz").is_file() for law in LAWS),
@@ -76,6 +77,54 @@ class TestAnchors:
             anchors.PREFIX + "a", anchors.PREFIX + "b"]
         anchors.report([], "fine")
         assert capsys.readouterr().out == "fine\n"
+
+
+class TestTableOnDisk:
+    """M1: the observable table compares what it is about to write with the file."""
+
+    @staticmethod
+    def committed_rows():
+        path = tier2_thesis_observable_table.OUT_EXTRA_CSV
+        with open(path, newline="", encoding="utf-8") as fh:
+            rows = list(csv.DictReader(fh))
+        return path, [{k: (float(v) if v and k != "label" else v) for k, v in r.items()}
+                      for r in rows]
+
+    def test_the_committed_table_has_no_difference(self):
+        path, rows = self.committed_rows()
+        assert anchors.table_differences(rows, path, "label") == []
+
+    def test_one_changed_cell_gives_one_line_naming_law_and_column(self, tmp_path):
+        path, rows = self.committed_rows()
+        changed = copy_with(path, tmp_path, "B3", "bare_share", "0.5")
+        (text,) = anchors.table_differences(rows, changed, "label")
+        assert "B3 bare_share" in text and changed.name in text
+
+    def test_blank_against_number_and_a_missing_row_are_differences(self, tmp_path):
+        path, rows = self.committed_rows()
+        changed = [rows[0], {**rows[1], "KE1_mode_eV": 1.0}, *rows[2:]]
+        assert anchors.table_differences(changed, path, "label") == [
+            f"{path.name} B2 KE1_mode_eV: 1.0000 vs blank"]
+        assert anchors.table_differences(rows[:-1], path, "label") == [
+            f"{path.name} {rows[-1]['label']}: row not written"]
+
+    def test_main_reports_the_drift_before_it_writes(self, tmp_path, monkeypatch, capsys):
+        table = tier2_thesis_observable_table
+        path, rows = self.committed_rows()
+        changed = copy_with(path, tmp_path, "B2", "bare_share", "0.5")
+        per_n = [{"n": 1, "f_exp": 0.1}]
+        monkeypatch.setattr(table, "build_tables", lambda: (per_n, rows))
+        monkeypatch.setattr(table, "anchor_differences", lambda *a: [])
+        monkeypatch.setattr(table, "OUT_EXTRA_CSV", changed)
+        monkeypatch.setattr(table, "OUT_PER_N_CSV", tmp_path / "per_n.csv")
+        assert table.main() == 0
+        out = capsys.readouterr().out
+        assert anchors.PREFIX + f"{changed.name} B2 bare_share: " in out
+        assert anchors.table_differences(rows, changed, "label") == []   # then written
+
+    def test_a_missing_file_has_nothing_to_compare(self, tmp_path):
+        assert anchors.table_differences([{"label": "B2", "x": 1.0}],
+                                         tmp_path / "new.csv", "label") == []
 
 
 # --- a changed committed value is reported ------------------------------------
@@ -180,8 +229,9 @@ def test_observable_table_reports_a_changed_value(tmp_path, monkeypatch):
 
 @pytest.mark.skipif(
     not all((member_dir(law, m) / "stage1_events.npz").is_file()
-            for law in LAWS for m in ("s1", "s6")), reason="thesis members not on disk")
-@pytest.mark.parametrize("law", LAWS)
+            for law in tier2_g13_shed_timing.LAWS for m in THESIS_MEMBER_SEEDS),
+    reason="thesis members not on disk")
+@pytest.mark.parametrize("law", tier2_g13_shed_timing.LAWS)
 def test_g13(law):
     timing = tier2_g13_shed_timing
     assert timing.anchor_differences(law, timing.read_law(law)) == []
@@ -211,6 +261,43 @@ def test_missing_run_names_the_driver(tmp_path, monkeypatch):
         monkeypatch.setattr(mod, "RUN_DIR", tmp_path / "gone")
         with pytest.raises(FileNotFoundError, match=driver):
             mod.main()
+
+
+def _diagnostics():
+    """(module, main arguments, driver) of every kept diagnostic plot (M8)."""
+    from scripts.post_processing import (
+        plot_detection_summary,
+        plot_experimental_comparison,
+        plot_hedft_comparison,
+        plot_paper_cov,
+        plot_paper_v2,
+        plot_paper_v3,
+        plot_paper_v4,
+        plot_run_summary,
+    )
+
+    legacy, laws = "gen_legacy_runs.py", "gen_thesis_laws.py"
+    paper = (["--no-show"],)
+    return [(plot_run_summary, (), legacy), (plot_hedft_comparison, (), legacy),
+            (plot_experimental_comparison, (), legacy), (plot_paper_v2, paper, legacy),
+            (plot_paper_v3, paper, legacy), (plot_paper_v4, paper, legacy),
+            (plot_paper_cov, paper, legacy), (plot_detection_summary, (), laws)]
+
+
+@pytest.mark.parametrize("state", ["missing", "empty"])
+def test_diagnostics_name_the_driver_of_their_run(tmp_path, monkeypatch, state):
+    """M8: same message on a fresh clone; nothing is created in the run directory."""
+    run = tmp_path / "run"
+    if state == "empty":
+        run.mkdir()
+    for mod, args, driver in _diagnostics():
+        if state == "empty" and mod.__name__.endswith("plot_detection_summary"):
+            continue        # an existing run without detection.npz has its own message
+        monkeypatch.setattr(mod, "RUN_DIR", run)
+        with pytest.raises(FileNotFoundError, match=driver):
+            mod.main(*args)
+        assert (sorted(run.iterdir()) if run.exists() else None) == (
+            [] if state == "empty" else None), mod.__name__
 
 
 def test_missing_member_or_pool_names_the_driver(tmp_path, monkeypatch):

@@ -9,8 +9,7 @@ truncated ln-normal — no importance weighting on the MD side):
                                (N^(2/3)·LogNormal(mu_ln) ∝ LogNormal(mu_ln +
                                (2/3)delta²) — the exact ln-normal identity)
 
-both truncated to the twin's proposal window [250, 16000] (rule-1: the two
-windows may not drift — pinned against the twin module here).
+both truncated to the window [250, 16000] He (pinned here as literals).
 
 Tolerances: uniformity/mean checks are sample-size-based (3-sigma bands at
 n = 20000, stated per assert); the truncated-mass pins are hand-computed
@@ -18,9 +17,6 @@ normal-CDF values with a half-last-digit allowance.
 """
 
 from __future__ import annotations
-
-import importlib.util
-from pathlib import Path
 
 import numpy as np
 import pytest
@@ -37,10 +33,6 @@ from i2_helium_md.sampling.droplet_sizes import (
 from i2_helium_md.simulation import initial_state
 from i2_helium_md.simulation.initial_state import build_initial_state
 
-TWIN_SCRIPT = (
-    Path(__file__).resolve().parents[1] / "scripts" / "tier2_h2b_forward_model.py"
-)
-
 
 def _cfg(prior="kornilov_lognormal", **kw):
     kw.setdefault("use_single_droplet_size", False)
@@ -49,16 +41,10 @@ def _cfg(prior="kornilov_lognormal", **kw):
     return SimConfig(droplet_size_prior=prior, **kw)
 
 
-def test_truncation_window_matches_the_twin():
-    # Rule-1 pin: the package window and the twin's uniform-in-lnN proposal
-    # support are the same two numbers (T8-D2).
-    spec = importlib.util.spec_from_file_location(
-        "tier2_h2b_forward_model_window_pin", TWIN_SCRIPT
-    )
-    twin = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(twin)
-    assert DROPLET_PRIOR_N_LO == twin.N_LO == 250.0
-    assert DROPLET_PRIOR_N_HI == twin.N_HI == 16000.0
+def test_truncation_window_is_pinned():
+    # The thesis window [250, 16000] He (T8-D2); the analytic pins below use it.
+    assert DROPLET_PRIOR_N_LO == 250.0
+    assert DROPLET_PRIOR_N_HI == 16000.0
 
 
 def test_samples_stay_inside_the_window():

@@ -40,6 +40,46 @@ def row_differences(values: dict[str, float], csv_path: Path, label: str,
             for k, v in values.items() if round(float(v), 4) != round(float(row[k]), 4)]
 
 
+def _cell(value) -> str:
+    """A cell as it is compared: ``blank``, a number at 4 dp, or the text."""
+    if value is None or value == "":
+        return "blank"
+    try:
+        return f"{float(value):.4f}"
+    except (TypeError, ValueError):
+        return str(value)
+
+
+def table_differences(rows: list[dict], csv_path: Path, key: str) -> list[str]:
+    """Cells of ``rows`` that differ from the table on disk, one text each.
+
+    Numbers compare at 4 dp, blanks and text exactly. A row of either side that the
+    other lacks is a difference. A missing file has nothing to compare.
+
+    Parameters
+    ----------
+    rows : list of dict
+        The rows about to be written.
+    csv_path : Path
+        The table on disk.
+    key : str
+        Column that names a row (``label``, ``n``).
+    """
+    if not csv_path.is_file():
+        return []
+    with open(csv_path, newline="", encoding="utf-8") as fh:
+        disk = {r[key]: r for r in csv.DictReader(fh)}
+    new = {str(r[key]): r for r in rows}
+    out = [f"{csv_path.name} {label}: row not on disk" for label in new if label not in disk]
+    out += [f"{csv_path.name} {label}: row not written" for label in disk if label not in new]
+    for label, row in new.items():
+        if label in disk:
+            out += [f"{csv_path.name} {label} {column}: {_cell(v)} vs {_cell(disk[label].get(column))}"
+                    for column, v in row.items()
+                    if column != key and _cell(v) != _cell(disk[label].get(column))]
+    return out
+
+
 def report(differences: list[str], ok: str) -> None:
     """Print each difference on a ``PREFIX`` line, or ``ok`` if there is none."""
     for text in differences:

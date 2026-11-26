@@ -10,12 +10,9 @@ Covers the G4.3 code changes, all without production MD:
 4. bundles stamp the gate / bundle id; the loader round-trips them;
 5. the §6.5.2 gate<->bundle guard and the bundle-id guard at config load;
 6. the ``drag_bundle`` selector: catalog <-> config enum identity,
-   ``build_drag_cfg`` brings a stamped bundle's gate along, export folders;
-7. ``cfg_diff_vs_reference`` tolerates the new nested stamps at their default;
-8. the driver's pre-registered winner rule (pure function).
+   ``build_drag_cfg`` brings a stamped bundle's gate along, export folders.
 """
 
-from dataclasses import asdict, replace
 import json
 from pathlib import Path
 
@@ -391,47 +388,3 @@ class TestSelector:
         monkeypatch.setattr(presets_mod, "REFERENCE_DRAG_ROOT", tmp_path)
         with pytest.raises(ValueError, match="stamped"):
             load_drag_bundle("LQ", expected_m_eff_amu=_M_EFF)
-
-
-# ---------------------------------------------------------------------------
-# 7. Reference diff tolerates the new nested stamps at default
-# ---------------------------------------------------------------------------
-class TestCfgDiffNested:
-    def _legacy_reference(self, cfg, tmp_path) -> Path:
-        ref = json.loads(json.dumps(asdict(cfg)))
-        for key in ("extraction_gate_steepness_angstrom", "bundle_id"):
-            ref["drag_coefficients"].pop(key)
-        for key in ("drag_bundle", "allow_inconsistent_gate_pairing"):
-            ref.pop(key)
-        path = tmp_path / "cfg.json"
-        path.write_text(json.dumps(ref), encoding="utf-8")
-        return path
-
-    def test_pre_g4_reference_gives_no_spurious_diff(self, tmp_path):
-        from scripts.tier2_common import cfg_diff_vs_reference
-
-        cfg = single_pulse_N2000_drag(num_molecules=2)
-        assert cfg_diff_vs_reference(cfg, self._legacy_reference(cfg, tmp_path)) == []
-
-    def test_legacy_selector_is_a_label_stamped_selector_is_strict(self, tmp_path):
-        from scripts.tier2_common import cfg_diff_vs_reference
-
-        cfg = single_pulse_N2000_drag(num_molecules=2)
-        ref_path = self._legacy_reference(cfg, tmp_path)
-        # Unstamped legacy id: carries no information beyond drag_coefficients.
-        assert cfg_diff_vs_reference(
-            replace(cfg, drag_bundle="shared_pure_cubic"), ref_path) == []
-        # Stamped (post-G4) id: not witnessable by a pre-G4 reference.
-        with pytest.raises(AssertionError, match="drag_bundle"):
-            cfg_diff_vs_reference(
-                replace(cfg, drag_bundle="LQ"), ref_path)
-
-    def test_non_default_nested_stamp_refused(self, tmp_path):
-        from scripts.tier2_common import cfg_diff_vs_reference
-
-        cfg = single_pulse_N2000_drag(num_molecules=2)
-        ref_path = self._legacy_reference(cfg, tmp_path)
-        stamped = replace(cfg, drag_coefficients=replace(
-            cfg.drag_coefficients, extraction_gate_steepness_angstrom=3.5))
-        with pytest.raises(AssertionError, match="extraction_gate_steepness"):
-            cfg_diff_vs_reference(stamped, ref_path)

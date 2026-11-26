@@ -60,6 +60,7 @@ from i2_helium_md.simulation.detection_stage import (  # noqa: E402
     STATE_REASONS,
     load_detection_result,
 )
+from i2_helium_md.simulation.thesis_runs import require_run  # noqa: E402
 
 from summary_sections import (  # noqa: E402
     _SectionSkipped,
@@ -245,7 +246,7 @@ def _sections(*, run_dir, cfg, det, read, view, ked_dir, ked_ref,
 
 
 def main(run_dir: Path | None = None) -> int:
-    run_dir = Path(RUN_DIR if run_dir is None else run_dir)
+    run_dir = require_run(Path(RUN_DIR if run_dir is None else run_dir), "gen_thesis_laws.py")
     det, read, view, cfg = _load_inputs(run_dir)
 
     ked_dir = Path(IHE_KED_REFERENCE_DIR) if IHE_KED_REFERENCE_DIR else None

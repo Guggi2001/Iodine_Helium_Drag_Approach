@@ -47,7 +47,6 @@ from i2_helium_md.simulation.ion_propagation_step import (
 )
 from i2_helium_md.simulation.run_directory import RunDirectory
 
-from scripts.tier2_common import build_biphasic_cfg
 from tests.test_biphasic_step import _biphasic_cfg, _biphasic_state
 from tests.test_detection_stage import _detect_cfg, _far_seed
 
@@ -303,21 +302,3 @@ class TestDetectionStageConvention:
             + res.E_int_detected_eV
         )
         np.testing.assert_allclose(total_det, total_seed, rtol=0.0, atol=1e-12)
-
-
-# ---------------------------------------------------------------------------
-# Script surface: build_biphasic_cfg None-sentinel pass-through
-# ---------------------------------------------------------------------------
-class TestBuildBiphasicCfgKwarg:
-    _ARGS = ("9A", "CC")
-    _COMMON = dict(num_molecules=2, ion_time_ps=0.02, dt_ion_ps=0.01, seed=123)
-
-    def test_none_sentinel_rides_default(self):
-        cfg = build_biphasic_cfg(*self._ARGS, **self._COMMON)
-        assert cfg.evaporation_shed_convention == "cold"
-
-    def test_explicit_value_stamped(self):
-        cfg = build_biphasic_cfg(
-            *self._ARGS, evaporation_shed_convention="co_moving", **self._COMMON,
-        )
-        assert cfg.evaporation_shed_convention == "co_moving"

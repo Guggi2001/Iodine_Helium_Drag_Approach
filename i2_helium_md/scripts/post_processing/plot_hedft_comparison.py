@@ -68,6 +68,7 @@ from i2_helium_md.postprocess import (  # noqa: E402
 )
 from i2_helium_md.simulation.checkpoint import IonCheckpoint  # noqa: E402
 from i2_helium_md.simulation.run_directory import RunDirectory  # noqa: E402
+from i2_helium_md.simulation.thesis_runs import require_run  # noqa: E402
 
 
 # Color and style constants ----------------------------------------------------
@@ -77,6 +78,7 @@ _MD_VELOCITY_COLOR = (0.2, 0.2, 0.6, 0.1)   # dark blue with alpha=0.1
 
 
 def main() -> int:
+    require_run(Path(RUN_DIR) / "ion.npz", "gen_legacy_runs.py")
     ion = RunDirectory(RUN_DIR).load_ion()
     hedft = load_hedft_trajectory(tddft_reference_path(HEDFT_CASE))
 

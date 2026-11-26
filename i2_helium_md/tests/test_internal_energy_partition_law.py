@@ -281,29 +281,3 @@ class TestCoupledOnsetSeed:
         )
         # E_int strictly differs on the under-dressed ions.
         assert np.any(ion_prop.E_int_eV[:, 0] < ion_const.E_int_eV[:, 0])
-
-
-# ===========================================================================
-# build_biphasic_cfg pass-through (scripts/tier2_common.py)
-# ===========================================================================
-class TestBuildBiphasicCfgPassThrough:
-    @staticmethod
-    def _build(**kwargs):
-        from scripts.tier2_common import build_biphasic_cfg
-
-        return build_biphasic_cfg(
-            "9A",
-            "CC",
-            num_molecules=2,
-            ion_time_ps=0.02,
-            dt_ion_ps=0.01,
-            seed=123,
-            **kwargs,
-        )
-
-    def test_none_rides_the_default(self):
-        assert self._build().internal_energy_partition_law == "constant"
-
-    def test_kwarg_stamps_the_arm(self):
-        cfg = self._build(internal_energy_partition_law="sigma_proportional")
-        assert cfg.internal_energy_partition_law == "sigma_proportional"

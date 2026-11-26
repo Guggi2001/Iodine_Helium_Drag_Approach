@@ -108,7 +108,7 @@ IHE_KED_MEAN_ENERGY_SPLIT_N = 5
 
 # Detection-stage sections (Tier-2 confirmation runs only; adjudication D4
 # option (a), log entry "PRODUCTION POINT ADJUDICATED" 2026-07-21): scorer
-# kwargs mirror scripts/post_processing/tier2_confirmation_score.py — the
+# kwargs mirror i2_helium_md/postprocess/battery_score.py — the
 # solvated branch n >= 1, thin bins need >= 2 ions, sim-side SE widens the
 # per-point sigma, and the n = 1 anchor is the I77 operative "median"
 # (the mean-legacy chi^2 is annotated alongside, never substituted).

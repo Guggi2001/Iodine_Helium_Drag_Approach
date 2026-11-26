@@ -73,7 +73,6 @@ RUN_DIR: Path = PROJECT_ROOT / "data" / "runs" / "B2_N6000_pooled"
 WINNERS_CSV: Path = PROJECT_ROOT / "data" / "runs" / "h2b_forward_model" / "g13_decoupled_table.csv"
 WINNERS_LABEL: str = "B2"
 ANCHOR_CHECK: bool = True
-NBAR_LANDING: tuple[float, float] = (3.83, 4.31)   # mean-n landing band of the MD scan (G4.14)
 IHE_KED_REFERENCE_DIR: Path = PROJECT_ROOT / "data" / "reference" / "ihe_ked"
 ABUNDANCE_REF_PATH: Path = PROJECT_ROOT / "data" / "reference" / "integrated_i_he_abundance.csv"
 
@@ -87,6 +86,9 @@ MPLSTYLE: Path | None = None     # optional .mplstyle applied to every figure
 from scripts.post_processing.thesis_style import (  # noqa: E402  (shared thesis style)
     EXP_COLOR, FIG_RC, FONT, SIM_COLOR, TEXTWIDTH_CM, TEXTWIDTH_IN, THESIS_NAMES, VIRIDIS,
 )
+
+#: Mean-n landing band of the MD scan (G4.14), the shaded band: a result, not a setting.
+NBAR_LANDING: tuple[float, float] = (3.83, 4.31)
 
 # Shared defaults; each FIG_* dict below overrides key by key.
 COMMON_STYLE: dict = {
@@ -334,9 +336,8 @@ class SizeData:
 
 def size_data(read, abundance, tail_n: int = FIG_B2_1["tail_n"]) -> SizeData:
     """Scorer read path of ``_section_detected_size_distribution``; the tail
-    mass is the solvated share at ``n >= tail_n`` (the
-    ``mass_n15plus_solv`` column of ``tier2_g5_winners_table``); the bare
-    fraction is the n = 0 share of the scored histogram."""
+    mass is the solvated share at ``n >= tail_n`` (``mass_n15plus_solv`` at the
+    default 15); the bare fraction is the n = 0 share of the scored histogram."""
     score = score_histogram_vs_reference(read, abundance)
     sim_n, sim_f = solvated_renormalized(read.n_values, read.fraction, n_min=score.n_min)
     ref_n, ref_f = solvated_renormalized(abundance.n, abundance.ion_fraction, n_min=score.n_min)

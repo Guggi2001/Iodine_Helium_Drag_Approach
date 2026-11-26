@@ -9,10 +9,11 @@ Three LQ (B2) runs at m = I+ + 21 He, each drawn with the builders of
 * ``9A_B2.png`` -- 9 A at the B2 binding; panels (c), (d), since it sits next
   to ``18A_B2.png`` (a), (b) in the thesis.
 
-The runs (``scripts/tier0_runs.py``) are made by
-``scripts/gen_tier0_runs.py``; a missing or different run is refused. The PNGs are half the text width, in thesis style, and go
-side by side in pairs at 0.5 \\linewidth, so their sizes must stay identical. The
-exception is ``18A_B2_Force_Energy.png``, which stands alone at the full text width.
+The runs (``scripts/tier0_runs.py``) are made by ``scripts/gen_tier0_runs.py``;
+a missing or different run is refused. The PNGs are half the text width, in
+thesis style, and go side by side in pairs at 0.5 \\linewidth, so their sizes
+must stay identical. The exception is ``18A_B2_Force_Energy.png``, which stands
+alone at the full text width.
 
 Usage::
 

@@ -107,3 +107,54 @@ def test_surface_crossing_is_none_when_most_ions_stay_inside():
 
 def test_only_the_18A_B2_force_figure_marks_the_surface_crossing():
     assert [r.force_png for r in RUNS if r.mark_surface] == ["18A_B2_Force_Energy.png"]
+
+
+# --- tier0_drag_comparison: which run it scores (decision F) ------------------
+
+def test_drag_comparison_scores_a_thesis_run_by_default():
+    from scripts.post_processing import tier0_drag_comparison as cmp
+    from scripts.tier0_runs import tier0_runs
+
+    assert cmp.RUN_DIR.name == "tier0_18A_B2"
+    assert cmp.RUN_DIR.name in tier0_runs()
+    assert cmp.RUN_DIR.parent == cmp.PROJECT_ROOT / "data" / "runs"
+
+
+def test_drag_comparison_custom_run_is_named_by_case_variant_n_and_tag():
+    from scripts.post_processing import tier0_drag_comparison as cmp
+    from scripts.tier0_common import run_dir_name
+
+    assert cmp.run_dir(None, "9A", "CC", 20, "x").name == run_dir_name("9A", "CC", 20, "x")
+
+
+def test_drag_comparison_missing_run_names_the_driver(tmp_path, monkeypatch):
+    """Review fix: on a new PC the default run is named with its driver."""
+    from scripts.post_processing import tier0_drag_comparison as cmp
+
+    monkeypatch.setattr(cmp, "RUN_DIR", tmp_path / "tier0_18A_B2")
+    with pytest.raises(FileNotFoundError, match="gen_tier0_runs.py"):
+        cmp.main()
+    monkeypatch.setattr(cmp, "RUN_NAME", None)
+    monkeypatch.setattr(cmp, "RUN_DIR", tmp_path / "custom")
+    with pytest.raises(FileNotFoundError, match="gen_tier0_runs.py"):
+        cmp.main()
+
+
+def test_drag_comparison_refuses_a_partial_thesis_run(tmp_path, monkeypatch):
+    """A thesis run is read through finished_tier0_run: partial or other model is refused."""
+    from i2_helium_md.simulation.battery import RunDirectoryMismatch
+    from i2_helium_md.simulation.run_directory import RunDirectory
+    from scripts.post_processing import tier0_drag_comparison as cmp
+    from scripts.tier0_runs import tier0_runs
+
+    RunDirectory(tmp_path / "tier0_18A_B2").save_cfg(tier0_runs()["tier0_18A_B2"])
+    monkeypatch.setattr(cmp, "RUN_DIR", tmp_path / "tier0_18A_B2")
+    with pytest.raises(RunDirectoryMismatch):
+        cmp.main()
+
+
+def test_drag_comparison_refuses_a_thesis_run_of_another_case():
+    from scripts.post_processing import tier0_drag_comparison as cmp
+
+    with pytest.raises(ValueError, match="9A"):
+        cmp.run_dir("tier0_18A_B2", "9A", "LQ", 50, "B2m21")

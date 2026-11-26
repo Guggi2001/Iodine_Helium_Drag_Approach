@@ -33,7 +33,7 @@ from i2_helium_md.postprocess.size_distribution import (
 from i2_helium_md.postprocess.tier2_confirmation import (
     read_confirmation_detection,
 )
-from i2_helium_md.simulation.checkpoint import IonCheckpoint, load_ion_checkpoint
+from i2_helium_md.simulation.checkpoint import IonCheckpoint
 from i2_helium_md.simulation.detection_stage import (
     DETECTION_STREAM_KEY,
     EPS_DRAIN,
@@ -1050,93 +1050,6 @@ class TestArtifactAndIntegration:
         assert int(dist.counts.sum()) == 4
         for n_val in np.rint(result.n_detected).astype(int):
             assert dist.counts[n_val] >= 1
-
-    def test_probe_report_reads_detection_artifact(self, tmp_path_factory):
-        # Tiny-N driver/report smoke (design §5 step 7): a genuine probe run
-        # scores "-" in the n_detect_* columns before detection.npz exists and
-        # real values after -- the Wave-7 read path end-to-end.
-        from scripts import gen_tier2_staircase_probe as gen_script
-        from scripts.post_processing import tier2_staircase_probe_report as report
-        from scripts.tier2_common import (
-            build_biphasic_cfg,
-            tier2_probe_run_dir_name,
-        )
-        from i2_helium_md.physics.shell_schedule import build_shell_schedule
-
-        # 40 ps ungated relaxation: the cascade cools through the band and
-        # freezes with the ions well outside the droplet -- a P1-P3-clean
-        # handover (a 1 ps cap would leave suppressed ions in-bubble, which
-        # the review-hardened guard rightly refuses).
-        cfg = build_biphasic_cfg(
-            "9A", "CC", num_molecules=2, ion_time_ps=0.02,
-            dt_ion_ps=0.01, seed=123, picture="statistical_mixture", kappa=1.0,
-            tau_ps=6.55, f_int=0.5, f_ret=0.1, coulomb_available_eV=0.80,
-            relaxation_time_ps=40.0,
-        )
-        cfg = replace(cfg, t_max_neutral=0.1, dt_neutral=0.01)
-        run_dir = tmp_path_factory.mktemp("ds_probe") / tier2_probe_run_dir_name(
-            "9A", "CC", 2, picture="statistical_mixture",
-            kappa=1.0, lambda0_per_ps=0.9, f_int=0.5, f_ret=0.1, tau_ps=6.55,
-            budget_eV=0.80,
-        )
-        gen_script._run_one("ds-smoke", cfg, run_dir)
-        schedule = build_shell_schedule(5.0)
-
-        row_before = report.score_probe_run(run_dir, schedule)
-        assert row_before["n_detect_mean"] is None
-        assert row_before["frac_det_suppressed"] is None
-
-        det_cfg = replace(RunDirectory(run_dir).load_cfg(),
-                          detection_stage_enabled=True,
-                          detection_time_ps=8.53e6)
-        relax = load_ion_checkpoint(run_dir / "relaxation.npz")
-        run_detection_stage(relax, det_cfg,
-                            save_path=run_dir / "detection.npz")
-
-        row = report.score_probe_run(run_dir, schedule)
-        assert set(row) == set(report.PROBE_TABLE_COLUMNS)
-        # Ungated 40 ps relaxation converges (frac_frozen = 1); the frozen
-        # ions no-op through the detection stage, so the detected read equals
-        # the relaxed read exactly -- the Wave-7 ungated wiring oracle.
-        assert row["frac_frozen"] == pytest.approx(1.0)
-        assert row["frac_det_frozen"] == pytest.approx(1.0)
-        assert row["frac_det_suppressed"] == pytest.approx(0.0)
-        assert row["frac_det_time_exhausted"] == pytest.approx(0.0)
-        assert row["frac_det_droplet_retained"] == pytest.approx(0.0)
-        assert row["n_detect_mean"] == pytest.approx(row["n_relaxed_mean"])
-        assert row["n_detect_min"] == row["n_relaxed_min"]
-
-        # Skip-path scoring (review fix): a dir WITHOUT relaxation.npz must
-        # still be discovered and scored -- relaxed columns "-", detected
-        # columns populated.
-        import shutil
-
-        skip_root = tmp_path_factory.mktemp("ds_probe_skip")
-        skip_dir = skip_root / run_dir.name
-        shutil.copytree(run_dir, skip_dir)
-        (skip_dir / "relaxation.npz").unlink()
-
-        assert report.discover_probe_run_dirs(skip_root) == [skip_dir]
-        skip_row = report.score_probe_run(skip_dir, schedule)
-        assert skip_row["n_relaxed_mean"] is None
-        assert skip_row["frac_frozen"] is None
-        assert skip_row["n_detect_mean"] == pytest.approx(row["n_detect_mean"])
-        assert skip_row["frac_det_frozen"] == pytest.approx(1.0)
-
-        # Stale-artifact coherence guard (review fix): a detection.npz whose
-        # ensemble size disagrees with cfg.json fails loud instead of scoring
-        # the wrong run's detected read.
-        stale_cfg = _detect_cfg()
-        picture, kappa = _ladder(stale_cfg)
-        d0_21 = float(d0_of_n(21, picture=picture, kappa=kappa))
-        stale = run_detection_stage(
-            _far_seed(stale_cfg, n_shell=21, E_int_eV=0.5 * d0_21,
-                      num_molecules=3),
-            stale_cfg,
-        )
-        save_detection_result(stale, skip_dir / "detection.npz")
-        with pytest.raises(ValueError, match="stale detection.npz"):
-            report.score_probe_run(skip_dir, schedule)
 
 
 # ---------------------------------------------------------------------------

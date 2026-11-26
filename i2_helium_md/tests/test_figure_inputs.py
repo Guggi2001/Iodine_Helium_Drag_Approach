@@ -72,6 +72,28 @@ def test_named_runs_are_made_by_a_driver(item):
     assert not RETIRED.findall(path.read_text(encoding="utf-8"))
 
 
+def test_run_tables_built_in_code_name_runs_a_driver_makes():
+    """M7: names a script builds from its own LAWS / CASES / RUNS table, which the
+    text scan above cannot see."""
+    from scripts import gen_thesis_laws
+    from scripts.post_processing import (
+        legacy_continuum_drag_figure,
+        tier0_calibration_figures,
+        tier2_g13_shed_timing,
+        tier2_law_comparison_figure,
+        tier2_thesis_observable_table,
+    )
+
+    for module in (gen_thesis_laws, tier2_g13_shed_timing, tier2_thesis_observable_table):
+        assert set(module.LAWS) <= set(THESIS_PRESETS), module.__name__
+    for law, (pool, *_) in tier2_law_comparison_figure.LAWS.items():
+        assert pool == pool_dir(law).name
+    for _, name, _, _ in legacy_continuum_drag_figure.CASES.values():
+        assert name in LEGACY_THESIS_RUNS
+    for run in tier0_calibration_figures.RUNS:
+        assert run.sim.name in tier0_runs()
+
+
 def test_continuum_drag_compares_with_the_seeded_presets():
     from scripts.post_processing.legacy_continuum_drag_figure import CASES
 

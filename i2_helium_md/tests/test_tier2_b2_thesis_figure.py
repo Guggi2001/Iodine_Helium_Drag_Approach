@@ -141,7 +141,7 @@ class TestRecipeParity:
         assert d.ratio_err.shape == d.ratio.shape
 
     def test_tail_mass_is_the_winners_table_column(self, mod, inputs):
-        # mass_n15plus_solv = solvated share at n >= 15 (tier2_g5_winners_table);
+        # mass_n15plus_solv = solvated share at n >= 15;
         # tail_n 3 so the two synthetic n = 3 ions land in it
         d = mod.size_data(inputs["read"], inputs["abundance"], tail_n=3)
         np.testing.assert_allclose(d.sim_tail_mass, d.frac_sim_solv[d.n_sim_solv >= 3].sum())

@@ -187,6 +187,58 @@ def test_deleted_document_does_not_block(project, monkeypatch):
     assert run(monkeypatch, "good") == 0
 
 
+def test_staged_deletion_does_not_block_and_stays_deleted(project, monkeypatch):
+    """A file removed with ``git rm`` (not yet committed) is not in the index."""
+    subprocess.run(["git", "rm", "-q", "data/figures/ch/input.csv"], cwd=project, check=True)
+    assert run(monkeypatch, "good") == 0
+    assert not (project / "data/figures/ch/input.csv").exists()
+
+
+def test_unstaged_deletion_still_blocks(project, monkeypatch):
+    (project / "data/figures/ch/input.csv").unlink()
+    with pytest.raises(RuntimeError, match="input.csv"):
+        run(monkeypatch, "good")
+
+
+def test_stale_table_copy_is_removed_before_a_run(project, monkeypatch):
+    """M4: a copy of a table the driver writes is removed; other files are left alone."""
+    copies = project / "data/figures_regenerated/tables"
+    copies.mkdir(parents=True)
+    (copies / "t.csv").write_text("from an earlier run")
+    (copies / "notes.txt").write_text("someone else's")
+    assert run(monkeypatch, "good") == 0
+    assert not (copies / "t.csv").exists()
+    assert (copies / "notes.txt").read_text() == "someone else's"
+
+
+def test_new_untracked_file_under_data_is_reported_and_kept(project, monkeypatch, capsys):
+    """M5: the driver cannot know whose file it is, so it names it and leaves it."""
+    (project / ".gitignore").write_text("data/figures_regenerated/\ndata/scratch/\n")
+    (project / "scripts/good.py").write_text(
+        SOURCES["good"] + "\nopen('data/figures/ch/new.csv', 'w').write('x')"
+        "\nimport os; os.makedirs('data/scratch', exist_ok=True)"
+        "\nopen('data/scratch/ignored.csv', 'w').write('x')")
+    assert run(monkeypatch, "good") == 0
+    out = capsys.readouterr().out
+    assert "untracked     data/figures/ch/new.csv" in out
+    assert "ignored.csv" not in out
+    assert (project / "data/figures/ch/new.csv").read_text() == "x"
+
+
+def test_untracked_file_from_before_the_run_is_not_reported(project, monkeypatch, capsys):
+    (project / "data/figures/ch/mine.csv").write_text("x")
+    assert run(monkeypatch, "good") == 0
+    assert "mine.csv" not in capsys.readouterr().out
+
+
+def test_bare_string_selects_one_script(project, monkeypatch):
+    """M6: ``SCRIPTS = "good"`` means the one script ``good``."""
+    monkeypatch.setattr(driver, "SCRIPTS", "good")
+    assert driver.main() == 0
+    assert (project / "data/figures_regenerated/ch/a.csv").exists()
+    assert not (project / "data/figures_regenerated/ch/c.csv").exists()
+
+
 def test_unreadable_image_is_not_rendered_and_the_next_script_runs(
         project, monkeypatch, capsys):
     png = project / "data/figures/ch/p.png"

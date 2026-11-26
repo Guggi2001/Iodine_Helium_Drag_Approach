@@ -69,12 +69,14 @@ class FigureResult:
 
 @dataclass
 class Report:
-    """Outcome of a render: per figure, per table, failed scripts, anchor lines."""
+    """Outcome of a render: per figure, per table, failed scripts, anchor lines, and the
+    untracked files that appeared under ``data/`` (reported, never deleted)."""
 
     figures: dict[Path, FigureResult] = field(default_factory=dict)
     tables: dict[Path, str] = field(default_factory=dict)
     failures: dict[Path, str] = field(default_factory=dict)
     anchors: list[str] = field(default_factory=list)
+    untracked: list[Path] = field(default_factory=list)
 
 
 def git(root: Path, *args: str) -> str:
@@ -97,9 +99,15 @@ def parse_figure_table(readme: Path) -> list[FigureRow]:
 
 
 def assert_clean(root: Path, subdir: str = "data") -> None:
-    """Raise if a tracked file under ``subdir`` differs from HEAD (documents aside)."""
-    dirty = git(root, "status", "--porcelain", "--untracked-files=no", "--", subdir,
-                ":(exclude)*.md")
+    """Raise if a tracked file under ``subdir`` differs from HEAD (documents aside).
+
+    A deletion staged with ``git rm`` does not count: the file has left the index,
+    so the driver neither reads nor restores it.
+    """
+    dirty = "".join(
+        line for line in git(root, "status", "--porcelain", "--untracked-files=no", "--",
+                             subdir, ":(exclude)*.md").splitlines(keepends=True)
+        if not line.startswith("D  "))
     if dirty.strip():
         raise RuntimeError(f"tracked files under {subdir}/ are modified; commit them or "
                            f"put them back first:\n{dirty}")
@@ -147,6 +155,12 @@ def _status(new: bytes, old: bytes | None, suffix: str) -> str:
     return "identical" if old is not None and same_content(new, old, suffix) else "differs"
 
 
+def _untracked(root: Path) -> set[Path]:
+    """Untracked, not git-ignored files under ``data/``, relative to ``root``."""
+    return {Path(f) for f in git(root, "ls-files", "-z", "--others", "--exclude-standard",
+                                 "--", "data").split("\0") if f}
+
+
 def _mtimes(paths) -> dict[Path, int]:
     return {p: p.stat().st_mtime_ns for p in paths if p.exists()}
 
@@ -172,7 +186,8 @@ def render(rows: list[FigureRow], root: Path, *, out_root: Path | None = None,
     root : Path
         Project root, a git work tree with a clean ``data/``.
     out_root : Path, optional
-        Copies go to ``<out_root>/<chapter>/`` and ``<out_root>/tables/``.
+        Copies go to ``<out_root>/<chapter>/`` and ``<out_root>/tables/``. Copies of an
+        earlier run under the names this run writes are removed first.
     table_scripts : tuple of Path
         Scripts without figures, run last.
     """
@@ -180,11 +195,14 @@ def render(rows: list[FigureRow], root: Path, *, out_root: Path | None = None,
     tracked = [root / f for f in git(root, "ls-files", "-z", "--", "data", ":(exclude)*.md"
                                      ).split("\0") if f]
     before = {p: p.read_bytes() for p in tracked}
+    untracked_before = _untracked(root)
     tables = [p for p in tracked if p.is_relative_to(root / TABLES_DIR)]
     not_figures = {p: c for p, c in before.items() if not p.is_relative_to(root / "data/figures")}
     if out_root is not None:
         for row in rows:
             (out_root / row.figure.parent.name / row.figure.name).unlink(missing_ok=True)
+        for path in tables:
+            (out_root / "tables" / path.name).unlink(missing_ok=True)
     report = Report()
     try:
         for script in dict.fromkeys([*(r.script for r in rows), *table_scripts]):
@@ -222,19 +240,24 @@ def render(rows: list[FigureRow], root: Path, *, out_root: Path | None = None,
             _restore(before if failure else not_figures)
     finally:
         _restore(before)
+    out = None if out_root is None else out_root.resolve()
+    report.untracked = sorted(
+        p for p in _untracked(root) - untracked_before
+        if out is None or not (root / p).resolve().is_relative_to(out))
     return report
 
 
 def _selection(rows: list[FigureRow]) -> tuple[list[FigureRow], tuple[Path, ...]]:
-    """Figure rows and table scripts chosen by ``SCRIPTS``."""
+    """Figure rows and table scripts chosen by ``SCRIPTS`` (a bare name is one script)."""
     if SCRIPTS == "all":
         return rows, tuple(TABLE_SCRIPTS)
+    chosen = [SCRIPTS] if isinstance(SCRIPTS, str) else list(SCRIPTS)
     known = dict.fromkeys([*(r.script.stem for r in rows), *(s.stem for s in TABLE_SCRIPTS)])
-    unknown = [s for s in SCRIPTS if s not in known]
+    unknown = [s for s in chosen if s not in known]
     if unknown:
         raise KeyError(f"unknown script {unknown}; expected some of {list(known)}")
-    return ([r for r in rows if r.script.stem in SCRIPTS],
-            tuple(s for s in TABLE_SCRIPTS if s.stem in SCRIPTS))
+    return ([r for r in rows if r.script.stem in chosen],
+            tuple(s for s in TABLE_SCRIPTS if s.stem in chosen))
 
 
 def main() -> int:
@@ -252,6 +275,8 @@ def main() -> int:
         print(f"failed        {script.as_posix()}: {reason.splitlines()[-1]}")
     for text in report.anchors:
         print(PREFIX + text)
+    for path in report.untracked:
+        print(f"untracked     {path.as_posix()}  (new during the run; left in place)")
     not_rendered = [f for f, r in report.figures.items() if r.status == "not_rendered"]
     print(f"{len(report.figures)} figures, {len(not_rendered)} not rendered, "
           f"{len(report.failures)} scripts failed, {len(report.anchors)} numbers differ; "

@@ -66,9 +66,11 @@ from i2_helium_md.postprocess._smoothing import (  # noqa: E402
     normalise_trace,
 )
 from i2_helium_md.simulation.run_directory import RunDirectory  # noqa: E402
+from i2_helium_md.simulation.thesis_runs import require_run  # noqa: E402
 
 
 def main() -> int:
+    require_run(Path(RUN_DIR) / "ion.npz", "gen_legacy_runs.py")
     ion = RunDirectory(RUN_DIR).load_ion()
     vmi_he = load_vmi_reference(VMI_HE_PATH)
     vmi_gas = load_vmi_reference(VMI_GAS_PATH)

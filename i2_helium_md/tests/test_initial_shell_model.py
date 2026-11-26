@@ -357,29 +357,3 @@ class TestBareArm:
             neutral, num_steps_ion=5)
         np.testing.assert_array_equal(a.E_int_eV[:, 0], b.E_int_eV[:, 0])
         np.testing.assert_array_equal(a.mass_kg, b.mass_kg)
-
-
-# ===========================================================================
-# build_biphasic_cfg pass-through (scripts/tier2_common.py)
-# ===========================================================================
-class TestBuildBiphasicCfgPassThrough:
-    @staticmethod
-    def _build(**kwargs):
-        from scripts.tier2_common import build_biphasic_cfg
-
-        return build_biphasic_cfg(
-            "9A",
-            "CC",
-            num_molecules=2,
-            ion_time_ps=0.02,
-            dt_ion_ps=0.01,
-            seed=123,
-            **kwargs,
-        )
-
-    def test_none_rides_the_default(self):
-        assert self._build().initial_shell_model == "full"
-
-    def test_kwarg_stamps_the_arm(self):
-        cfg = self._build(initial_shell_model="density_tied")
-        assert cfg.initial_shell_model == "density_tied"

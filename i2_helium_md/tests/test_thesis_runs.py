@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import pytest
 
-from i2_helium_md.presets import THESIS_MEMBER_SEEDS, THESIS_PRESETS
 from i2_helium_md.simulation.thesis_runs import (
     RUNS_ROOT,
     TABLES_ROOT,
@@ -42,13 +41,3 @@ def test_missing_run_names_the_path_and_the_driver(tmp_path):
         require_run(tmp_path / "gone", "gen_thesis_laws.py")
     assert "scripts/gen_thesis_laws.py" in str(err.value)
     assert require_run(tmp_path, "gen_thesis_laws.py") == tmp_path
-
-
-def test_names_equal_the_old_generator_names():
-    from scripts.gen_tier2_detfix_postpickup import thesis_pool_dir, thesis_run_dir
-
-    for law in THESIS_PRESETS:
-        assert pool_dir(law) == thesis_pool_dir(law)
-        for member in THESIS_MEMBER_SEEDS:
-            old = "r6" if member == "s6" else member
-            assert member_dir(law, member) == thesis_run_dir(law, old)

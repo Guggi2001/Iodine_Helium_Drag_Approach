@@ -200,6 +200,7 @@ plans, slice docs, atlas documents and the register are deleted (tag
 | D14 | Minors of the P3 review | **[U] 2026-11-25:** decided by the builder on request; list in the P4 plan, Decision D | closed |
 | D15 | Regeneration scripts | **[U] 2026-11-25:** four, one job each: `gen_thesis_laws` (was `run_thesis_laws`), `gen_legacy_runs` (was `run_single_pulse`), `gen_tier0_runs`, `run_thesis_figures`. Legacy and Tier-0 runs are never made by one script | closed |
 | D16 | Tier-0 thesis runs | **[U] 2026-11-25:** five runs with plain names `tier0_{18A,9A}_…` (two of the old six were one run); generated anew on permission, old directories untouched | closed |
+| D17 | Where figure scripts write | **[U] 2026-11-25:** in place into `data/figures`, as before; correct reruns reproduce the submitted files | closed |
 
 ## 9. Left to the builder
 

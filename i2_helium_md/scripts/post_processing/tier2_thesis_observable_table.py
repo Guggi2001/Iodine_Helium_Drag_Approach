@@ -17,7 +17,8 @@ that are not columns of ``g13_decoupled_table.csv``:
 
 Reported: where a law's f(1), KE(1) or KE1 / KE2 median differ from the
 ``n1_solv`` / ``KE1_mean`` / ``KE1_med`` / ``KE2_med`` of its row in
-``g13_decoupled_table.csv`` at 4 dp.
+``g13_decoupled_table.csv`` at 4 dp, and, before writing, every cell that differs
+from the two output files on disk (4 dp).
 
 Output (commit with ``git add -f``):
 ``data/runs/h2b_forward_model/thesis_observables_per_n.csv`` and
@@ -58,7 +59,11 @@ from i2_helium_md.simulation.thesis_runs import (  # noqa: E402
     pool_dir,
     require_run,
 )
-from scripts.post_processing.anchors import report, row_differences  # noqa: E402
+from scripts.post_processing.anchors import (  # noqa: E402
+    report,
+    row_differences,
+    table_differences,
+)
 
 # ---------------------------------------------------------------------------
 # USER SETTINGS
@@ -154,6 +159,10 @@ def main() -> int:
     for r in extra:
         print(r)
     report(anchor_differences(per_n, extra), f"anchor OK vs {SCORE_TABLE_CSV.name} (4 dp)")
+    # Later scripts read these two files: a drift is announced before it is written.
+    report(table_differences(per_n, OUT_PER_N_CSV, "n")
+           + table_differences(extra, OUT_EXTRA_CSV, "label"),
+           "tables equal the files on disk (4 dp)")
     print(f"\nCSV -> {write_rows_csv(OUT_PER_N_CSV, per_n)}")
     print(f"CSV -> {write_rows_csv(OUT_EXTRA_CSV, extra)}")
     return 0

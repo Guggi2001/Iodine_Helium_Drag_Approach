@@ -14658,3 +14658,40 @@ checkpoint schema, `SimConfig` default or drawing code changed.
   left later files modified; a Markdown edit during a run was reverted; an unreadable
   image stopped the driver; an unfinished run directory did not name its driver.
   Deferred minors: decided in the P4 plan (Decision D, design D14).
+
+## 2026-11-26 — Handover P4: scripts, tests and data off the allowlist deleted
+
+Plan `docs/superpowers/plans/2026-11-25-handover-p4.md` (decisions A–H, Amendment I–L).
+No package file, constant, default, draw order, checkpoint schema or stored `cfg.json`
+changed.
+
+- Deleted with `git rm`: 264 tracked files, the `move` / `delete` rows of
+  `docs/handover/ALLOWLIST.csv` without the P5 package rows and the P6 documents. This
+  covers the study scripts and their tests, `scripts/cross_reference/`, the study tables of
+  `data/runs/h2b_forward_model/` (including `h405_pp35_table.csv` and
+  `g5_postpickup_chord.csv`, design D12), `ihe_ked/archive_v1_2026-07-14/`,
+  `data/tier2_probe_figures/`, `old_data/`, `.crossnote/` and `.claudeignore`.
+  `i2_helium_md.egg-info/` is untracked and stays on disk (D13). The 215 rows are removed
+  from the allowlist. Git-ignored run directories are untouched (decision H).
+- Kept tests are cut loose from the deleted scripts. Tests of the removed builders,
+  reports and generators go with them; physics assertions stay. Stored configs compare
+  through `same_model`; the B3 cell and the ridge check points are read from the bundle
+  and `calibration_ridge/ridge/check_*.json`. The legacy paper smoke tests read the seeded
+  `legacy_droplet_N20000` (on hard links in a temporary directory) and run again.
+- P3 minors: the figure driver removes stale table copies, reports untracked files that
+  appear under `data/` without deleting them, accepts a bare script name and ignores
+  deletions staged with `git rm`. The observable table reports every cell that differs
+  from its two files on disk before writing. The diagnostics name the driver of a missing
+  run. `tier0_drag_comparison.py` scores `tier0_18A_B2` by default through
+  `finished_tier0_run` (decision F).
+- Gate: suite 2954 passed, 0 skipped; a fresh checkout without `data/runs` collects and
+  passes. Figure driver: 35 figure files identical, the 8 legacy files differ, none
+  missing, no number differs; the three g13 tables equal the committed ones without the
+  `supp_never` rows and the `frac_formerly_suppressed` column. The three generators
+  skip every stored thesis run and change no file. Allowlist check: 0 problems.
+- Independent review (also of `658c917`, decision G): 0 Critical, 0 Important. Two
+  minors were fixed test-first: the bundle-id test now checks the nested id, and the
+  Tier-0 comparison refuses a missing or partial run. The remaining minors are deferred
+  to P5 / P6: a neutral custom `RUN_TAG` default, the m = 21 He mass defined three times,
+  the stale names in `generate_high_snr_iplus_he_mat.m` and `scripts/handover/allowlist.py`,
+  and the removal of table copies when only figure scripts are selected.

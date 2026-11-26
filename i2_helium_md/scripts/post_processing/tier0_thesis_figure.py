@@ -21,7 +21,7 @@ Laws (production coefficients, not refit):
   (``LQ_eff`` bundle), same setup; not
   Tier-0-consistent by construction (G10.5), shown as the departure.
 * h405 -- the contrast law re-landed at the production settings
-  (``gen_tier2_h405_pp35.py``): capped cubic (``CC`` bundle b with its stamped
+  (preset ``THESIS_PRESETS["h405"]``): capped cubic (``CC`` bundle b with its stamped
   cap, p_tail -1, v_c 5.40), 3.5 A gate (``allow_inconsistent_gate_pairing``:
   the bundle was extracted at 14.2 A), run at m = 21 He like B2 / B3. Its
   Tier-2-only knobs (tau 4.4, E0 0.424) do not enter fixed-mass Tier 0.

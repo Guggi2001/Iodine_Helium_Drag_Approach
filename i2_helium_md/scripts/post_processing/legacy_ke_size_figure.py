@@ -246,7 +246,7 @@ def build_legacy_ke_split_size(ke: KEData, size: LegacySizeData,
 def main() -> int:
     require_run(RUN_DIR / "ion.npz", "gen_legacy_runs.py")
     with warnings.catch_warnings():
-        # schema v5 predates the E_int reservoir; the loader zero-fills it (unread here)
+        # a checkpoint older than schema v7 has no E_int; the loader zero-fills it (unread here)
         warnings.filterwarnings("ignore", message="ion checkpoint predates")
         ion = RunDirectory(RUN_DIR).load_ion()
     ked_ref = load_ihe_ked_reference(IHE_KED_REFERENCE_DIR / "IHe_KED_reference.csv")

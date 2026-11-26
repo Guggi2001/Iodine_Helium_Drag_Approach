@@ -73,6 +73,7 @@ from i2_helium_md.postprocess import (  # noqa: E402
     radial_distribution_evolution,
 )
 from i2_helium_md.simulation.run_directory import RunDirectory  # noqa: E402
+from i2_helium_md.simulation.thesis_runs import require_run  # noqa: E402
 
 # Shared section builders (rule 1: one implementation per recipe, used by
 # this script and plot_detection_summary.py alike). The module lives next
@@ -83,13 +84,8 @@ if str(_SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(_SCRIPT_DIR))
 
 from summary_sections import (  # noqa: E402, F401  -- the four constants
-    # and _nan_aware_moving_mean are re-exported: the thin interactive
-    # comparison scripts consume exactly these names through this module's
-    # namespace (plot_speed_distribution_comparison.py: _section_ihe_ked_curves,
-    # _nan_aware_moving_mean + the four constants;
-    # plot_mean_kinetic_comparison.py: _section_ihe_ked_mean_energy;
-    # plot_histogram_comparison.py: _section_mass_spectrum, _SectionSkipped),
-    # as do the test_ihe_ked pin tests (_nan_aware_moving_mean).
+    # and _nan_aware_moving_mean are re-exported through this module's
+    # namespace; the test_ihe_ked pin tests read _nan_aware_moving_mean here.
     HIST_SMOOTHING_WINDOW,
     IHE_KED_EXP_SMOOTHING_WINDOW,
     IHE_KED_HIST_NUM_BINS,
@@ -192,6 +188,7 @@ SHOW_FIGURES: bool = False
 
 def main() -> int:
     run_dir = Path(RUN_DIR)
+    require_run(run_dir / "ion.npz", "gen_legacy_runs.py")
     hedft_ref = Path(HEDFT_REF_PATH) if HEDFT_REF_PATH else None
     ihe_ked_dir = Path(IHE_KED_REFERENCE_DIR) if IHE_KED_REFERENCE_DIR else None
     abundance_ref_path = Path(ABUNDANCE_REF_PATH) if ABUNDANCE_REF_PATH else None

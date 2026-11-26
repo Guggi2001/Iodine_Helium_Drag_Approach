@@ -20,7 +20,6 @@ production checkpoints, no figures (testing rules).
 
 from __future__ import annotations
 
-import csv
 from pathlib import Path
 
 import numpy as np
@@ -713,80 +712,6 @@ class TestN1AnchorConvention:
         # silently flip
         _, chi2_alt = _closed_form(c * r_mean)
         assert abs(chi2_expected - chi2_alt) > 1e-3
-
-
-class TestReportBothChi2Columns:
-    """The report prints both χ² columns (operative + mean-legacy) so the
-    §4s/§4t recorded numbers stay reproducible on every row."""
-
-    @staticmethod
-    def _load_script_module():
-        import importlib.util
-
-        script = (
-            Path(__file__).resolve().parents[1]
-            / "scripts" / "post_processing" / "tier2_confirmation_score.py"
-        )
-        spec = importlib.util.spec_from_file_location(
-            "tier2_confirmation_score_under_test", script
-        )
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
-        return mod
-
-    def test_experimental_row_round_trips_both_chi2_columns(self, tmp_path):
-        mod = self._load_script_module()
-        assert mod.N1_ANCHOR == "median"
-
-        det = make_detection(
-            n_detected=[1.0, 2.0],
-            state_reason=["frozen"] * 2,
-            ke_eV=[1.4, 0.8],
-        )
-        read = read_confirmation_detection(det, label="t")
-        abundance = make_abundance_reference([0, 1, 2], [0.2, 0.5, 0.3])
-        ked = make_ked_reference(
-            [1, 2], [1.302, 0.7], median_KE_eV=[1.128, 0.7]
-        )
-
-        row = mod.experimental_row(
-            "t", "c1", read, abundance, ked,
-            n1_anchor="median", min_ke_bin_count=1,
-        )
-        med = score_ke_curve_vs_reference(
-            read, ked, min_count=1, n1_anchor="median"
-        )
-        legacy = score_ke_curve_vs_reference(
-            read, ked, min_count=1, n1_anchor="mean"
-        )
-        assert row["n1_anchor"] == "median"
-        assert row["ke_chi2_prof"] == med.chi2_profiled
-        assert row["ke_chi2_mean_legacy"] == legacy.chi2_profiled
-        assert row["ke_chi2_mean_legacy"] != row["ke_chi2_prof"]
-
-        out = mod.write_rows_csv(tmp_path / "exp.csv", [row])
-        with open(out, newline="", encoding="utf-8") as fh:
-            back = list(csv.DictReader(fh))
-        assert len(back) == 1
-        assert float(back[0]["ke_chi2_prof"]) == pytest.approx(
-            med.chi2_profiled
-        )
-        assert float(back[0]["ke_chi2_mean_legacy"]) == pytest.approx(
-            legacy.chi2_profiled
-        )
-        assert back[0]["n1_anchor"] == "median"
-
-
-class TestLegTableNanConvention:
-    """The leg-table missing-value stand-in must be None-based, not
-    falsy-based: a legitimate 0.0 eV twin mean KE is a value, not a
-    missing bin (post-review hardening, 2026-07-22)."""
-
-    def test_nan_if_none_passes_zero_through(self):
-        mod = TestReportBothChi2Columns._load_script_module()
-        assert mod._nan_if_none(0.0) == 0.0
-        assert mod._nan_if_none(1.25) == 1.25
-        assert np.isnan(mod._nan_if_none(None))
 
 
 # ---------------------------------------------------------------------------

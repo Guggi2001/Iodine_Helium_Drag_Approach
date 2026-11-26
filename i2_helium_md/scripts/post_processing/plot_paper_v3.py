@@ -47,6 +47,7 @@ from i2_helium_md.postprocess import (  # noqa: E402
 )
 from i2_helium_md.postprocess.paper_v3 import matlab_max_normalise  # noqa: E402
 from i2_helium_md.simulation.run_directory import RunDirectory  # noqa: E402
+from i2_helium_md.simulation.thesis_runs import require_run  # noqa: E402
 
 
 def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -68,6 +69,7 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 def main(argv: list[str] | None = None) -> int:
     args = _parse_args(argv)
+    require_run(args.run_dir / "ion.npz", "gen_legacy_runs.py")
     run = RunDirectory(args.run_dir)
     ion = run.load_ion()
 
