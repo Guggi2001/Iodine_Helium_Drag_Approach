@@ -108,6 +108,9 @@ SWITCHED_ON = [
     ("state_coupling_R_core_angstrom", 3.4, {"drag_state_coupling": "shell_area"}),
     ("relaxation_stage_enabled", True, {}),
     ("relaxation_dissipation", "landau_gated_drag", {"relaxation_stage_enabled": True}),
+    ("noise_form", "multiplicative_local_fdt", {}),
+    ("noise_geometry", "isotropic", {"noise_form": "multiplicative_local_fdt"}),
+    ("validation_histogram_metric", "chi2", {}),
 ]
 
 

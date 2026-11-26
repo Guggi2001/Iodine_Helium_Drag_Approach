@@ -56,12 +56,7 @@ DragForm = Literal[
 DragSpatialGate = Literal["density_proportional", "erf_tied", "erf_independent", "sharp"]
 MassScenario = Literal["fixed", "biphasic", "anchored_discrete"]
 AnchorMode = Literal["time", "onset_strip"]   # Tier-1a schedule anchor; radial cross-check deferred (plan §6)
-NoiseForm = Literal["none", "multiplicative_local_fdt", "empirical_residual"]
-NoiseCalibration = Literal["hard_sphere_variance", "tddft_residual", "strict_fdt_bath"]
-NoiseGeometry = Literal["longitudinal", "isotropic", "anisotropic"]
-NoiseLowVBehavior = Literal["vanish", "blend_to_isotropic"]
 PickupRateForm = Literal["density_only", "sweeping", "dwell_time"]
-ValidationHistogramMetric = Literal["wasserstein", "chi2", "ks"]
 
 # Tier-2 Phase-B pickup channel (Slice P). ``PickupOccupancyCap`` selects the
 # Langmuir shell-saturation factor ``(1 - n/n*)_+^p`` (``langmuir``, default) vs the
@@ -375,6 +370,13 @@ RETIRED_FIELDS: dict[str, Retired] = {
     "relaxation_forces": Retired("coulomb", ignored_when=("relaxation_stage_enabled", False)),
     "relaxation_dissipation": Retired("zero_gamma",
                                       ignored_when=("relaxation_stage_enabled", False)),
+    # Task 5a: the Tier-3 noise stubs (never built) and the histogram-metric selector
+    # (only "wasserstein" was ever implemented).
+    "noise_form": Retired("none"),
+    "noise_calibration": Retired("hard_sphere_variance", ignored_when=("noise_form", "none")),
+    "noise_geometry": Retired("longitudinal", ignored_when=("noise_form", "none")),
+    "noise_low_v_behavior": Retired("vanish", ignored_when=("noise_form", "none")),
+    "validation_histogram_metric": Retired("wasserstein"),
 }
 
 
@@ -699,13 +701,6 @@ class SimConfig:
     # (check_internal_energy_partition_config); no preset or generator selects
     # the arm -- the T9 legs stamp it explicitly (the T5/T7 precedent).
     internal_energy_partition_law: InternalEnergyPartitionLaw = "constant"
-
-    # -- Deferred (declared now, no Tier-0 reader; activated later) --
-    noise_form: NoiseForm = "none"                       # Slice >=4 / Tier 3
-    noise_calibration: NoiseCalibration = "hard_sphere_variance"   # Tier 3
-    noise_geometry: NoiseGeometry = "longitudinal"       # Tier 3
-    noise_low_v_behavior: NoiseLowVBehavior = "vanish"   # Tier 3 (anisotropic only)
-    validation_histogram_metric: ValidationHistogramMetric = "wasserstein"  # Tier 2
 
     # -- Tier-2 Slice DS detection-time continuation stage (opt-in) --
     # Event-driven (Gillespie) continuation of the post-ejection evaporation

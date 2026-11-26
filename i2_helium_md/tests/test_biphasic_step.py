@@ -634,17 +634,6 @@ class TestScopeAcceptsBiphasic:
         mass = np.full(4, complex_mass_amu(ANCHOR_N_START) * U)
         _check_drag_scope(cfg, mass)  # must not raise (biphasic now accepted)
 
-    def test_biphasic_with_noise_still_rejected(self):
-        cfg = SimConfig(
-            mass_scenario="biphasic",
-            internal_energy_partition_fraction=0.3,
-            internal_energy_retained_fraction=0.2,
-            noise_form="fdt",
-        )
-        mass = np.full(4, complex_mass_amu(ANCHOR_N_START) * U)
-        with pytest.raises(NotImplementedError, match="noise"):
-            _check_drag_scope(cfg, mass)
-
     def test_unknown_scenario_still_rejected(self):
         # Restores the driver-level reject coverage removed with the old
         # test_scope_guard_rejects_mass_scenario: a typo'd scenario must fail

@@ -28,12 +28,7 @@ from i2_helium_md.config import (
     DragForm,
     DragSpatialGate,
     MassScenario,
-    NoiseForm,
-    NoiseCalibration,
-    NoiseGeometry,
-    NoiseLowVBehavior,
     PickupRateForm,
-    ValidationHistogramMetric,
     check_drag_config,
     _MASS_COEFFICIENT_CONSISTENCY_TOL_AMU,
 )
@@ -87,11 +82,9 @@ class TestInertDefaults:
         assert cfg.drag_form == "linear_cubic"
         assert cfg.drag_coefficients is None
         assert cfg.mass_scenario == "fixed"
-        assert cfg.noise_form == "none"
         # form-selector deferred fields default to their inert member
         assert cfg.drag_spatial_gate == "density_proportional"
         assert cfg.pickup_rate_form == "density_only"
-        assert cfg.validation_histogram_metric == "wasserstein"
 
     def test_mass_initial_defaults_to_m_eff(self):
         cfg = SimConfig()
@@ -117,7 +110,6 @@ class TestExistingPresetsUnaffected:
         cfg = preset()
         assert cfg.drag_coefficients is None
         assert cfg.mass_scenario == "fixed"
-        assert cfg.noise_form == "none"
 
     def test_existing_preset_core_fields_unchanged(self):
         cfg = single_pulse_N2000()
@@ -729,19 +721,6 @@ class TestEnumCompleteness:
         assert set(typing.get_args(MassScenario)) == {
             "fixed", "biphasic", "anchored_discrete"
         }
-        assert set(typing.get_args(NoiseForm)) == {
-            "none", "multiplicative_local_fdt", "empirical_residual"
-        }
-        assert set(typing.get_args(NoiseCalibration)) == {
-            "hard_sphere_variance", "tddft_residual", "strict_fdt_bath"
-        }
-        assert set(typing.get_args(NoiseGeometry)) == {
-            "longitudinal", "isotropic", "anisotropic"
-        }
-        assert set(typing.get_args(NoiseLowVBehavior)) == {"vanish", "blend_to_isotropic"}
         assert set(typing.get_args(PickupRateForm)) == {
             "density_only", "sweeping", "dwell_time"
-        }
-        assert set(typing.get_args(ValidationHistogramMetric)) == {
-            "wasserstein", "chi2", "ks"
         }

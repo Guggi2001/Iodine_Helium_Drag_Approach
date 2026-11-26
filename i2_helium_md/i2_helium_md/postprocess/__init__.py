@@ -58,7 +58,6 @@ from .detected_view import (
     detected_ensemble_view,
 )
 from .distribution_compare import (
-    compare_size_distributions,
     wasserstein_integer_support,
 )
 from .size_distribution import (
@@ -208,7 +207,6 @@ __all__ = [
     "HeAbundanceReference",
     "load_he_abundance_reference",
     "wasserstein_integer_support",
-    "compare_size_distributions",
     "PaperV3RadialReference",
     "PaperV3PhiReference",
     "PaperV3VelocityCurve",

@@ -141,28 +141,6 @@ def test_checkpoint_v5_round_trip(tmp_path, drag_cfg, neutral):
     assert np.all(np.isnan(loaded.temperature_diagnostic))
 
 
-def test_scope_guard_rejects_active_noise(drag_cfg, neutral):
-    bad = replace(drag_cfg, noise_form="multiplicative_local_fdt")
-    with pytest.raises(NotImplementedError, match="noise_form"):
-        run_ion_propagation(bad, neutral)
-
-
-def test_scope_guard_admits_biphasic_but_rejects_noise(drag_cfg, neutral):
-    # `biphasic` (the Tier-2 generative mechanism) is now ADMITTED by the drag scope
-    # guard (Slice G), alongside `fixed` and `anchored_discrete`. Active Langevin
-    # noise, however, is still Tier 3 and refused -- even on the biphasic path.
-    bad = replace(
-        drag_cfg,
-        mass_scenario="biphasic",
-        noise_form="multiplicative_local_fdt",
-        internal_energy_partition_fraction=0.3,   # required under biphasic
-        internal_energy_retained_fraction=0.2,
-        allow_inconsistent_mass_pairing=True,      # bypass the §6.5 config guard
-    )
-    with pytest.raises(NotImplementedError, match="noise"):
-        run_ion_propagation(bad, neutral)
-
-
 def test_scope_guard_rejects_wrong_realized_mass(drag_cfg):
     """Slice 4 fix Change B: the realized-mass trip-wire fires on a ~127 amu
     integration mass (76 amu below m_eff) even though the config is consistent.

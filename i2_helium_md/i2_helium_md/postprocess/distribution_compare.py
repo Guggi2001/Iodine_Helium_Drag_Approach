@@ -17,11 +17,6 @@ spacing). Pure numpy: a 1-D integer-support W1 is exact and trivial. This is a
 style/precision choice, not a dependency constraint (scipy is already a hard
 dependency); the ``scipy.stats.wasserstein_distance`` cross-check lives in tests
 only.
-
-``compare_size_distributions`` is the ``validation_histogram_metric`` config
-dispatch -- the field's first physics-live reader. The unbuilt ``chi2`` / ``ks``
-arms get point-of-use ``NotImplementedError`` refusals (the established
-unbuilt-enum-arm convention).
 """
 
 from __future__ import annotations
@@ -201,52 +196,3 @@ def wasserstein_integer_support(
         -- a units/labelling bug, since both are indexed by shell count).
     """
     return cdf_gap_profile(sim, ref).w1
-
-
-def compare_size_distributions(
-    sim: ShellDistribution,
-    ref: HeAbundanceReference,
-    *,
-    metric: str,
-) -> float:
-    """Score ``sim`` against ``ref`` with the config-selected metric.
-
-    This is the ``SimConfig.validation_histogram_metric`` dispatch point: the
-    caller passes ``metric = cfg.validation_histogram_metric``.
-
-    Parameters
-    ----------
-    sim, ref
-        The E1 simulated distribution and the E3 experimental reference.
-    metric
-        One of ``"wasserstein"`` (built), ``"chi2"`` / ``"ks"`` (declared enum
-        arms, not yet implemented).
-
-    Returns
-    -------
-    float
-        The metric value (currently only ``wasserstein``).
-
-    Raises
-    ------
-    NotImplementedError
-        For the ``chi2`` / ``ks`` arms (point-of-use refusal).
-    ValueError
-        For any value outside the three declared enum arms.
-    """
-    if metric == "wasserstein":
-        return wasserstein_integer_support(sim, ref)
-    if metric == "chi2":
-        raise NotImplementedError(
-            "validation_histogram_metric='chi2' is not implemented; Tier 2 uses "
-            "'wasserstein'."
-        )
-    if metric == "ks":
-        raise NotImplementedError(
-            "validation_histogram_metric='ks' is not implemented; Tier 2 uses "
-            "'wasserstein'."
-        )
-    raise ValueError(
-        f"unknown validation_histogram_metric {metric!r}; expected one of "
-        f"'wasserstein', 'chi2', 'ks'."
-    )

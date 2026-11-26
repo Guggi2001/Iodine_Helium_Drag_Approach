@@ -2,9 +2,8 @@
 
 Integer-support 1-D Wasserstein W1 = sum_n |F_sim(n) - F_ref(n)| (the CDF-gap
 sum) between the E1 simulated size distribution and the E3 experimental
-abundance reference, plus the ``validation_histogram_metric`` config-dispatch
-(the field's first physics-live reader; chi2/ks refuse). Hand-computed micro
-oracles + a scipy cross-check (import-guarded, tests only).
+abundance reference. Hand-computed micro oracles + a scipy cross-check
+(import-guarded, tests only).
 """
 
 from pathlib import Path
@@ -17,7 +16,6 @@ from i2_helium_md import single_pulse_N2000
 from i2_helium_md.postprocess.abundance_loader import load_he_abundance_reference
 from i2_helium_md.postprocess.distribution_compare import (
     cdf_gap_profile,
-    compare_size_distributions,
     wasserstein_integer_support,
 )
 from i2_helium_md.postprocess.size_distribution import (
@@ -168,48 +166,6 @@ class TestRealIntegration:
         w1 = wasserstein_integer_support(sim, ref)
         assert np.isfinite(w1)
         assert w1 >= 0.0
-
-
-# ---------------------------------------------------------------------------
-# Config-dispatch (validation_histogram_metric activation)
-# ---------------------------------------------------------------------------
-class TestDispatch:
-    def test_wasserstein_matches_direct(self):
-        sim = _sim([0, 1, 2], [0.5, 0.5, 0.0])
-        ref = _ref([0, 1, 2], [0.0, 0.5, 0.5])
-        assert compare_size_distributions(sim, ref, metric="wasserstein") == pytest.approx(
-            wasserstein_integer_support(sim, ref)
-        )
-
-    def test_chi2_refuses(self):
-        sim = _sim([0, 1], [0.5, 0.5])
-        ref = _ref([0, 1], [0.5, 0.5])
-        with pytest.raises(NotImplementedError, match="chi2"):
-            compare_size_distributions(sim, ref, metric="chi2")
-
-    def test_ks_refuses(self):
-        sim = _sim([0, 1], [0.5, 0.5])
-        ref = _ref([0, 1], [0.5, 0.5])
-        with pytest.raises(NotImplementedError, match="ks"):
-            compare_size_distributions(sim, ref, metric="ks")
-
-    def test_unknown_metric_raises(self):
-        sim = _sim([0, 1], [0.5, 0.5])
-        ref = _ref([0, 1], [0.5, 0.5])
-        with pytest.raises(ValueError, match="metric"):
-            compare_size_distributions(sim, ref, metric="frobenius")
-
-    def test_config_field_flows_through(self):
-        # The config field is the dispatcher's intended source: exercise the
-        # linkage that retires the rule-2 carry.
-        cfg = single_pulse_N2000()
-        assert cfg.validation_histogram_metric == "wasserstein"
-        sim = _sim([0, 1, 2], [0.5, 0.5, 0.0])
-        ref = _ref([0, 1, 2], [0.0, 0.5, 0.5])
-        result = compare_size_distributions(
-            sim, ref, metric=cfg.validation_histogram_metric
-        )
-        assert result == pytest.approx(1.0)
 
 
 # ---------------------------------------------------------------------------

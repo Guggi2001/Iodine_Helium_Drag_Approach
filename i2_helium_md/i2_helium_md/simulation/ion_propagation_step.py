@@ -815,10 +815,6 @@ def _check_drag_scope(cfg: SimConfig, initial_mass_kg: np.ndarray) -> None:
         Change-A override), i.e. what the BAOAB stepper integrates.
     """
     unsupported = []
-    if cfg.noise_form != "none":
-        unsupported.append(
-            f"noise_form={cfg.noise_form!r} (active Langevin noise is Tier 3)"
-        )
     if cfg.mass_scenario not in ("fixed", "anchored_discrete", "biphasic"):
         unsupported.append(
             f"mass_scenario={cfg.mass_scenario!r} (drag branch supports 'fixed', the "
@@ -844,7 +840,7 @@ def _check_drag_scope(cfg: SimConfig, initial_mass_kg: np.ndarray) -> None:
             "does not support: "
             + ", ".join(unsupported)
             + ". Envelope = mass_scenario in ('fixed', 'anchored_discrete', "
-            "'biphasic'), noise_form='none', a realised drag_form (METHOD_B §10 "
+            "'biphasic'), a realised drag_form (METHOD_B §10 "
             "form phase)."
         )
 
