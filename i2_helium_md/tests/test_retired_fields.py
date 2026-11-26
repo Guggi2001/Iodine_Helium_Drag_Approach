@@ -101,6 +101,9 @@ def test_every_switch_is_a_config_field_or_retired():
 SWITCHED_ON = [
     ("exit_strip_mode", "depth_graded", {}),
     ("exit_strip_carry_eV", 0.05, {"exit_strip_mode": "depth_graded"}),
+    ("ce_channel_mode", "sampled", {}),
+    ("ce_internal_energy_partition_fractions", [0.15, 0.15, 0.1],
+     {"ce_channel_mode": "sampled"}),
 ]
 
 

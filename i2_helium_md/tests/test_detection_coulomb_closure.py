@@ -23,7 +23,6 @@ from i2_helium_md.physics.coulomb_closure import (
 )
 from i2_helium_md.physics.constants import U
 from i2_helium_md.physics.interactions import ion_interaction_potential
-from i2_helium_md.sampling.ce_channels import CE_CHANNEL_Q2, E_REF_PER_ION_EV
 from i2_helium_md.simulation import detection_stage as ds
 from i2_helium_md.simulation.detection_stage import run_detection_stage
 from i2_helium_md.simulation.ion_propagation_step import (
@@ -380,21 +379,6 @@ class TestStageClosure:
         dke = res.E_kin_detected_eV - seed.E_kin_eV[:, 0]
         np.testing.assert_allclose(dke[2], E_c[0], rtol=1e-9)
         assert dke[0] == 0.0 and res.E_pot_detected_eV[0] == seed.E_pot_eV[0, 0]
-        before, after = _five_term(seed, res)
-        np.testing.assert_allclose(after, before, rtol=0, atol=1e-12)
-
-    def test_ce_pair_scale_scales_the_closed_pair_energy(self):
-        # Tier-2 (C) mixture: the closure's k must carry the per-molecule CE
-        # scale s_m from the checkpoint, exactly as the MD pair force did.
-        cfg = _cfg()
-        seed = _free_pair_seed(cfg, E_int_eV=0.0)
-        s_m = np.array([0.8, 1.6])
-        seed.ce_channel = np.full(4, CE_CHANNEL_Q2, dtype=int)
-        seed.ce_E_m_eV = np.tile(s_m * E_REF_PER_ION_EV, 2)
-        res = run_detection_stage(seed, cfg)
-        E_c_unscaled = _pair_energy_eV(seed, cfg)
-        dke = res.E_kin_detected_eV - seed.E_kin_eV[:, 0]
-        np.testing.assert_allclose(dke[:2] + dke[2:], s_m * E_c_unscaled, rtol=1e-9)
         before, after = _five_term(seed, res)
         np.testing.assert_allclose(after, before, rtol=0, atol=1e-12)
 

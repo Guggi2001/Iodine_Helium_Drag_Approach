@@ -149,7 +149,6 @@ from ..physics.interactions import ion_interaction_potential
 from ..physics.internal_energy_budget import dE_int_shed_eV
 from ..physics.mass_jump import cold_shed, continuous_velocity_shed
 from ..physics.potentials import droplet_potential
-from ..sampling.ce_channels import ce_pair_scale_from_checkpoint
 from .checkpoint import check_biphasic_seed_checkpoint, stage_stream_rng
 from .ion import drag_gate_steepness
 from .ion_propagation_step import (
@@ -633,7 +632,7 @@ def run_detection_stage(
     dE_kin_closure = np.zeros(two_n, dtype=float)
     if cfg.detection_coulomb_closure == "partner_aware":
         vx_h, vy_h, vz_h, dE_kin_closure = _coulomb_closure(
-            seed, seed_ckpt, cfg, free=free, depth=depth,
+            seed, cfg, free=free, depth=depth,
         )
 
     # ---- RNG (stage-private stream; shared derivation helper) -----------
@@ -917,7 +916,7 @@ def escape_energetics(seed, seed_ckpt, cfg: SimConfig) -> EscapeEnergetics:
     )
     # The full pair energy is credited to BOTH fragments (conservative
     # over-estimate, see docstring).
-    E_coul_pair, _ = _pair_coulomb_eV(seed, seed_ckpt, cfg)
+    E_coul_pair, _ = _pair_coulomb_eV(seed, cfg)
     E_tot = E_kin + U_here + np.tile(E_coul_pair, 2)         # eV
 
     # |r x v|^2 per ion [A^4/ps^2]; L^2/(2 m r'^2) = m*h2/(2 r'^2) in
@@ -954,7 +953,7 @@ def escape_energetics(seed, seed_ckpt, cfg: SimConfig) -> EscapeEnergetics:
     )
 
 
-def _pair_coulomb_eV(seed, seed_ckpt, cfg: SimConfig):
+def _pair_coulomb_eV(seed, cfg: SimConfig):
     """Residual pair Coulomb energy per molecule at handover.
 
     The delivered pair physics verbatim (charges all 1.0 in scope -- the
@@ -962,9 +961,7 @@ def _pair_coulomb_eV(seed, seed_ckpt, cfg: SimConfig):
     on the biphasic path). Fragments pair as the [:N]/[N:] halves (the
     leapfrog convention). Coincident synthetic fragments are distance-clamped
     -- in the escape criterion the blown-up energy just lands them in the loud
-    violator arm. Under the Tier-2 (C) mixture the same per-molecule CE scale
-    that drove the dynamics scales the residual term (v8 fields; None =
-    byte-identical). Shared by :func:`escape_energetics` and the Coulomb
+    violator arm. Shared by :func:`escape_energetics` and the Coulomb
     closure (rule 1).
 
     Returns
@@ -981,25 +978,17 @@ def _pair_coulomb_eV(seed, seed_ckpt, cfg: SimConfig):
     dz = z[:n_mol] - z[n_mol:]
     r_sep = np.maximum(np.sqrt(dx**2 + dy**2 + dz**2), 1e-12)
     ones = np.ones(n_mol)
-    E_coul_pair = np.asarray(
-        ion_interaction_potential(
-            r_sep, ones, ones, cfg,
-            pair_scale=ce_pair_scale_from_checkpoint(seed_ckpt),
-        ),
-        dtype=float,
-    )
+    E_coul_pair = np.asarray(ion_interaction_potential(r_sep, ones, ones, cfg), dtype=float)
     return E_coul_pair, r_sep
 
 
-def _coulomb_closure(seed, seed_ckpt, cfg: SimConfig, *, free, depth):
+def _coulomb_closure(seed, cfg: SimConfig, *, free, depth):
     """Map every free ion to its exact residual-Coulomb asymptote (§5.4 D1-D3).
 
     Parameters
     ----------
     seed
         Handover ion state (``ion_state_from_checkpoint_column``).
-    seed_ckpt
-        The seed checkpoint (CE pair scale).
     cfg : SimConfig
         Pair-interaction and droplet-well settings.
     free : np.ndarray of bool, shape (2N,)
@@ -1051,7 +1040,7 @@ def _coulomb_closure(seed, seed_ckpt, cfg: SimConfig, *, free, depth):
                     np.asarray(seed.vz, dtype=float)], axis=1)
     mass_kg = np.asarray(seed.mass_kg, dtype=float)
     m_amu = mass_kg / U
-    E_c, r_sep = _pair_coulomb_eV(seed, seed_ckpt, cfg)
+    E_c, r_sep = _pair_coulomb_eV(seed, cfg)
     k_md = _eV_to_amu_ang2_ps2(E_c * r_sep)          # eV*A -> amu*A^3/ps^2
 
     out = vel.copy()

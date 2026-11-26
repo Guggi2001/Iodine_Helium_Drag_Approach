@@ -221,8 +221,8 @@ class IonCheckpoint:
     Schema v8 (the current version) adds the three (C)-design per-ion static
     fields granted under OQ-E:
 
-    * ``ce_channel``      : (2 * num_molecules,) int   -- CE channel code
-      (``sampling/ce_channels.py`` ``CE_CHANNEL_*``: -1 = no sampling)
+    * ``ce_channel``      : (2 * num_molecules,) int   -- CE channel code;
+      always -1 (no sampling) since the CE mixture was removed (handover P5)
     * ``ce_E_m_eV``       : (2 * num_molecules,) float -- sampled per-I+
       channel KER stamp [eV] (NaN = no sampling)
     * ``ce_strip_count``  : (2 * num_molecules,) int   -- cumulative

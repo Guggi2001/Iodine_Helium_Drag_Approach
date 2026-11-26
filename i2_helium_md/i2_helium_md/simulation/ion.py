@@ -61,7 +61,6 @@ from ..physics.state_coupling import (
 )
 from ..physics.dissociation_ladder import resolve_ladder
 from ..physics.solvation_cooling import e_bind_pair_eV
-from ..sampling.ce_channels import ce_pair_scale_from_checkpoint
 from .checkpoint import IonCheckpoint, NeutralCheckpoint
 from .ion_initial_state import build_initial_ion_state
 from .ion_propagation_step import (
@@ -224,10 +223,6 @@ def run_ion_propagation(
     schedule = None
     next_shed_idx = 0
     ladder = None
-    # Tier-2 (C) surface (None = byte-identical): the per-molecule CE Coulomb
-    # scale from the t0 channel draw (stored in the v8 fields by
-    # build_initial_ion_state).
-    pair_scale = ce_pair_scale_from_checkpoint(ckpt)
     if use_drag:
         if cfg.mass_scenario == "biphasic":
             # Slice T2 (§I.10): resolve the ladder once for the per-step
@@ -320,7 +315,6 @@ def run_ion_propagation(
             # (T_eff=0).
             acc_fn = make_ion_accel_fn(
                 cfg, state.mass_kg, droplet_radii, charge,
-                pair_scale=pair_scale,
             )
             step_gamma_fn = gamma_fn
             if state_coupling_live:

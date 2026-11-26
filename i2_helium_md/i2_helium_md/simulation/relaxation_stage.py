@@ -117,7 +117,6 @@ from ..physics.state_coupling import (
     derive_n_ref_amu,
     shell_area_state_factor,
 )
-from ..sampling.ce_channels import ce_pair_scale_from_checkpoint
 from .checkpoint import (
     IonCheckpoint,
     check_biphasic_seed_checkpoint,
@@ -306,7 +305,6 @@ def _coulomb_translate(
     kappa: float,
     gamma_fn,
     ladder=None,
-    pair_scale: np.ndarray | None = None,
 ) -> IonStepState:
     """One conservative BAOAB translation step + the e_bind_pair fold.
 
@@ -315,13 +313,8 @@ def _coulomb_translate(
     :func:`_zero_gamma` (decay = 1, dE_dissip = 0) or the Landau-gated pure-cubic
     drag. Either way the BAOAB step threads its ``dE_dissip`` into ``E_dissip`` on
     top of the K2 cooling drain, so the 5-term invariant closes.
-    ``pair_scale`` is the per-molecule CE emulation Coulomb scale (Tier-2 (C)
-    design §3.1; ``None`` = byte-identical).
     """
-    acc_fn = make_ion_accel_fn(
-        relax_cfg, state.mass_kg, droplet_radii, charge,
-        pair_scale=pair_scale,
-    )
+    acc_fn = make_ion_accel_fn(relax_cfg, state.mass_kg, droplet_radii, charge)
     step = make_ion_baoab_step(
         state.mass_kg / U, droplet_radii, acc_fn, gamma_fn, T_eff=0.0,
     )
@@ -529,10 +522,6 @@ def run_relaxation_stage(
         n_ref_coupling = derive_n_ref_amu(
             cfg.drag_coefficients.extraction_mass_amu
         )
-    # Tier-2 (C) surface (None = byte-identical): the CE Coulomb scale from
-    # the seed's v8 fields.
-    pair_scale = ce_pair_scale_from_checkpoint(ion)
-
     seed = ion_state_from_checkpoint_column(ion, -1)
 
     # Free-flight holds the MD conservative potential constant (no work under free
@@ -576,7 +565,6 @@ def run_relaxation_stage(
                 state, relax_cfg=relax_cfg, droplet_radii=droplet_radii,
                 charge=charge, picture=picture, kappa=kappa,
                 gamma_fn=step_gamma_fn, ladder=ladder,
-                pair_scale=pair_scale,
             )
         else:
             state = _free_flight_translate(
