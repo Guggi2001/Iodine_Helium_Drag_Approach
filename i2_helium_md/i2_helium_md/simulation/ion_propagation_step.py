@@ -51,7 +51,6 @@ checkpoint.
 
 from __future__ import annotations
 
-import math
 from dataclasses import dataclass, replace
 
 import numpy as np
@@ -65,13 +64,11 @@ from ..physics.collisions import (
 )
 from ..physics.baoab import BaoabStep
 from ..physics.constants import EV, MASS_HE_AMU, MASS_I_ION_AMU, U
-from ..physics.dissociation_ladder import d0_of_n, resolve_ladder
+from ..physics.dissociation_ladder import resolve_ladder
 from ..physics.evaporation import evaporation_step_components
 from ..physics.helium_density import rho_he_ratio
 from ..physics.internal_energy_budget import pickup_bath_release_eV
-from ..physics.mass_jump import continuous_velocity_shed_components
 from ..physics.pickup import pickup_step_components
-from ..physics.shell_schedule import ShellSchedule
 from ..physics.solvation_cooling import e_infinity_eV, newton_cool_step
 from ..physics.drag import REALIZED_FORMS
 from ..physics.interactions import partner_interaction_ion
@@ -114,8 +111,8 @@ class IonStepState:
         Cumulative energy dissipated per atom up to this state's time.
     E_mass_transfer_eV : np.ndarray, shape (2N,)
         Cumulative kinetic-energy defect from helium mass transfer, in
-        eV -- attachment (collision path) OR a scheduled shed (Tier-1a
-        anchored_discrete drag path). When mass changes by ``dm`` at the
+        eV -- attachment (collision path) OR a biphasic shed / pickup (drag
+        path). When mass changes by ``dm`` at the
         atom's current velocity, the recomputed E_kin shifts by
         ``1/2 * dm * v^2``; this field accumulates the negative of that
         increment so that
@@ -127,8 +124,8 @@ class IonStepState:
         at schema v6).
     E_int_eV : np.ndarray, shape (2N,)
         Per-atom internal-energy reservoir in eV (the Tier-2 fifth
-        invariant term, checkpoint schema v7). Zero on the ``fixed`` /
-        ``anchored_discrete`` paths (carried through untouched); it
+        invariant term, checkpoint schema v7). Zero on the ``fixed``
+        path (carried through untouched); it
         evolves only under the ``biphasic`` generative driver via the
         S1/S2/K1/K2 budget.
     number_of_collisions : np.ndarray, shape (2N,)
@@ -140,7 +137,7 @@ class IonStepState:
         ``biphasic`` path, where the pickup/evaporation channels advance ``n``
         independently of the mass reset so a channel/reset drift can be caught
         by the ``m == m_I+ + n*m_He`` per-step invariant). ``None`` on the
-        ``fixed`` / ``anchored_discrete`` deterministic paths, where the
+        ``fixed`` deterministic path, where the
         checkpoint writer re-derives ``n`` from the realized mass via ``rint``
         (byte-identical to the pre-Slice-G behaviour). Defaults to ``None``.
     temperature_diagnostic : np.ndarray, shape (3,) or None
@@ -412,87 +409,6 @@ def baoab_propagation_step(
 
 
 # ===========================================================================
-# Tier-1a continuous-velocity shed pre-step (SQ2 + SQ3) -- variable-mass drag path
-# ===========================================================================
-def shed_step(
-    state: IonStepState,
-    schedule: ShellSchedule,
-    next_shed_idx: int,
-    dt: float,
-    *,
-    m_he_amu: float = MASS_HE_AMU,
-) -> tuple[IonStepState, int]:
-    """Apply at most one scheduled continuous-velocity shed before BAOAB.
-
-    The Tier-1a ``anchored_discrete`` pre-step. If the next pending shed
-    (``schedule.events[next_shed_idx]``) fires within this step's window --
-    its analytic fire time is ``<= state.time_ps + dt`` -- copy **all** atoms'
-    velocities unchanged, drop the scheduled number of He atoms from the
-    (uniform) complex mass, book the per-atom co-moving-He kinetic energy into
-    ``E_mass_transfer_eV``, and advance the pointer. **At most one shed per
-    call** (the plan's <=1/step rule):
-    if the schedule is dense relative to ``dt`` the surplus events fire on the
-    following steps, so the total shed count is ``len(events)`` independent of
-    ``dt`` (the jump-step measure-zero property).
-
-    Applying the jump here, at the step seam, means the rebuilt
-    :func:`~i2_helium_md.physics.baoab.make_ion_baoab_step` closure reads the
-    post-shed mass ``m+`` for *both* the conservative kicks and the drag O-step
-    (SQ3) -- the BAOAB O-step itself (SQ1) is reused unchanged. The order
-    reduction vs an in-step "B/A -> jump -> O" placement is ``O(dt)`` in the
-    first half-kick's mass and benign as ``dt -> 0`` (jumps are ``dt``-independent
-    in count; plan §2).
-
-    Parameters
-    ----------
-    state : IonStepState
-        Current state (read only; not mutated). Its ``mass_kg`` is uniform across
-        atoms under the anchored schedule.
-    schedule : ShellSchedule
-        The anchored He-shell schedule (Slice S), source of the fire times and the
-        per-event pre-shed mass.
-    next_shed_idx : int
-        Index of the next not-yet-fired event in ``schedule.events``.
-    dt : float
-        Ion timestep [ps] (``cfg.dt_ion``).
-    m_he_amu : float, optional
-        Shed He mass [amu] (default :data:`MASS_HE_AMU`).
-
-    Returns
-    -------
-    (new_state, new_next_shed_idx) : tuple[IonStepState, int]
-        The post-shed state and the advanced pointer. When no shed fires this
-        step, ``state`` and ``next_shed_idx`` are returned unchanged.
-    """
-    events = schedule.events
-    if next_shed_idx >= len(events):
-        return state, next_shed_idx
-    event = events[next_shed_idx]
-    if event.time_ps > state.time_ps + dt:
-        return state, next_shed_idx
-
-    n_removed = event.n_before - event.n_after
-    vx_p, vy_p, vz_p, m_plus_amu, dE_amu = continuous_velocity_shed_components(
-        state.vx,
-        state.vy,
-        state.vz,
-        event.mass_before_amu,
-        m_he_amu=m_he_amu,
-        n_removed=n_removed,
-    )
-    # amu*A^2/ps^2 -> eV via the shared baseline idiom, so the booked defect
-    # stays in a consistent eV with E_kin/E_pot/E_dissip.
-    dE_eV = _amu_ang2_ps2_to_eV(dE_amu)
-    new_state = replace(
-        state,
-        vx=vx_p, vy=vy_p, vz=vz_p,
-        mass_kg=np.full_like(state.mass_kg, m_plus_amu * U),
-        E_mass_transfer_eV=state.E_mass_transfer_eV + dE_eV,
-    )
-    return new_state, next_shed_idx + 1
-
-
-# ===========================================================================
 # Tier-2 biphasic generative pre-step (Phase-C Slice G) -- variable-mass drag path
 # ===========================================================================
 def biphasic_step(
@@ -524,7 +440,7 @@ def biphasic_step_fired(
 ) -> tuple[IonStepState, np.ndarray, np.ndarray]:
     r"""Apply one biphasic generative pre-step (K2 cooling + <=1 mass event). Pure.
 
-    The Tier-2 production analog of :func:`shed_step`: a per-ion **pre-step seam**
+    The Tier-2 production pre-step: a per-ion **pre-step seam**
     that runs *before* the driver rebuilds the BAOAB closure at the post-jump mass
     ``m+``. It composes the accepted Phase-A/B channels into one step with the
     one-event-per-step / frozen-draw-order / 5-term-closing contract, and does **no**
@@ -734,8 +650,8 @@ def _amu_ang2_ps2_to_eV(dE_amu_ang2_ps2):
 
     The baseline idiom (amu->kg via ``U``, A/ps->m/s via 100, J->eV via ``EV``),
     the single source for the drag-path energy bookings (CLAUDE.md rule 1):
-    ``baoab_propagation_step`` (dE_dissip), ``shed_step`` (shed defect), and
-    ``biphasic_step`` (channel dE_mass_transfer). The operation order
+    ``baoab_propagation_step`` (dE_dissip) and ``biphasic_step`` (channel
+    dE_mass_transfer). The operation order
     ``((dE*U)*100^2)/EV`` is exactly the pre-refactor inline sequence, so the
     Tier-0/1a outputs stay byte-identical. Scalar or ndarray in -> same out.
     """
@@ -785,8 +701,8 @@ def _check_drag_scope(cfg: SimConfig, initial_mass_kg: np.ndarray) -> None:
 
     The drag-branch analog of :func:`_check_scope`. ``_check_scope`` demands
     collision mode 3, which is irrelevant under drag; the drag path instead
-    asserts the deterministic / realised-form envelope for ``fixed`` and the
-    Tier-1a ``anchored_discrete`` schedule (``DRAG_PORT_DESIGN_DECISIONS.md``
+    asserts the realised-form envelope for ``fixed`` and the Tier-2
+    ``biphasic`` scenario (``DRAG_PORT_DESIGN_DECISIONS.md``
     §6.4, form set widened by the METHOD_B §10 form phase) so an out-of-scope
     drag config fails at the driver, not deep in a half-implemented path.
 
@@ -814,10 +730,10 @@ def _check_drag_scope(cfg: SimConfig, initial_mass_kg: np.ndarray) -> None:
         Change-A override), i.e. what the BAOAB stepper integrates.
     """
     unsupported = []
-    if cfg.mass_scenario not in ("fixed", "anchored_discrete", "biphasic"):
+    if cfg.mass_scenario not in ("fixed", "biphasic"):
         unsupported.append(
-            f"mass_scenario={cfg.mass_scenario!r} (drag branch supports 'fixed', the "
-            "Tier-1a 'anchored_discrete', and the Tier-2 generative 'biphasic')"
+            f"mass_scenario={cfg.mass_scenario!r} (drag branch supports 'fixed' and "
+            "the Tier-2 generative 'biphasic')"
         )
     if cfg.drag_form not in REALIZED_FORMS:
         unsupported.append(
@@ -834,21 +750,19 @@ def _check_drag_scope(cfg: SimConfig, initial_mass_kg: np.ndarray) -> None:
 
     if unsupported:
         raise NotImplementedError(
-            "drag-branch ion propagation supports the deterministic fixed, the "
-            "Tier-1a anchored_discrete, and the Tier-2 biphasic mass scenarios, and "
-            "does not support: "
+            "drag-branch ion propagation supports the deterministic fixed and the "
+            "Tier-2 biphasic mass scenarios, and does not support: "
             + ", ".join(unsupported)
-            + ". Envelope = mass_scenario in ('fixed', 'anchored_discrete', "
-            "'biphasic'), a realised drag_form (METHOD_B §10 "
-            "form phase)."
+            + ". Envelope = mass_scenario in ('fixed', 'biphasic'), a realised "
+            "drag_form (METHOD_B §10 form phase)."
         )
 
     # Realized-mass trip-wire: under `fixed`, the integration mass must equal the
     # drag law's extraction mass m_eff within the §6.5 mass-insensitivity band.
     # Per-atom (max), since the override fills uniformly. Skipped for
-    # `anchored_discrete`: its mass legitimately runs n=21 -> 14 (210.955 ->
-    # 182.936 amu, off m_eff by more than the band by construction), defended by
-    # the §6.6 mid-window argument rather than the m_eff band.
+    # `biphasic`: its mass follows the generative channels (off m_eff by more than
+    # the band by construction), defended by the §6.6 mid-window argument rather
+    # than the m_eff band.
     if cfg.mass_scenario != "fixed":
         return
     max_mass_gap_amu = float(np.max(np.abs(initial_mass_kg / U - cfg.m_eff_amu)))
@@ -949,8 +863,7 @@ def write_ion_state_to_checkpoint_column(
         ``state.n_shell`` (shape ``(2N,)``, advanced by the pickup/evaporation
         channels independently of the mass reset), so it is stored verbatim --
         and a ``None`` ``state.n_shell`` is refused loudly rather than silently
-        re-derived. For every other scenario (``"fixed"``, ``"anchored_discrete"``,
-        the collision path) it is re-derived from the realized mass via ``rint``
+        re-derived. For every other case (``"fixed"``, the collision path) it is re-derived from the realized mass via ``rint``
         -- byte-identical to the pre-Slice-G writer, so the deterministic paths
         are untouched. **Required** keyword (Slice-G review fix): an omitted
         scenario on a biphasic caller would silently revert the stored ``n_shell``
@@ -985,7 +898,7 @@ def write_ion_state_to_checkpoint_column(
     # (channels advance n independently of the mass reset), so store it verbatim;
     # otherwise re-derive from the realized mass via the same rule the v5->v6 load
     # shim uses (so writer and shim agree): n = round((m/U - m_I+) / m_He).
-    # Constant under `fixed`; the 21->14 staircase under `anchored_discrete`.
+    # Constant under `fixed`.
     if mass_scenario == "biphasic":
         ckpt.n_shell[:, t_id] = state.n_shell
     else:

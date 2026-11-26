@@ -113,6 +113,8 @@ SWITCHED_ON = [
     ("validation_histogram_metric", "chi2", {}),
     ("gate_onset_override_eV", 0.3, {}),
     ("allow_gate_onset_override", True, {}),
+    ("t_star_ps", 0.5, {}),
+    ("anchor_mode", "onset_strip", {}),
 ]
 
 
@@ -132,3 +134,22 @@ def test_removed_option_refuses_its_on_value(tmp_path, name, value, extra):
 @pytest.mark.parametrize("name", sorted({n for n, _, _ in SWITCHED_ON}))
 def test_removed_option_loads_at_its_inert_value(tmp_path, name):
     _stored(tmp_path, **{name: config.RETIRED_FIELDS[name].inert}).load_cfg()
+
+
+# --- removed values of fields that stay ---
+
+def test_a_removed_value_of_a_live_field_is_refused(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "RETIRED_VALUES", {"mass_scenario": ("old_scenario",)})
+    with pytest.raises(ValueError, match=r"mass_scenario = 'old_scenario'"):
+        _stored(tmp_path, mass_scenario="old_scenario").load_cfg()
+    _stored(tmp_path, mass_scenario="fixed").load_cfg()
+
+
+def test_anchored_discrete_no_longer_loads(tmp_path):
+    with pytest.raises(ValueError, match="anchored_discrete"):
+        _stored(tmp_path, mass_scenario="anchored_discrete").load_cfg()
+
+
+def test_retired_values_belong_to_live_fields():
+    live = {f.name for f in dataclasses.fields(SimConfig)}
+    assert set(config.RETIRED_VALUES) <= live

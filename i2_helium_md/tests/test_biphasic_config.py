@@ -62,7 +62,7 @@ def _biphasic_cfg(**overrides):
 
 
 class TestNonBiphasicIsNoop:
-    @pytest.mark.parametrize("scenario", ["fixed", "anchored_discrete"])
+    @pytest.mark.parametrize("scenario", ["fixed"])
     def test_non_biphasic_scenarios_skip_the_guard(self, scenario):
         # f_int/f_ret None is fine off the biphasic path.
         cfg = SimConfig(mass_scenario=scenario)

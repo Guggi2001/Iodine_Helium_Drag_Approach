@@ -171,13 +171,9 @@ def build_initial_ion_state(
         # field semantics clean for Tier 1 (where the two diverge). Do NOT
         # "restore" the inherited neutral mass here -- the override is the fix.
         mass_kg_initial = np.full(two_N, cfg.mass_initial_amu * U)
-    elif cfg.mass_scenario == "biphasic" or (
-        cfg.drag_coefficients is not None and cfg.mass_scenario == "anchored_discrete"
-    ):
-        # Tier-1a anchored_discrete and Tier-2 generative biphasic both start at
-        # the full first shell n0 = 21 (the 21->19->14 validation target): the
-        # anchored schedule sheds it down to n=14, the generative pickup /
-        # evaporation channels evolve n from there. NOT m_eff (= the n=19
+    elif cfg.mass_scenario == "biphasic":
+        # The Tier-2 generative biphasic path starts at the full first shell
+        # n0 = 21; the pickup / evaporation channels evolve n from there. NOT m_eff (= the n=19
         # mid-window mass) and NOT the inherited bare-I+ neutral mass -- the
         # onset shell count is the physical start. Biphasic is gated on the
         # scenario alone: it is a drag-path scenario by contract, enforced
@@ -185,18 +181,14 @@ def build_initial_ion_state(
         # (a bundle-less biphasic cfg never reaches a propagation loop); the
         # biphasic column-0 seeds (S2 onset + E_pot binding fold) live below
         # with the other column-0 physics.
-        if (
-            cfg.mass_scenario == "biphasic"
-            and cfg.initial_shell_model == "density_tied"
-        ):
+        if cfg.initial_shell_model == "density_tied":
             # Slice T5 (plan §I.11; H.3b revived): dress each ion's t0 shell
             # by the local He availability at its birth position,
             # n_0i = round(n* * rho_hat(d_birth,i)), through the SAME
             # erf-complement surface the drag/pickup/cooling gates share --
             # zero new free parameters. A first-order occupancy statement:
             # under-dressed ions may re-fill via the live pickup channel.
-            # density_tied is biphasic-only (config.check_initial_shell_config),
-            # so the anchored_discrete path can never reach this branch.
+            # density_tied is biphasic-only (config.check_initial_shell_config).
             from .ion import drag_gate_steepness  # local: ion.py imports us
 
             depth_birth_angstrom = (
@@ -210,10 +202,7 @@ def build_initial_ion_state(
                 )
             )
             mass_kg_initial = complex_mass_amu(n0_initial) * U
-        elif (
-            cfg.mass_scenario == "biphasic"
-            and cfg.initial_shell_model == "bare"
-        ):
+        elif cfg.initial_shell_model == "bare":
             # THESIS_FINAL_GOALS G8: born with no shell, n_0 = 0 for every
             # ion (bare I+ mass); dressed only by the live pickup channel. The
             # guard pairs it with the T6 sigma_proportional law, so the onset
@@ -267,7 +256,7 @@ def build_initial_ion_state(
     E_dissip_eV = np.zeros((two_N, T))
     E_mass_transfer_eV = np.zeros((two_N, T))
     # Tier-2 internal-energy reservoir (schema v7). All-zero at allocation;
-    # it stays zero on the fixed / anchored_discrete paths and is filled by
+    # it stays zero on the fixed path and is filled by
     # the biphasic generative driver via the S1/S2/K1/K2 budget.
     E_int_eV = np.zeros((two_N, T))
     n_shell = np.zeros((two_N, T))

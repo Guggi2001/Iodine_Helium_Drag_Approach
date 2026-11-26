@@ -514,9 +514,6 @@ SimConfig.allow_unvalidated_binding_pairing,option,,B2=False; B3=False; h405=Fal
 SimConfig.drag_bundle,option,,B2=srho3p5A18A_linear_quadratic; B3=srho3p5A18A_linear_quadratic; h405=shared_pure_cubic; T0_18A=srho3p5A18A_linear_quadratic; T0_18A_stuck=LQ; T0_9A=srho3p5A18A_linear_quadratic; T0_9A_h405=shared_pure_cubic; HS_9A=shared_pure_cubic; HS_18A=CC; HS_long_preset=CC,rewire,default None (C5.3)
 SimConfig.allow_inconsistent_gate_pairing,option,,B2=False; B3=False; h405=True; T0_18A=False; T0_18A_stuck=False; T0_9A=False; T0_9A_h405=True; HS_9A=False; HS_18A=False; HS_long_preset=False,keep,
 SimConfig.drag_low_v_floor,option,,B2=0.0; B3=0.0; h405=0.0; T0_18A=0.0; T0_18A_stuck=0.0; T0_9A=0.0; T0_9A_h405=0.0; HS_9A=0.0; HS_18A=0.0; HS_long_preset=0.0,keep,
-SimConfig.t_star_ps,option,,B2=5.0; B3=5.0; h405=5.0; T0_18A=5.0; T0_18A_stuck=5.0; T0_9A=5.0; T0_9A_h405=5.0; HS_9A=5.0; HS_18A=5.0; HS_long_preset=5.0,delete,"anchored_discrete (Tier 1a, retired)"
-SimConfig.anchor_mode,option,,B2=time; B3=time; h405=time; T0_18A=time; T0_18A_stuck=time; T0_9A=time; T0_9A_h405=time; HS_9A=time; HS_18A=time; HS_long_preset=time,delete,"anchored_discrete (Tier 1a, retired)"
-SimConfig.anchor_n_final,option,,B2=14; B3=14; h405=14; T0_18A=14; T0_18A_stuck=14; T0_9A=14; T0_9A_h405=14; HS_9A=14; HS_18A=14; HS_long_preset=14,delete,"anchored_discrete (Tier 1a, retired)"
 SimConfig.coulomb_available_eV,option,,B2=2.7; B3=2.7; h405=2.7; T0_18A=0.8; T0_18A_stuck=0.8; T0_9A=0.8; T0_9A_h405=0.8; HS_9A=0.8; HS_18A=0.8; HS_long_preset=0.8,keep,
 SimConfig.dissociation_ladder,option,,B2=tabulated; B3=tabulated; h405=tabulated; T0_18A=form_u; T0_18A_stuck=form_u; T0_9A=form_u; T0_9A_h405=form_u; HS_9A=form_u; HS_18A=form_u; HS_long_preset=form_u,rewire,fixed-mass runs store the inert default form_u
 SimConfig.ladder_steepness,option,,B2=1.0; B3=1.0; h405=1.0; T0_18A=1.0; T0_18A_stuck=1.0; T0_9A=1.0; T0_9A_h405=1.0; HS_9A=1.0; HS_18A=1.0; HS_long_preset=1.0,keep,

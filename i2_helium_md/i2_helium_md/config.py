@@ -54,8 +54,7 @@ DragForm = Literal[
     "capped_cubic", "capped_linear_quadratic", "pure_linear"
 ]
 DragSpatialGate = Literal["density_proportional", "erf_tied", "erf_independent", "sharp"]
-MassScenario = Literal["fixed", "biphasic", "anchored_discrete"]
-AnchorMode = Literal["time", "onset_strip"]   # Tier-1a schedule anchor; radial cross-check deferred (plan §6)
+MassScenario = Literal["fixed", "biphasic"]
 PickupRateForm = Literal["density_only", "sweeping", "dwell_time"]
 
 # Tier-2 Phase-B pickup channel (Slice P). ``PickupOccupancyCap`` selects the
@@ -249,14 +248,10 @@ DROPLET_PRIOR_N_HI = 16000.0
 # is a plumbing identity (same number flowing two ways), this is a physics band.
 _MASS_COEFFICIENT_CONSISTENCY_TOL_AMU = 8.0
 
-# The non-``fixed`` mass scenarios (those requiring time-resolved coefficients).
-# A/B retired 2026-06-23/24 (superseded by `biphasic`); `anchored_discrete` is the
-# Tier-1a anchored kinematic scenario (runs against the constant-m_eff coefficients
-# under the §6.6 mid-window defence, i.e. allow_inconsistent_mass_pairing=True).
-_EVOLVING_MASS_SCENARIOS = (
-    "biphasic",
-    "anchored_discrete",
-)
+# The non-``fixed`` mass scenario (it requires time-resolved coefficients, or the
+# §6.6 mid-window defence via allow_inconsistent_mass_pairing=True). A/B retired
+# 2026-06-23/24; the Tier-1a anchored_discrete scenario in handover P5.
+_EVOLVING_MASS_SCENARIOS = ("biphasic",)
 
 # Recognised drag-form members (reuses the drag.py tags -- no duplicate string
 # literals). The guard rejects anything outside this set: ``Literal`` is not
@@ -380,6 +375,17 @@ RETIRED_FIELDS: dict[str, Retired] = {
     # Task 5b: the diagnostic self-bound gate-onset override (never set in a thesis run).
     "gate_onset_override_eV": Retired(None),
     "allow_gate_onset_override": Retired(False),
+    # Task 5c: the Tier-1a anchored schedule (read only under mass_scenario
+    # "anchored_discrete", a removed value; the thesis cfgs store the defaults).
+    "t_star_ps": Retired(5.0),
+    "anchor_mode": Retired("time"),
+    "anchor_n_final": Retired(14),
+}
+
+#: Live field -> values it can no longer take. A stored run that used one cannot
+#: be rebuilt, so it does not load (handover P5).
+RETIRED_VALUES: dict[str, tuple] = {
+    "mass_scenario": ("anchored_discrete",),   # Tier 1a, retired 2026-10-13
 }
 
 
@@ -412,8 +418,9 @@ def drop_retired_fields(payload: dict, source: object = "cfg.json") -> dict:
     ------
     ValueError
         A retired field holds a value other than its inert one while its
-        ``ignored_when`` condition does not hold; the message names every such
-        field with its value (the option is gone, so the run cannot be rebuilt).
+        ``ignored_when`` condition does not hold, or a field holds one of its
+        :data:`RETIRED_VALUES`; the message names every such field with its
+        value (the option is gone, so the run cannot be rebuilt).
     """
     refused = []
     for name, entry in RETIRED_FIELDS.items():
@@ -427,6 +434,9 @@ def drop_retired_fields(payload: dict, source: object = "cfg.json") -> dict:
                            f"or with {switch} = {off!r})")
         else:
             refused.append(f"{name} = {payload[name]!r} (loads only at {entry.inert!r})")
+    for name, values in RETIRED_VALUES.items():
+        if name in payload and payload[name] in values:
+            refused.append(f"{name} = {payload[name]!r} (a removed value)")
     if refused:
         raise ValueError(f"{source} uses removed options: " + "; ".join(refused))
     return {k: v for k, v in payload.items() if k not in RETIRED_FIELDS}
@@ -577,13 +587,7 @@ class SimConfig:
     allow_inconsistent_gate_pairing: bool = False        # §6.5.2 refuse -> warn downgrade
     drag_low_v_floor: float = 0.0         # A/ps; inert for linear_cubic (power_law n<0 only)
 
-    # -- Tier-1a anchored kinematic validation (Slice I*) --
-    # Read only when mass_scenario == "anchored_discrete" (the driver builds the
-    # He-shell schedule from t_star_ps); inert under `fixed`. The schedule sheds
-    # one He per event 21 -> 14 with continuous velocity; cold-shed is diagnostic.
-    t_star_ps: float = 5.0                # ps; schedule onset (n=21 held t<=t*; sweep {0.5,5,9})
-    anchor_mode: AnchorMode = "time"      # time-anchored (radial cross-check deferred, plan §6)
-    anchor_n_final: int = 14              # endpoint for onset_strip stress only
+    # -- Coulomb energy available per ion (birth internal-energy normalisation) --
     coulomb_available_eV: float = 0.80    # eV; provenance stamp (d=9A); NO hard refuse (plan §8)
 
     # -- Tier-2 Phase-A dissociation ladder (Slice L) --
@@ -811,24 +815,6 @@ class SimConfig:
             raise ValueError("timesteps must be positive")
         if self.hard_sphere_collision_mode not in (1, 2, 3):
             raise ValueError("hard_sphere_collision_mode must be 1, 2, or 3")
-        if self.anchor_mode not in ("time", "onset_strip"):
-            raise ValueError(
-                f"unknown anchor_mode {self.anchor_mode!r}; expected one of "
-                "('time', 'onset_strip')"
-            )
-        if self.anchor_mode == "onset_strip":
-            if (
-                isinstance(self.anchor_n_final, (bool, np.bool_))
-                or not isinstance(self.anchor_n_final, (int, np.integer))
-            ):
-                raise ValueError(
-                    f"anchor_n_final must be an integer; got {self.anchor_n_final!r}."
-                )
-            if not (0 <= int(self.anchor_n_final) < 21):
-                raise ValueError(
-                    f"anchor_n_final must be in [0, 20] for onset_strip; "
-                    f"got {self.anchor_n_final!r}."
-                )
         check_birth_position_config(self)
         check_droplet_prior_config(self)
         check_drag_config(self)
@@ -1480,7 +1466,7 @@ def check_biphasic_config(cfg: "SimConfig") -> None:
     """Validate the ``biphasic`` generative-driver surface at config-load (Slice G).
 
     Fires **only** when ``cfg.mass_scenario == "biphasic"`` (the Tier-2 production
-    scenario); a no-op for ``fixed`` / ``anchored_discrete``. Four checks:
+    scenario); a no-op for ``fixed``. Four checks:
 
     1. **Required partition fractions (fail-loud).** ``internal_energy_partition_
        fraction`` (f_int, the S2 onset ``E_int(0)=f_int*E_avail``) and

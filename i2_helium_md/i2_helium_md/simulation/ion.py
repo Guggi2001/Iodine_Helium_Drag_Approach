@@ -53,7 +53,6 @@ from ..physics.baoab import make_ion_baoab_step
 from ..physics.constants import U
 from ..physics.drag import drag_gamma
 from ..physics.leapfrog import make_ion_accel_fn
-from ..physics.shell_schedule import build_onset_strip_schedule, build_shell_schedule
 from ..physics.dissociation_ladder import resolve_ladder
 from ..physics.solvation_cooling import e_bind_pair_eV
 from .checkpoint import IonCheckpoint, NeutralCheckpoint
@@ -65,7 +64,6 @@ from .ion_propagation_step import (
     biphasic_step_fired,
     ion_propagation_step,
     ion_state_from_checkpoint_column,
-    shed_step,
     write_ion_state_to_checkpoint_column,
     _check_drag_scope,
     _depth,
@@ -206,7 +204,7 @@ def run_ion_propagation(
     # Allocate constants used inside the loop once.
     charge = np.ones(2 * cfg.num_molecules, dtype=float)
     droplet_radii = ckpt.droplet_radii_angstrom
-    dt = cfg.dt_ion   # ps; the internal step (the schedule shed-window is (t, t+dt])
+    dt = cfg.dt_ion   # ps; the internal step
 
     # Dispatch once per run (D3): a validated drag-coefficient bundle routes the
     # ion stage onto the BAOAB drag path; otherwise the hard-sphere collision
@@ -215,8 +213,6 @@ def run_ion_propagation(
     # Slice 3 check_drag_config: consistency + dissipativity + form agreement).
     use_drag = cfg.drag_coefficients is not None
     gamma_fn = None
-    schedule = None
-    next_shed_idx = 0
     ladder = None
     if use_drag:
         if cfg.mass_scenario == "biphasic":
@@ -238,19 +234,6 @@ def run_ion_propagation(
         gamma_fn = partial(
             drag_gamma, coeffs=cfg.drag_coefficients, steepness=gate_steepness,
         )
-        # Tier-1a: the anchored He-shell schedule drives the variable mass m(t).
-        # Built once; queried per step (shed_step). Absent under `fixed`, so the
-        # fixed-mass path below is byte-for-byte the Tier-0 path (regression guard).
-        if cfg.mass_scenario == "anchored_discrete":
-            if cfg.anchor_mode == "time":
-                schedule = build_shell_schedule(cfg.t_star_ps)
-            elif cfg.anchor_mode == "onset_strip":
-                schedule = build_onset_strip_schedule(
-                    t_strip_ps=cfg.t_star_ps,
-                    n_final=cfg.anchor_n_final,
-                )
-            else:
-                raise NotImplementedError(f"unsupported anchor_mode={cfg.anchor_mode!r}")
 
     state = ion_state_from_checkpoint_column(ckpt, 0)
     prev_dist: np.ndarray | None = None
@@ -284,18 +267,10 @@ def run_ion_propagation(
                         internal_id, pre.time_ps, pre.n_shell, fired_shed,
                         fired_pickup, pre.x, pre.y, pre.z, pre_depth,
                     )
-            elif schedule is not None:
-                # SQ2/SQ3 (anchored_discrete only): apply at most one scheduled cold
-                # shed BEFORE rebuilding the closure, so the rebuild reads the
-                # post-shed mass m+ for both the conservative kicks and the O-step.
-                state, next_shed_idx = shed_step(
-                    state, schedule, next_shed_idx, dt,
-                )
             # Rebuild the BAOAB closure every step, matching the make_ion_step
             # rebuild pattern. Mass enters here in amu (kg -> amu via U); under
-            # `fixed` it is constant, under `anchored_discrete` it follows the
-            # shed schedule, under `biphasic` the generative channels. Noise dormant
-            # (T_eff=0).
+            # `fixed` it is constant, under `biphasic` it follows the generative
+            # channels. Noise dormant (T_eff=0).
             acc_fn = make_ion_accel_fn(
                 cfg, state.mass_kg, droplet_radii, charge,
             )

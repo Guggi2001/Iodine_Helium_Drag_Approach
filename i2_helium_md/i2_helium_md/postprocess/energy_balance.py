@@ -47,7 +47,7 @@ class EnergyTotals:
     # The Tier-2 internal-energy reservoir summed over atoms, added to
     # ``E_system`` at checkpoint schema v7 (the fifth invariant term). Only
     # populated for the ion stage; ``None`` for neutral. All-zero for
-    # ``fixed`` / ``anchored_discrete`` and v6-origin runs, so the 5-term
+    # ``fixed`` and v6-origin runs, so the 5-term
     # closure reduces to the 4-term baseline for those.
     E_int_eV: np.ndarray | None = None
 
@@ -80,7 +80,7 @@ def ion_energy_totals(ckpt: IonCheckpoint) -> EnergyTotals:
     is plotted as ``sum(E_*, 1) / num_molecules``. ``E_system``
     includes ``E_mass_transfer`` and the Tier-2 ``E_int`` reservoir so the
     five-term total is conserved up to Verlet drift (MASS §6 eq. line 935).
-    For ``fixed`` / ``anchored_discrete`` and v6-origin runs ``E_int`` is
+    For ``fixed`` and v6-origin runs ``E_int`` is
     all-zero, so the sum reduces to the Tier-1a four-term total.
     """
     n = float(ckpt.num_molecules)
@@ -113,7 +113,7 @@ class LedgerClosure:
     ``residual_eV`` is the per-step deviation of that summed system energy
     from its t=0 value; ``max_abs_residual_eV`` is its peak. The fifth
     ``E_int`` term (checkpoint schema v7, Tier 2) is all-zero for ``fixed``
-    / ``anchored_discrete`` and v6-origin runs, so the closure reduces to
+    and v6-origin runs, so the closure reduces to
     the Tier-1a four-term invariant for those.
 
     This is a **wiring-correctness gate, not a physics result**: closure

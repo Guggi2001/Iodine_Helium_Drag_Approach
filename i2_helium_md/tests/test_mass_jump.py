@@ -1,12 +1,11 @@
 """Tests for i2_helium_md/physics/mass_jump.py.
 
-The production Tier-1a ``anchored_discrete`` path uses a continuous-velocity
-mass shed: one co-moving He atom is removed from the tracked complex while
-``v+ = v-``. The older cold-shed reset remains as an explicit diagnostic bound:
-He leaves at rest, the remaining complex receives the telescoping speed kick.
+The co-moving shed is a continuous-velocity mass shed: one co-moving He atom
+is removed from the tracked complex while ``v+ = v-``. In the cold-shed reset
+He leaves at rest and the remaining complex receives the telescoping speed kick.
 
 Units are mechanical amu throughout: ``m`` in amu, ``v`` in A/ps, energy in
-``amu*A^2/ps^2`` (matching ``baoab.py``'s ``dE_dissip`` and ``shell_schedule.py``);
+``amu*A^2/ps^2`` (matching ``baoab.py``'s ``dE_dissip``);
 no eV conversion lives in Slice M.
 """
 
@@ -19,7 +18,6 @@ from i2_helium_md.physics.constants import MASS_HE_AMU, MASS_I_ION_AMU
 from i2_helium_md.physics.mass_jump import (
     CaptureResult,
     ShedResult,
-    apply_shed,
     capture,
     capture_velocity_components,
     cold_shed,
@@ -27,12 +25,10 @@ from i2_helium_md.physics.mass_jump import (
     continuous_velocity_shed,
     kick_factor,
 )
-from i2_helium_md.physics.shell_schedule import (
-    ANCHOR_N_END,
-    ANCHOR_N_START,
-    build_shell_schedule,
-    complex_mass_amu,
-)
+from i2_helium_md.physics.shell_schedule import ANCHOR_N_START, complex_mass_amu
+
+#: End of the Sec.10 shed table (21 -> 14), the Tier-1a endpoint the oracle tabulates.
+ANCHOR_N_END = 14
 
 # Sec.10 golden tables (n_before order 21 -> 15) -- the shared Tier-1a oracle.
 ORACLE_KICKS = (1.0193, 1.0197, 1.0201, 1.0205, 1.0210, 1.0214, 1.0219)
@@ -183,18 +179,6 @@ class TestKickFactor:
         # 4 printed figures in the Sec.10 table.
         np.testing.assert_allclose(kicks, ORACLE_KICKS, atol=5e-5)
 
-    @pytest.mark.parametrize("t_star", (0.5, 5.0, 9.0))
-    def test_kick_agrees_with_shell_schedule_events(self, t_star):
-        # Cross-check against Slice S without depending on its internals: the
-        # operator's kick must equal each ShedEvent.kick_factor exactly.
-        sched = build_shell_schedule(t_star)
-        for ev in sched.events:
-            k = kick_factor(ev.mass_before_amu)
-            assert k == pytest.approx(ev.kick_factor, rel=0.0, abs=1e-12)
-            # And the reset reproduces that kick on a real velocity.
-            res = cold_shed(V_MINUS, ev.mass_before_amu)
-            np.testing.assert_allclose(res.v_plus, ev.kick_factor * V_MINUS, atol=1e-12)
-
     def test_telescoping_product_is_endpoint_mass_ratio(self):
         # Chain the sheds 21 -> 14 on one velocity; cumulative speed boost telescopes
         # to m(21)/m(14) = 1.1532, independent of the per-event path.
@@ -245,31 +229,6 @@ class TestEnergyIncrement:
         exact_rise = -cold_shed(V_MINUS, 1.0e6).dE_mass_transfer
         heavy_ion_rise = 0.5 * MASS_HE_AMU * speed_sq
         assert exact_rise == pytest.approx(heavy_ion_rise, rel=1e-4)
-
-
-# ---------------------------------------------------------------------------
-# Mode wrapper: fixed (null) vs anchored_discrete (continuous-velocity shed)
-# ---------------------------------------------------------------------------
-class TestModeWrapper:
-    def test_fixed_mode_is_a_no_op(self):
-        res = apply_shed(V_MINUS, M_EFF_AMU, mode="fixed")
-        np.testing.assert_array_equal(res.v_plus, V_MINUS)   # no reset
-        assert res.m_plus_amu == M_EFF_AMU                   # mass held (m_eff)
-        assert res.dE_mass_transfer == 0.0                   # zero defect
-
-    def test_anchored_discrete_matches_continuous_velocity_shed(self):
-        m = complex_mass_amu(21)
-        a = apply_shed(V_MINUS, m, mode="anchored_discrete")
-        b = continuous_velocity_shed(V_MINUS, m)
-        np.testing.assert_array_equal(a.v_plus, b.v_plus)
-        assert a.m_plus_amu == b.m_plus_amu
-        assert a.dE_mass_transfer == b.dE_mass_transfer
-
-    def test_unknown_mode_raises(self):
-        # `biphasic` is a real SimConfig mass scenario but NOT a valid ShedMode
-        # (apply_shed only accepts 'fixed' / 'anchored_discrete').
-        with pytest.raises(ValueError, match="mode"):
-            apply_shed(V_MINUS, M_EFF_AMU, mode="biphasic")
 
 
 # ---------------------------------------------------------------------------

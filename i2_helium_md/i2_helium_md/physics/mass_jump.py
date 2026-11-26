@@ -1,12 +1,12 @@
-"""Mass-shed operators for Tier-1a anchored validation.
+"""Mass-jump operators: He shed and He capture.
 
 Pure, stateless physics: a He shed consumes a pre-shed velocity and mass
 and emits the post-shed velocity, post-shed mass, and mechanical ledger term. It
-performs no scheduling, integration, or drag evaluation; those live in
-``shell_schedule.py`` and the ion driver.
+performs no integration or drag evaluation; the biphasic channels
+(``evaporation.py``, ``pickup.py``) and the ion driver compose these operators.
 
-The production Tier-1a ``anchored_discrete`` path uses a continuous-velocity
-shed. Removed He leaves co-moving with the tracked complex at the instant of
+The co-moving shed (``evaporation_shed_convention="co_moving"``, production) is
+a continuous-velocity shed. Removed He leaves co-moving with the tracked complex at the instant of
 bookkeeping; for the default one-He shed::
 
     v+  = v-
@@ -17,41 +17,26 @@ The tracked complex loses the kinetic energy carried away by the removed He, so
 the positive ledger term keeps ``E_kin + E_pot + E_dissip + E_mass_transfer``
 closed.
 
-The older cold-shed reset is retained only as a diagnostic upper bound. It
-removes one He atom at rest, so the remaining complex receives the scalar kick
+The cold-shed reset (``"cold"``) removes one He atom at rest, so the remaining complex receives the scalar kick
 ``m/(m - m_He)`` and the ledger term is the negative of that reset's kinetic
 energy rise.
 
 Units / mass contract
 ---------------------
-Mechanical amu throughout, matching ``baoab.py`` and ``shell_schedule.py``: ``m``
+Mechanical amu throughout, matching ``baoab.py``: ``m``
 in amu, ``v`` in A/ps, energy in ``amu*A^2/ps^2``. There is no kg and no eV here --
 the eV conversion of the ledger term is owned downstream (the ledger slice), the
 same split ``baoab.py`` uses for ``dE_dissip``. This module takes ``m`` only as the
 *shed* quantity; it is otherwise mass-agnostic and never sees the drag law.
-
-Run modes
----------
-:func:`apply_shed` selects between the two Tier-1a A/B modes by a **function
-argument**, deliberately *not* the ``SimConfig.mass_scenario`` enum (that
-config-surface change is the integrator-wiring slice's work):
-
-* ``"fixed"`` -- the null: no reset, mass held, zero defect.
-* ``"anchored_discrete"`` -- the continuous-velocity shed above.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Literal
 
 import numpy as np
 
 from .constants import MASS_HE_AMU
-
-# The two Tier-1a A/B run modes, passed explicitly (NOT SimConfig.mass_scenario;
-# the config-surface enum change is deferred to the integrator-wiring slice).
-ShedMode = Literal["fixed", "anchored_discrete"]
 
 
 @dataclass(frozen=True)
@@ -107,8 +92,7 @@ class CaptureResult:
 def kick_factor(m_minus_amu: float, m_he_amu: float = MASS_HE_AMU) -> float:
     """Momentum-conserving speed kick ``m/(m - m_He)`` of one cold shed [dimensionless].
 
-    The factor by which the reset scales the speed (``|v+| = kick*|v-|``); equals
-    :attr:`~i2_helium_md.physics.shell_schedule.ShedEvent.kick_factor`. Raises
+    The factor by which the reset scales the speed (``|v+| = kick*|v-|``). Raises
     :class:`ValueError` unless ``m_he_amu > 0`` and ``m_minus_amu > m_he_amu`` (so
     the post-shed mass is strictly positive).
     """
@@ -227,9 +211,8 @@ def cold_shed_velocity_components(
 
     The driver-facing form of :func:`cold_shed`: the same momentum-conserving
     reset applied independently to every atom's velocity. ``m_minus_amu`` may be a
-    **uniform scalar** (the anchored Tier-1a schedule sheds one He from every ion at
-    the same instant, so the kick factor and ``m+`` are scalar across atoms; only the
-    per-atom ``|v_i|^2`` -- and hence the defect -- differs) **or a per-ion array**
+    **uniform scalar** (the kick factor and ``m+`` are then scalar across atoms; only
+    the per-atom ``|v_i|^2`` -- and hence the defect -- differs) **or a per-ion array**
     (the Tier-2 generative evaporation channel fires per ion independently, so masses
     diverge -- the symmetric counterpart of :func:`capture_velocity_components`). The
     arithmetic (``m+``, ``kick``, the reduced-mass coefficient) broadcasts either way,
@@ -353,9 +336,7 @@ def capture_velocity_components(
     """Per-ion vectorized He capture over ``(M,)`` velocity component arrays.
 
     The ensemble-facing form of :func:`capture`: the same momentum-conserving reset
-    applied independently per ion. Unlike :func:`cold_shed_velocity_components` (which
-    takes a *uniform* scalar complex mass, since the anchored Tier-1a schedule sheds
-    from every ion at one instant), pickup fires per ion independently, so
+    applied independently per ion. Pickup fires per ion independently, so
     ``m_minus_amu`` may be a **per-ion array**; scalar and array both broadcast.
     Reuses :func:`_reduced_mass_defect_coeff`, so the physics is identical to the
     scalar :func:`capture` (the single-ion oracle in the tests).
@@ -428,8 +409,7 @@ def continuous_velocity_shed_components(
     the co-moving He carries away (no reduced-mass correction: the He leaves
     at exactly ``v_i``).
 
-    ``m_minus_amu`` may be a **uniform scalar** (the Tier-1a anchored schedule)
-    or a **per-ion array** (the Tier-2 generative evaporation channel under the
+    ``m_minus_amu`` may be a **uniform scalar** or a **per-ion array** (the Tier-2 generative evaporation channel under the
     ``co_moving`` OQ-J arm — fires diverge, so masses differ across ions), the
     same contract as :func:`cold_shed_velocity_components`. The scalar path is
     byte-identical to the pre-generalization behaviour (the arithmetic
@@ -447,61 +427,6 @@ def continuous_velocity_shed_components(
     speed_sq = vxf ** 2 + vyf ** 2 + vzf ** 2
     dE_mass_transfer = 0.5 * n * m_he_amu * speed_sq
     return vxf.copy(), vyf.copy(), vzf.copy(), m_plus, dE_mass_transfer
-
-
-def apply_shed(
-    v_minus,
-    m_minus_amu: float,
-    *,
-    mode: ShedMode,
-    m_he_amu: float = MASS_HE_AMU,
-    n_removed: int = 1,
-) -> ShedResult:
-    """Apply a shed under the selected Tier-1a A/B mode.
-
-    Parameters
-    ----------
-    v_minus : array_like
-        Pre-shed velocity [A/ps].
-    m_minus_amu : float
-        Current complex mass [amu].
-    mode : {"fixed", "anchored_discrete"}
-        ``"fixed"`` -- the null: returns an unchanged velocity copy, the mass held,
-        zero defect (no mass relationship is required). ``"anchored_discrete"`` --
-        delegates to :func:`continuous_velocity_shed`.
-    m_he_amu : float, optional
-        Shed He mass [amu]; used only by ``"anchored_discrete"``.
-
-    Returns
-    -------
-    ShedResult
-
-    Raises
-    ------
-    ValueError
-        If ``mode`` is unknown, or (under ``"fixed"``) ``v_minus`` / ``m_minus_amu``
-        are non-finite, or (under ``"anchored_discrete"``) the production shed
-        guards trip.
-    """
-    if mode == "anchored_discrete":
-        return continuous_velocity_shed(
-            v_minus,
-            m_minus_amu,
-            m_he_amu=m_he_amu,
-            n_removed=n_removed,
-        )
-    if mode == "fixed":
-        v = np.asarray(v_minus, dtype=float)
-        if not np.all(np.isfinite(v)) or not np.isfinite(m_minus_amu):
-            raise ValueError(
-                f"fixed-mode inputs must be finite; got v_minus={v_minus!r}, "
-                f"m_minus_amu={m_minus_amu!r}."
-            )
-        return ShedResult(v_plus=v.copy(), m_plus_amu=float(m_minus_amu),
-                          dE_mass_transfer=0.0)
-    raise ValueError(
-        f"unknown shed mode {mode!r}; expected 'fixed' or 'anchored_discrete'."
-    )
 
 
 def _check_masses(m_minus_amu: float, m_he_amu: float) -> None:

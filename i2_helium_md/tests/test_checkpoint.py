@@ -78,7 +78,7 @@ def _make_ion_checkpoint(num_molecules: int = 5, num_steps: int = 10) -> IonChec
         relative_loss_per_ps=rng.standard_normal((2 * N, T)),
         number_of_collisions=np.zeros((2 * N, T), dtype=int),
         temperature_diagnostic=rng.standard_normal((T, 3)),
-        mass_scenario="anchored_discrete",
+        mass_scenario="biphasic",
     )
 
 
@@ -116,7 +116,7 @@ class TestRoundTrip:
                                        ckpt.E_mass_transfer_eV)
         np.testing.assert_array_equal(loaded.E_int_eV, ckpt.E_int_eV)
         np.testing.assert_array_equal(loaded.n_shell, ckpt.n_shell)
-        assert loaded.mass_scenario == "anchored_discrete"
+        assert loaded.mass_scenario == "biphasic"
         assert isinstance(loaded.mass_scenario, str)
 
     def test_scalar_fields_load_as_python_scalars(self, tmp_path):

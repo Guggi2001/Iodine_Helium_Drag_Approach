@@ -349,7 +349,7 @@ class TestMassConsistencyGuard:
 
     def test_evolving_scenario_with_constant_coeffs_refused(self):
         cfg = SimConfig(
-            mass_scenario="anchored_discrete",
+            mass_scenario="biphasic",
             drag_coefficients=_constant_coeffs(),  # constant, not time_resolved
         )
         with pytest.raises(ValueError, match="time_resolved"):
@@ -719,7 +719,7 @@ class TestEnumCompleteness:
             "density_proportional", "erf_tied", "erf_independent", "sharp"
         }
         assert set(typing.get_args(MassScenario)) == {
-            "fixed", "biphasic", "anchored_discrete"
+            "fixed", "biphasic"
         }
         assert set(typing.get_args(PickupRateForm)) == {
             "density_only", "sweeping", "dwell_time"
