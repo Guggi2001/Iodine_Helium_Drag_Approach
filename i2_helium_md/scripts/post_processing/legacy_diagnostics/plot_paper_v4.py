@@ -32,10 +32,10 @@ from i2_helium_md.postprocess import (  # noqa: E402
     paper_v4_angular_pair_covariance,
     paper_v4_velocity_curve,
 )
-from i2_helium_md.postprocess.legacy_matlab.paper_v4 import max_normalise  # noqa: E402
+from i2_helium_md.postprocess.legacy_diagnostics.paper_v4 import max_normalise  # noqa: E402
 from i2_helium_md.simulation.run_directory import RunDirectory  # noqa: E402
 from i2_helium_md.presets import require_run  # noqa: E402
-from i2_helium_md.postprocess.legacy_matlab.scope import require_fixed_mass  # noqa: E402
+from i2_helium_md.postprocess.legacy_diagnostics.scope import require_fixed_mass  # noqa: E402
 
 
 def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:

@@ -31,10 +31,16 @@ trusted 2-D/3-D curves for n = 0..4); see
 Out of scope (deferred per CLAUDE.md): Abel inversion, pump-probe,
 effusive / gas-phase comparison, live-debug 3D animations.
 
+Fixed-mass runs only (the legacy collision runs and the Tier-0 drag runs):
+every panel reads ``ion.npz``, the end of the MD window, which is the final
+state only under ``mass_scenario="fixed"``. A biphasic run is refused
+(``postprocess.legacy_diagnostics.scope.require_fixed_mass``); its detected
+ensemble is drawn by ``diagnostics/plot_detection_summary.py``.
+
 Edit the ``USER SETTINGS`` block below and run the script (e.g. from
 PyCharm)::
 
-    python scripts/post_processing/diagnostics/plot_run_summary.py
+    python scripts/post_processing/legacy_diagnostics/plot_run_summary.py
 """
 
 from __future__ import annotations
@@ -72,6 +78,7 @@ from i2_helium_md.postprocess import (  # noqa: E402
     neutral_energy_totals,
     radial_distribution_evolution,
 )
+from i2_helium_md.postprocess.legacy_diagnostics.scope import require_fixed_mass  # noqa: E402
 from i2_helium_md.simulation.run_directory import RunDirectory  # noqa: E402
 from i2_helium_md.presets import require_run  # noqa: E402
 
@@ -87,11 +94,7 @@ from scripts.post_processing.common.summary_sections import (  # noqa: E402, F40
     IHE_KED_HIST_NUM_BINS,
     IHE_KED_HIST_V_MAX_APS,
     _SectionSkipped,
-    _load_detection_read,
     _nan_aware_moving_mean,
-    _section_detected_ke_anatomy,
-    _section_detected_ked_mean_energy,
-    _section_detected_size_distribution,
     _section_ihe_ked_curves,
     _section_ihe_ked_mean_energy,
     _section_mass_resolved,
@@ -113,15 +116,6 @@ from scripts.post_processing.common.summary_sections import (  # noqa: E402, F40
 PAIR_DIST_NUM_BINS = 100
 TIME_HEATMAP_N_SLICES = 60
 TIME_HEATMAP_N_R_BINS = 100
-
-# Stage banner for detection runs (spec §2.3): the legacy detector-facing
-# sections render the 30 ps handover state, which is NOT the detector
-# observable once the detection stage exists — they stay as diagnostics,
-# lose their experimental overlays, and point at the detection summary.
-_HANDOVER_NOTE = (
-    "ion-stage handover state (t = t_handover) — pre-detection "
-    "diagnostic; detector comparison: detection_summary"
-)
 
 
 # =============================================================================
@@ -204,6 +198,8 @@ def main() -> int:
     )
 
     run = RunDirectory(run_dir)
+    ion = run.load_ion()
+    require_fixed_mass(ion, script="plot_run_summary")
 
     out_dir = Path(OUT_DIR) if OUT_DIR else (run.root / "figures")
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -211,14 +207,6 @@ def main() -> int:
 
     cfg = run.load_cfg() if run.has_cfg() else None
     neutral = run.load_neutral() if run.has_neutral() else None
-    ion = run.load_ion() if run.has_ion() else None
-    # Tier-2 confirmation runs only: None on a legacy run dir (no
-    # detection.npz), which keeps the section list — and every legacy
-    # figure — exactly as before. On detection runs the detector-facing
-    # legacy sections become handover diagnostics (spec §2.3).
-    detection_read = _load_detection_read(run.root)
-    is_legacy_run = detection_read is None
-    handover_note = None if is_legacy_run else _HANDOVER_NOTE
 
     hedft = load_hedft_trajectory(hedft_ref) if hedft_ref else None
     ked_ref = (
@@ -240,92 +228,61 @@ def main() -> int:
                 ("neutral_energy_balance",
                  lambda: _section_neutral_energy(neutral)),
             ]
-        if ion is not None:
-            sections += [
-                ("ion_energy_balance",
-                 lambda: _section_ion_energy(ion)),
-                ("ion_temperature_diagnostic",
-                 lambda: _section_temperature(ion)),
-                ("mass_spectrum",
-                 lambda: _section_mass_spectrum(
-                     ion, abundance if is_legacy_run else None,
-                     stage_note=handover_note)),
-                ("ihe_ked_mean_energy",
-                 lambda: _section_ihe_ked_mean_energy(
-                     ion, ked_ref, include_reference=is_legacy_run,
-                     stage_note=handover_note)),
-                ("ihe_ked_curves_3d",
-                 lambda: _section_ihe_ked_curves(
-                     ion, ihe_ked_dir, ked_ref, "3d",
-                     include_reference=is_legacy_run,
-                     stage_note=handover_note)),
-                ("ihe_ked_curves_2d",
-                 lambda: _section_ihe_ked_curves(
-                     ion, ihe_ked_dir, ked_ref, "2d",
-                     include_reference=is_legacy_run,
-                     stage_note=handover_note)),
-                ("paper_v2_vmi_comparison",
-                 lambda: _section_paper_v2_vmi(
-                     ion, paper_v2_ref_dir, EXPERIMENTAL_NOISE_FLOOR,
-                     mass_amu=PAPER_V2_MASS_AMU,
-                     stage_note=handover_note)),
-                ("paper_cov_radial_distribution",
-                 lambda: _section_paper_cov_radial_distribution(
-                     ion, paper_cov_ref_dir, paper_v2_ref_dir,
-                     mass_amu=PAPER_V2_MASS_AMU,
-                     stage_note=handover_note)),
-                ("paper_cov_phi_distribution",
-                 lambda: _section_paper_cov_phi_distribution(
-                     ion, paper_cov_ref_dir, mass_amu=PAPER_V2_MASS_AMU,
-                     stage_note=handover_note)),
-                ("paper_v2_polar_image_comparison",
-                 lambda: _section_paper_v2_polar(
-                     ion, paper_v2_ref_dir, EXPERIMENTAL_NOISE_FLOOR,
-                     mass_amu=PAPER_V2_MASS_AMU,
-                     stage_note=handover_note)),
-                ("mass_resolved_velocities",
-                 lambda: _section_mass_resolved(
-                     ion, stage_note=handover_note)),
-                ("radial_evolution_heatmap",
-                 lambda: _section_radial_evolution(ion)),
-                ("interparticle_distance_histogram",
-                 lambda: _section_pair_distance(ion)),
-                ("paper_cov_angular_pair_cov",
-                 lambda: _section_paper_cov_angular(
-                     ion, paper_cov_ref_dir, mass_amu=PAPER_V2_MASS_AMU,
-                     stage_note=handover_note)),
-                ("paper_cov_radial_pair_cov",
-                 lambda: _section_paper_cov_radial(
-                     ion, paper_cov_ref_dir, mass_amu=PAPER_V2_MASS_AMU,
-                     stage_note=handover_note)),
-                ("paper_cov_pair_cov_traces",
-                 lambda: _section_paper_cov_traces(
-                     ion, paper_cov_ref_dir, mass_amu=PAPER_V2_MASS_AMU,
-                     stage_note=handover_note)),
-            ]
-        if detection_read is not None:
-            sections += [
-                ("detected_size_distribution",
-                 lambda: _section_detected_size_distribution(
-                     detection_read, abundance)),
-                ("detected_ihe_ked_mean_energy",
-                 lambda: _section_detected_ked_mean_energy(
-                     detection_read, ked_ref)),
-                ("detected_ke_anatomy",
-                 lambda: _section_detected_ke_anatomy(
-                     detection_read, ked_ref)),
-            ]
+        sections += [
+            ("ion_energy_balance",
+             lambda: _section_ion_energy(ion)),
+            ("ion_temperature_diagnostic",
+             lambda: _section_temperature(ion)),
+            ("mass_spectrum",
+             lambda: _section_mass_spectrum(ion, abundance)),
+            ("ihe_ked_mean_energy",
+             lambda: _section_ihe_ked_mean_energy(ion, ked_ref)),
+            ("ihe_ked_curves_3d",
+             lambda: _section_ihe_ked_curves(ion, ihe_ked_dir, ked_ref, "3d")),
+            ("ihe_ked_curves_2d",
+             lambda: _section_ihe_ked_curves(ion, ihe_ked_dir, ked_ref, "2d")),
+            ("paper_v2_vmi_comparison",
+             lambda: _section_paper_v2_vmi(
+                 ion, paper_v2_ref_dir, EXPERIMENTAL_NOISE_FLOOR,
+                 mass_amu=PAPER_V2_MASS_AMU)),
+            ("paper_cov_radial_distribution",
+             lambda: _section_paper_cov_radial_distribution(
+                 ion, paper_cov_ref_dir, paper_v2_ref_dir,
+                 mass_amu=PAPER_V2_MASS_AMU)),
+            ("paper_cov_phi_distribution",
+             lambda: _section_paper_cov_phi_distribution(
+                 ion, paper_cov_ref_dir, mass_amu=PAPER_V2_MASS_AMU)),
+            ("paper_v2_polar_image_comparison",
+             lambda: _section_paper_v2_polar(
+                 ion, paper_v2_ref_dir, EXPERIMENTAL_NOISE_FLOOR,
+                 mass_amu=PAPER_V2_MASS_AMU)),
+            ("mass_resolved_velocities",
+             lambda: _section_mass_resolved(ion)),
+            ("radial_evolution_heatmap",
+             lambda: _section_radial_evolution(ion)),
+            ("interparticle_distance_histogram",
+             lambda: _section_pair_distance(ion)),
+            ("paper_cov_angular_pair_cov",
+             lambda: _section_paper_cov_angular(
+                 ion, paper_cov_ref_dir, mass_amu=PAPER_V2_MASS_AMU)),
+            ("paper_cov_radial_pair_cov",
+             lambda: _section_paper_cov_radial(
+                 ion, paper_cov_ref_dir, mass_amu=PAPER_V2_MASS_AMU)),
+            ("paper_cov_pair_cov_traces",
+             lambda: _section_paper_cov_traces(
+                 ion, paper_cov_ref_dir, mass_amu=PAPER_V2_MASS_AMU)),
+        ]
         if neutral is not None and hedft is not None:
             sections += [
                 ("hedft_neutral_comparison",
                  lambda: _section_hedft_neutral(neutral, hedft)),
             ]
-        if ion is not None and hedft is not None:
+        if hedft is not None:
             sections += [
                 ("hedft_ion_comparison",
                  lambda: _section_hedft_ion(ion, hedft)),
             ]
-        if cfg is not None and ion is not None:
+        if cfg is not None:
             sections += [
                 ("boltzmann_overlay_initial",
                  lambda: _section_boltzmann(cfg, ion)),
@@ -377,12 +334,11 @@ def _section_metadata(cfg, ion, neutral, args) -> plt.Figure:
             f"t=[{neutral.time_ps[0]:.3f},{neutral.time_ps[-1]:.3f}] ps "
             f"({neutral.time_ps.size} steps)"
         )
-    if ion is not None:
-        lines.append(
-            f"ion:     N={ion.num_molecules}, "
-            f"t=[{ion.time_ps[0]:.3f},{ion.time_ps[-1]:.3f}] ps "
-            f"({ion.time_ps.size} steps)"
-        )
+    lines.append(
+        f"ion:     N={ion.num_molecules}, "
+        f"t=[{ion.time_ps[0]:.3f},{ion.time_ps[-1]:.3f}] ps "
+        f"({ion.time_ps.size} steps)"
+    )
     refs = []
     if args.hedft_ref:
         refs.append(f"HeDFT: {args.hedft_ref}")

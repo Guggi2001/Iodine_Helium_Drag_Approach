@@ -16,7 +16,7 @@ import pytest
 from scipy.io import savemat
 
 from i2_helium_md.physics.constants import U as U_KG
-from i2_helium_md.postprocess.legacy_matlab.paper_v2 import (
+from i2_helium_md.postprocess.legacy_diagnostics.paper_v2 import (
     PAPER_V2_IMAGE_BINS_APS,
     PaperV2RadialReference,
     PaperV2VelocityCurve,
@@ -30,7 +30,7 @@ from i2_helium_md.postprocess.legacy_matlab.paper_v2 import (
     load_paper_v2_vmi_polar_image_reference,
     paper_v2_velocity_map,
 )
-from i2_helium_md.postprocess.legacy_matlab.paper_v2_plotting import (
+from i2_helium_md.postprocess.legacy_diagnostics.paper_v2_plotting import (
     build_radial_figure,
     load_optional_he2_image,
     load_optional_image,
@@ -38,7 +38,7 @@ from i2_helium_md.postprocess.legacy_matlab.paper_v2_plotting import (
 from i2_helium_md.simulation.checkpoint import IonCheckpoint
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-PAPER_V2_SCRIPT = PROJECT_ROOT / "scripts" / "post_processing" / "legacy_matlab" / "plot_paper_v2.py"
+PAPER_V2_SCRIPT = PROJECT_ROOT / "scripts" / "post_processing" / "legacy_diagnostics" / "plot_paper_v2.py"
 PAPER_V2_EXPORTER = (
     PROJECT_ROOT / "data" / "reference" / "scripts"
     / "export_paper_v2_reference_data.m"

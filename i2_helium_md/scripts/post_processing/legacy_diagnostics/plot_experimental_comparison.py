@@ -8,7 +8,7 @@ HeDFT-comparison run.
 
 Run with:
 
-    python scripts/post_processing/diagnostics/plot_experimental_comparison.py
+    python scripts/post_processing/legacy_diagnostics/plot_experimental_comparison.py
 """
 
 from __future__ import annotations
@@ -67,11 +67,13 @@ from i2_helium_md.postprocess._smoothing import (  # noqa: E402
 )
 from i2_helium_md.simulation.run_directory import RunDirectory  # noqa: E402
 from i2_helium_md.presets import require_run  # noqa: E402
+from i2_helium_md.postprocess.legacy_diagnostics.scope import require_fixed_mass  # noqa: E402
 
 
 def main() -> int:
     require_run(Path(RUN_DIR) / "ion.npz", "gen_legacy_runs.py")
     ion = RunDirectory(RUN_DIR).load_ion()
+    require_fixed_mass(ion, script="plot_experimental_comparison")
     vmi_he = load_vmi_reference(VMI_HE_PATH)
     vmi_gas = load_vmi_reference(VMI_GAS_PATH)
     vmi_he_high_snr = (

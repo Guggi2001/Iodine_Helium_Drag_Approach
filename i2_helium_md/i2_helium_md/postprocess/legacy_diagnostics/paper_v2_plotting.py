@@ -1,10 +1,10 @@
 """Shared plotting helpers for the paper-v2 panels.
 
 These helpers were lifted from
-``scripts/post_processing/legacy_matlab/plot_paper_v2.py`` so the same builders can be
+``scripts/post_processing/legacy_diagnostics/plot_paper_v2.py`` so the same builders can be
 reused by ``plot_run_summary.py`` without duplicating ~200 lines of
 figure-construction code. The functions are kept thin and matplotlib-only;
-all numerical work lives in :mod:`i2_helium_md.postprocess.legacy_matlab.paper_v2`.
+all numerical work lives in :mod:`i2_helium_md.postprocess.legacy_diagnostics.paper_v2`.
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ from i2_helium_md.postprocess import (
     load_paper_v2_vmi_polar_image_reference,
     polar_velocity_histogram,
 )
-from i2_helium_md.postprocess.legacy_matlab.paper_v2 import max_normalise
+from i2_helium_md.postprocess.legacy_diagnostics.paper_v2 import max_normalise
 
 
 def color_norm(values, *, noise_floor_fraction: float = 0.0):

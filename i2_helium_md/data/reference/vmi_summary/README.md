@@ -2,8 +2,8 @@
 
 This folder holds the Abel-inverted, image-smoothed, mass-corrected
 experimental VMI references consumed by
-`scripts/post_processing/diagnostics/plot_experimental_comparison.py` and the
-consolidated `scripts/post_processing/diagnostics/plot_run_summary.py` driver.
+`scripts/post_processing/legacy_diagnostics/plot_experimental_comparison.py` and the
+consolidated `scripts/post_processing/legacy_diagnostics/plot_run_summary.py` driver.
 
 > **Convention fix (2026-07):** `signal_arb` is now pyabel's speed
 > distribution `I(v)` from `distr.rIbeta()` — the properly v²- and

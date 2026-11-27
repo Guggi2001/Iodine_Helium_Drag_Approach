@@ -2,7 +2,7 @@
 
 This package holds the **recipes**: binning, smoothing, fits, scorers and
 reference loaders. They are importable, tested and draw nothing on their own
-(except the two `*_plotting` builders of `legacy_matlab/`). The **entry
+(except the two `*_plotting` builders of `legacy_diagnostics/`). The **entry
 points**, which pick a run, lay out a figure and write it, are the scripts in
 [`scripts/post_processing/`](../../scripts/post_processing/README.md).
 
@@ -49,7 +49,7 @@ General recipes. Most port one panel of the legacy MATLAB post-processing.
 | `energy_balance` | the energy-balance and live-debug panels |
 | `boltzmann_overlay` | analytic Boltzmann curve over the droplet potential |
 
-## `legacy_matlab/`: literal ports of the MATLAB paper figures
+## `legacy_diagnostics/`: literal ports of the MATLAB paper figures
 
 | Module | MATLAB source |
 |---|---|
@@ -57,12 +57,12 @@ General recipes. Most port one panel of the legacy MATLAB post-processing.
 | `paper_v3` | `post_process_single_pulse_paper_v3.m` |
 | `paper_v4` | `post_process_single_pulse_paper_v4.m` |
 | `paper_cov`, `paper_cov_plotting` | `post_process_single_pulse_paper_IplusHe_comparison_cov.m` |
-| `scope` | `require_fixed_mass`: the check the paper scripts run on the loaded checkpoint |
+| `scope` | `require_fixed_mass`: the check every script in `scripts/post_processing/legacy_diagnostics/` runs on the loaded checkpoint |
 
 These read `ion.npz`, the state at the end of the MD window. That is the final
 state of a fixed-mass run (the legacy collision runs). In a biphasic run about a
 third of the ions still change mass before detection, so the mass gates select
-a different population; the paper scripts therefore refuse a checkpoint whose
+a different population; the legacy-diagnostics scripts therefore refuse a checkpoint whose
 `mass_scenario` is not `"fixed"`. For those runs, pass a `scoring.detected_view`
 view instead of the checkpoint (as `plot_detection_summary` does).
 

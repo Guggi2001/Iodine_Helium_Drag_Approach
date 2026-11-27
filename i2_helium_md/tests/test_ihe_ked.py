@@ -355,7 +355,7 @@ import matplotlib
 def _load_run_summary_module():
     matplotlib.use("Agg", force=True)
     script = (
-        PROJECT_ROOT / "scripts" / "post_processing" / "diagnostics" / "plot_run_summary.py"
+        PROJECT_ROOT / "scripts" / "post_processing" / "legacy_diagnostics" / "plot_run_summary.py"
     )
     spec = importlib.util.spec_from_file_location(
         "plot_run_summary_under_test", script

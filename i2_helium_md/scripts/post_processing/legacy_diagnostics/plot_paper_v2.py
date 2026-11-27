@@ -64,10 +64,10 @@ from i2_helium_md.postprocess import (  # noqa: E402
     paper_v2_velocity_map,
     polar_velocity_histogram,
 )
-from i2_helium_md.postprocess.legacy_matlab.paper_v2 import max_normalise  # noqa: E402
+from i2_helium_md.postprocess.legacy_diagnostics.paper_v2 import max_normalise  # noqa: E402
 from i2_helium_md.simulation.run_directory import RunDirectory  # noqa: E402
 from i2_helium_md.presets import require_run  # noqa: E402
-from i2_helium_md.postprocess.legacy_matlab.scope import require_fixed_mass  # noqa: E402
+from i2_helium_md.postprocess.legacy_diagnostics.scope import require_fixed_mass  # noqa: E402
 
 
 def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:

@@ -9,14 +9,14 @@ Every script is configured by the constants at its top (`RUN_DIR`, `OUT_DIR`,
 ...) and run from the project root, for example
 
 ```
-python scripts/post_processing/diagnostics/plot_run_summary.py
+python scripts/post_processing/legacy_diagnostics/plot_run_summary.py
 ```
 
 | Folder | What it is for | Run by `scripts/run_thesis_figures.py` |
 |---|---|---|
 | `thesis/` | the submitted thesis figures and tables | yes |
-| `diagnostics/` | looking at one run of your own | no |
-| `legacy_matlab/` | literal ports of the MATLAB paper figures | no |
+| `diagnostics/` | looking at one run of your own, any model | no |
+| `legacy_diagnostics/` | the MD-window diagnostics of the legacy model and the MATLAB paper ports; fixed-mass runs only | no |
 | `common/` | helpers imported by the other folders, not run on their own | — |
 
 ## `thesis/`: the thesis figures and tables
@@ -41,35 +41,38 @@ from `diagnostics/tier0_drag_comparison`.
 
 ## `diagnostics/`: looking at one run
 
-Point `RUN_DIR` at any finished run.
+Point `RUN_DIR` at a finished run.
 
 | Script | What it shows | Default run | Output |
 |---|---|---|---|
-| `plot_run_summary` | every in-scope panel of the MD window (`ion.npz`) in one PDF | `legacy_droplet_N20000` | `<run>/figures/run_summary.pdf` + PNGs |
-| `plot_detection_summary` | the same for the **detected** ensemble (`detection.npz`); use this for drag and biphasic runs, including pooled containers | `B2_N6000_pooled` | `<run>/figures/detection_summary.pdf` + PNGs |
+| `plot_detection_summary` | every in-scope panel of the **detected** ensemble (`detection.npz`) in one PDF; the summary for biphasic runs, including pooled containers | `B2_N6000_pooled` | `<run>/figures/detection_summary.pdf` + PNGs |
 | `plot_hedft_comparison` | ion trajectories against the HeDFT/TDDFT reference | `legacy_9A_N2000` | on screen; mean-velocity CSV |
-| `plot_experimental_comparison` | final-velocity histograms against the experimental VMI | `legacy_droplet_N20000` | on screen |
 | `tier0_drag_comparison` | scores a deterministic drag run against TDDFT inside the extraction window | `tier0_18A_B2` | printed scores, on screen |
 
-## `legacy_matlab/`: the MATLAB paper figures
+Open item: `plot_detection_summary` draws no MD-window panels (energy balance,
+temperature, radial evolution, pair distances, HeDFT comparison, Boltzmann
+overlay). For a biphasic run those are not drawn anywhere at present.
 
-Literal ports of `post_process_single_pulse_paper_*.m`. The recipes are in
-`i2_helium_md/postprocess/legacy_matlab/`.
+## `legacy_diagnostics/`: fixed-mass runs only
 
-| Script | MATLAB source | Output in `<run>/figures/` |
+| Script | What it shows | Output in `<run>/figures/` |
 |---|---|---|
-| `plot_paper_v2` | `post_process_single_pulse_paper_IplusHe_comparison.m` | `paper_v2_*.png` |
-| `plot_paper_v3` | `post_process_single_pulse_paper_v3.m` | `compare_simulation_and_measurement.png`, `ion_mass_histogram.png` |
-| `plot_paper_v4` | `post_process_single_pulse_paper_v4.m` | `compare_simulation_and_measurement_simpler.png`, `paper_v4_*.png` |
-| `plot_paper_cov` | `post_process_single_pulse_paper_IplusHe_comparison_cov.m` | `paper_cov_*.png` |
+| `plot_run_summary` | every in-scope panel of the MD window (`ion.npz`) in one PDF: energy balances, temperature, mass spectrum, KE against `ihe_ked`, paper overlays, radial evolution, pair distances, HeDFT comparison, Boltzmann overlay | `run_summary.pdf` + PNGs |
+| `plot_experimental_comparison` | I⁺He and I⁺He₂ final-velocity histograms against the `vmi_summary` VMI references | on screen |
+| `plot_paper_v2` | port of `post_process_single_pulse_paper_IplusHe_comparison.m` | `paper_v2_*.png` |
+| `plot_paper_v3` | port of `post_process_single_pulse_paper_v3.m` | `compare_simulation_and_measurement.png`, `ion_mass_histogram.png` |
+| `plot_paper_v4` | port of `post_process_single_pulse_paper_v4.m` | `compare_simulation_and_measurement_simpler.png`, `paper_v4_*.png` |
+| `plot_paper_cov` | port of `post_process_single_pulse_paper_IplusHe_comparison_cov.m` | `paper_cov_*.png` |
 
+The recipes of the paper ports are in `i2_helium_md/postprocess/legacy_diagnostics/`.
 All default to `legacy_droplet_N20000` and read `ion.npz`, the state at the
-end of the MD window. **They are valid for fixed-mass runs only** (the legacy
-collision runs, any `mass_scenario="fixed"` run). In a biphasic run about a
-third of the ions still change mass before detection, so the mass gates pick
-the wrong population; pooled containers have no `ion.npz` at all. The scripts
-therefore stop with an error on any run whose `mass_scenario` is not `"fixed"`
-(`postprocess.legacy_matlab.scope.require_fixed_mass`). For those runs use
+end of the MD window. **They are valid for fixed-mass runs only**: the legacy
+collision runs and the Tier-0 drag runs (`mass_scenario="fixed"`). In a
+biphasic run about a third of the ions still change mass before detection, so
+the mass gates pick the wrong population; pooled containers have no `ion.npz`
+at all. Every script therefore stops with an error on a run whose
+`mass_scenario` is not `"fixed"`
+(`postprocess.legacy_diagnostics.scope.require_fixed_mass`). For those runs use
 `diagnostics/plot_detection_summary`, which runs the v2, cov and v4
 angular-covariance recipes on the detected ensemble.
 
@@ -78,4 +81,4 @@ angular-covariance recipes on the detected ensemble.
 | Module | What it holds | Used by |
 |---|---|---|
 | `thesis_style` | one palette, font and size for every thesis figure | `thesis/`, `diagnostics/tier0_drag_comparison` |
-| `summary_sections` | the detector-facing section builders and their constants | `diagnostics/plot_run_summary`, `diagnostics/plot_detection_summary`, several `thesis/` scripts |
+| `summary_sections` | the detector-facing section builders and their constants | `legacy_diagnostics/plot_run_summary`, `diagnostics/plot_detection_summary`, several `thesis/` scripts |

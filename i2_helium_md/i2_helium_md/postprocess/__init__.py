@@ -76,7 +76,7 @@ from .scoring.tier2_confirmation import (
     solvated_renormalized,
     wasserstein_between,
 )
-from .legacy_matlab.paper_v3 import (
+from .legacy_diagnostics.paper_v3 import (
     PaperV3PhiCurve,
     PaperV3PhiReference,
     PaperV3RadialReference,
@@ -87,7 +87,7 @@ from .legacy_matlab.paper_v3 import (
     paper_v3_phi_curve,
     paper_v3_velocity_curve,
 )
-from .legacy_matlab.paper_v2 import (
+from .legacy_diagnostics.paper_v2 import (
     PaperV2PhiCurve,
     PaperV2PhiReference,
     PaperV2RadialReference,
@@ -105,7 +105,7 @@ from .legacy_matlab.paper_v2 import (
     paper_v2_velocity_curve,
     paper_v2_velocity_map,
 )
-from .legacy_matlab.paper_v4 import (
+from .legacy_diagnostics.paper_v4 import (
     PaperV4AngularCovariance,
     PaperV4RadialReference,
     PaperV4VelocityCurve,
@@ -114,7 +114,7 @@ from .legacy_matlab.paper_v4 import (
     paper_v4_angular_pair_covariance,
     paper_v4_velocity_curve,
 )
-from .legacy_matlab.paper_cov import (
+from .legacy_diagnostics.paper_cov import (
     PaperCovExperimentalReference,
     PhiAngularDistribution,
     RadialPairCovariance,

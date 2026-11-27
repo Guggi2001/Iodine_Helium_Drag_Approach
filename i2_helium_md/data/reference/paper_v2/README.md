@@ -1,7 +1,7 @@
 # Paper v2 reference exports
 
 This folder is for MATLAB-exported references used by
-`scripts/post_processing/legacy_matlab/plot_paper_v2.py`. The Python name `paper_v2` refers
+`scripts/post_processing/legacy_diagnostics/plot_paper_v2.py`. The Python name `paper_v2` refers
 to the legacy MATLAB script
 `legacy_matlab_repository/single_pulse_simulation/post_process_single_pulse_paper_IplusHe_comparison.m`.
 

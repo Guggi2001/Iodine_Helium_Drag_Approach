@@ -1,6 +1,8 @@
-"""Which runs the literal MATLAB paper ports describe.
+"""Which runs the legacy diagnostics describe.
 
-The ports read the final state of ``ion.npz``, the end of the MD window. Under
+The scripts in ``scripts/post_processing/legacy_diagnostics/`` (the MATLAB
+paper ports, the run summary and the experimental VMI comparison) read the
+final state of ``ion.npz``, the end of the MD window. Under
 ``mass_scenario="fixed"`` that is the final state of the run. Under
 ``"biphasic"`` the ions keep shedding helium in the detection stage, so a mass
 gate on ``ion.npz`` picks a different population than the detector sees; the
@@ -29,13 +31,12 @@ def require_fixed_mass(ion, *, script: str) -> None:
     ValueError
         If ``ion.mass_scenario`` is not ``"fixed"``. The message names
         ``scripts/post_processing/diagnostics/plot_detection_summary.py``, which
-        runs the v2, cov and v4 angular-covariance recipes on the detected
-        ensemble.
+        draws the detected ensemble.
     """
     scenario = str(ion.mass_scenario)
     if scenario != FIXED_MASS_SCENARIO:
         raise ValueError(
-            f"{script} is a literal MATLAB port and reads ion.npz, the state at the "
+            f"{script} is a legacy diagnostic and reads ion.npz, the state at the "
             f"end of the MD window; that is the final state only for "
             f"mass_scenario={FIXED_MASS_SCENARIO!r}, but this run has "
             f"mass_scenario={scenario!r}. For a biphasic run use "

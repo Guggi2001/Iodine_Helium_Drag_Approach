@@ -2,11 +2,10 @@
 
 The detector-facing figure recipes consolidated out of
 ``plot_run_summary.py`` (2026-07-22, TIER2_DETECTION_SUMMARY_SPEC.md (tag thesis-final)
-§2.1) so that ``plot_run_summary.py`` (MD-window document) and
-``plot_detection_summary.py`` (detection-stage document) render every
-panel through the **same** implementation — rule 1, no duplicated
-recipes. All numeric recipes are verbatim moves; behavior on legacy run
-dirs is unchanged.
+§2.1) so that ``legacy_diagnostics/plot_run_summary.py`` (MD-window
+document, fixed-mass runs only) and ``diagnostics/plot_detection_summary.py``
+(detection-stage document) render every panel through the **same**
+implementation — rule 1, no duplicated recipes.
 
 The mass-gated builders accept any object exposing the checkpoint gate
 surface (``mass_final_kg``, ``velocities_final_{x,y,z}``,
@@ -48,14 +47,14 @@ from i2_helium_md.postprocess._smoothing import (  # noqa: E402
     moving_mean,
     normalise_trace,
 )
-from i2_helium_md.postprocess.legacy_matlab.paper_v2_plotting import (  # noqa: E402
+from i2_helium_md.postprocess.legacy_diagnostics.paper_v2_plotting import (  # noqa: E402
     build_polar_image_figure,
     build_vmi_figure,
     load_optional_image,
     load_optional_polar_image,
     polar_histogram_matched_to_reference,
 )
-from i2_helium_md.postprocess.legacy_matlab.paper_cov_plotting import (  # noqa: E402
+from i2_helium_md.postprocess.legacy_diagnostics.paper_cov_plotting import (  # noqa: E402
     build_angular_cov_figure as build_paper_cov_angular_cov_figure,
     build_pair_cov_traces_figure as build_paper_cov_pair_cov_traces_figure,
     build_phi_distribution_figure as build_paper_cov_phi_distribution_figure,
@@ -66,7 +65,6 @@ from i2_helium_md.postprocess.legacy_matlab.paper_cov_plotting import (  # noqa:
     load_optional_phi_reference as load_optional_paper_cov_phi_reference,
 )
 from i2_helium_md.postprocess.scoring.tier2_confirmation import (  # noqa: E402
-    load_confirmation_run,
     score_histogram_vs_reference,
     score_ke_curve_vs_reference,
     solvated_renormalized,
@@ -125,16 +123,15 @@ class _SectionSkipped(RuntimeError):
 def _apply_stage_note(fig: plt.Figure, stage_note: str | None) -> plt.Figure:
     """Stamp the stage-identity banner onto a figure (no-op on ``None``).
 
-    Spec §2.3: on detection runs the run_summary renders the legacy
-    detector-facing sections as handover diagnostics; the detection
-    summary stamps its own detected-ensemble / Tier-3 caveat notes."""
+    The detection summary stamps its detected-ensemble and Tier-3 caveat
+    notes with it."""
     if stage_note:
         fig.text(0.005, 0.005, stage_note, fontsize=8, color="tab:red",
                  style="italic", ha="left", va="bottom")
     return fig
 
 
-def _section_mass_spectrum(ion, abundance, *, stage_note=None) -> plt.Figure:
+def _section_mass_spectrum(ion, abundance) -> plt.Figure:
     """Final ion mass spectrum; side-by-side with the experimental
     I+He_n abundance when the reference is configured.
 
@@ -151,7 +148,7 @@ def _section_mass_spectrum(ion, abundance, *, stage_note=None) -> plt.Figure:
                xlabel="m / u", ylabel="count")
         ax.set_xlim(left=MASS_I - 1, right=MASS_SPECTRUM_MAX_AMU + 1)
         ax.set_xticks(np.arange(MASS_I, MASS_SPECTRUM_MAX_AMU + 1, 4))
-        return _apply_stage_note(fig, stage_note)
+        return fig
 
     counts = fragment_gate_counts(ion, abundance.n)
     total = counts.sum()
@@ -170,12 +167,10 @@ def _section_mass_spectrum(ion, abundance, *, stage_note=None) -> plt.Figure:
            xlabel="n (attached He atoms)", ylabel="fraction / %")
     ax.set_xticks(abundance.n)
     ax.legend(frameon=False)
-    return _apply_stage_note(fig, stage_note)
+    return fig
 
 
-def _section_ihe_ked_mean_energy(
-    ion, ked_ref, *, stage_note=None, include_reference=True,
-) -> plt.Figure:
+def _section_ihe_ked_mean_energy(ion, ked_ref) -> plt.Figure:
     """Mean kinetic energy per fragment: sim vs experiment, mean-to-mean.
 
     Error model per the reference README: per-point error is
@@ -221,29 +216,28 @@ def _section_ihe_ked_mean_energy(
             ax.set_axis_off()
             continue
 
-        if include_reference:
-            for frac, label, alpha in (
-                (ked_ref.calib_syst_frac,
-                 "calibration band (correlated)", 0.20),
-                (ked_ref.condition_syst_frac,
-                 "condition band (correlated)", 0.12),
-            ):
-                ax.fill_between(
-                    ked_ref.n[subset],
-                    mean[subset] * (1.0 - frac[subset]),
-                    mean[subset] * (1.0 + frac[subset]),
-                    color="tab:blue", alpha=alpha, linewidth=0, label=label,
-                )
-            ax.errorbar(
-                ked_ref.n[subset], mean[subset],
-                yerr=ked_ref.point_err_eV[subset], fmt="o",
-                color="tab:blue", markersize=4, capsize=2,
-                label=r"experiment $\langle E\rangle$ (stat $\oplus$ sys)")
-            gold_subset = gold & subset
-            ax.plot(ked_ref.n[gold_subset], mean[gold_subset], "o",
-                    markersize=10,
-                    markerfacecolor="none", markeredgecolor="goldenrod",
-                    markeredgewidth=1.5, label="gold points (calib-limited)")
+        for frac, label, alpha in (
+            (ked_ref.calib_syst_frac,
+             "calibration band (correlated)", 0.20),
+            (ked_ref.condition_syst_frac,
+             "condition band (correlated)", 0.12),
+        ):
+            ax.fill_between(
+                ked_ref.n[subset],
+                mean[subset] * (1.0 - frac[subset]),
+                mean[subset] * (1.0 + frac[subset]),
+                color="tab:blue", alpha=alpha, linewidth=0, label=label,
+            )
+        ax.errorbar(
+            ked_ref.n[subset], mean[subset],
+            yerr=ked_ref.point_err_eV[subset], fmt="o",
+            color="tab:blue", markersize=4, capsize=2,
+            label=r"experiment $\langle E\rangle$ (stat $\oplus$ sys)")
+        gold_subset = gold & subset
+        ax.plot(ked_ref.n[gold_subset], mean[gold_subset], "o",
+                markersize=10,
+                markerfacecolor="none", markeredgecolor="goldenrod",
+                markeredgewidth=1.5, label="gold points (calib-limited)")
 
         panel_sim = [p for p in sim_points if in_panel(p.n)]
         if panel_sim:
@@ -268,14 +262,8 @@ def _section_ihe_ked_mean_energy(
         if show_legend:
             ax.legend(frameon=False, fontsize=8)
 
-    if include_reference:
-        fig.suptitle(r"I$^+$He$_n$ mean kinetic energy (mean-to-mean)")
-    else:
-        fig.suptitle(
-            r"Ion-stage handover diagnostic — I$^+$He$_n$ mean kinetic "
-            "energy (sim only)"
-        )
-    return _apply_stage_note(fig, stage_note)
+    fig.suptitle(r"I$^+$He$_n$ mean kinetic energy (mean-to-mean)")
+    return fig
 
 
 def _nan_aware_moving_mean(values: np.ndarray, window: int) -> np.ndarray:
@@ -309,8 +297,7 @@ def _nan_aware_moving_mean(values: np.ndarray, window: int) -> np.ndarray:
 
 
 def _section_ihe_ked_curves(
-    ion, ked_dir, ked_ref, representation, *,
-    stage_note=None, include_reference=True,
+    ion, ked_dir, ked_ref, representation, *, stage_note=None,
 ) -> plt.Figure:
     """Per-fragment speed-distribution overlays for n = 0..3.
 
@@ -345,29 +332,22 @@ def _section_ihe_ked_curves(
     fig, axes = plt.subplots(2, 2, figsize=(10.5, 7.0),
                              constrained_layout=True)
     axes = axes.ravel()
-    if include_reference:
-        fig.suptitle(titles[representation])
-    else:
-        fig.suptitle(
-            f"Ion-stage handover diagnostic — {titles[representation]}"
-            " — sim only"
-        )
+    fig.suptitle(titles[representation])
 
     for n in range(4):
         ax = axes[n]
-        if include_reference:
-            curve = load_ihe_ked_curve(ked_dir, n)
-            ref_signal = getattr(curve, f"signal_{representation}_Pv")
-            # Raw export as faint points joined by a fine line; matplotlib
-            # breaks the line at the NaN cuts, so gaps stay gaps.
-            ax.plot(curve.v_mps, ref_signal, ".-", color="tab:blue",
-                    markersize=2.5, linewidth=0.5, alpha=0.30,
-                    label="experiment (raw)")
-            ax.plot(curve.v_mps,
-                    _nan_aware_moving_mean(
-                        ref_signal, IHE_KED_EXP_SMOOTHING_WINDOW),
-                    color="tab:blue", linewidth=1.4,
-                    label="experiment (movmean 10)")
+        curve = load_ihe_ked_curve(ked_dir, n)
+        ref_signal = getattr(curve, f"signal_{representation}_Pv")
+        # Raw export as faint points joined by a fine line; matplotlib
+        # breaks the line at the NaN cuts, so gaps stay gaps.
+        ax.plot(curve.v_mps, ref_signal, ".-", color="tab:blue",
+                markersize=2.5, linewidth=0.5, alpha=0.30,
+                label="experiment (raw)")
+        ax.plot(curve.v_mps,
+                _nan_aware_moving_mean(
+                    ref_signal, IHE_KED_EXP_SMOOTHING_WINDOW),
+                color="tab:blue", linewidth=1.4,
+                label="experiment (movmean 10)")
 
         mass_amu = float(complex_mass_amu(n))
         sim_note = None
@@ -390,12 +370,11 @@ def _section_ihe_ked_curves(
 
         # v(<E>) markers (labelled v(<E>), not <v>): experiment from the
         # reference table, simulation from the mass-gated ensemble.
-        if include_reference:
-            v_exp = speed_mps_of_energy_eV(
-                float(ked_ref.mean_KE_eV[n]), mass_amu,
-            )
-            ax.axvline(v_exp, color="tab:blue", linestyle=":",
-                       linewidth=1.0, label=r"exp $v(\langle E\rangle)$")
+        v_exp = speed_mps_of_energy_eV(
+            float(ked_ref.mean_KE_eV[n]), mass_amu,
+        )
+        ax.axvline(v_exp, color="tab:blue", linestyle=":",
+                   linewidth=1.0, label=r"exp $v(\langle E\rangle)$")
         try:
             sim_mean = fragment_mean_kinetic_energy(ion, n)
         except ValueError:
@@ -588,22 +567,8 @@ def _section_mass_resolved(ion, *, stage_note=None) -> plt.Figure:
 
 
 # =============================================================================
-# Detection-stage sections (Tier-2 confirmation runs; adjudication D4 (a))
+# Detection-stage sections (used by plot_detection_summary)
 # =============================================================================
-def _load_detection_read(run_root: Path):
-    """The detected read for a Tier-2 confirmation run dir, or ``None``.
-
-    Gating contract: a legacy run dir (no ``detection.npz``) returns
-    ``None`` and the summary renders exactly as before. All scoring
-    conventions (retained-excluded, suppressed at n = 0) live in
-    ``i2_helium_md.postprocess.scoring.tier2_confirmation``.
-    """
-    run_root = Path(run_root)
-    if not (run_root / "detection.npz").exists():
-        return None
-    return load_confirmation_run(run_root)
-
-
 def _section_detected_size_distribution(read, abundance) -> plt.Figure:
     """Detected I$^+$He$_n$ size distribution at t_detect (the Tier-2
     scored surface: ``droplet_retained`` excluded, suppressed ions in the

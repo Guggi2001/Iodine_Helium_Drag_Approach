@@ -266,15 +266,15 @@ def _diagnostics():
     """(module, main arguments, driver) of every kept diagnostic plot (M8)."""
     from scripts.post_processing.diagnostics import (
         plot_detection_summary,
-        plot_experimental_comparison,
         plot_hedft_comparison,
-        plot_run_summary,
     )
-    from scripts.post_processing.legacy_matlab import (
+    from scripts.post_processing.legacy_diagnostics import (
+        plot_experimental_comparison,
         plot_paper_cov,
         plot_paper_v2,
         plot_paper_v3,
         plot_paper_v4,
+        plot_run_summary,
     )
 
     legacy, laws = "gen_legacy_runs.py", "gen_thesis_laws.py"

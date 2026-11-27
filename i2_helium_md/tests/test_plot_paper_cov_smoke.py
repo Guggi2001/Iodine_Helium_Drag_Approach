@@ -33,7 +33,7 @@ from scipy.io import savemat  # noqa: E402
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-SCRIPT_DIR = PROJECT_ROOT / "scripts" / "post_processing" / "legacy_matlab"
+SCRIPT_DIR = PROJECT_ROOT / "scripts" / "post_processing" / "legacy_diagnostics"
 PAPER_COV_SCRIPT = SCRIPT_DIR / "plot_paper_cov.py"
 
 EXPERIMENTAL_RUN = PROJECT_ROOT / "data" / "runs" / "single_pulse_droplet"

@@ -88,14 +88,14 @@ from i2_helium_md.postprocess import (  # noqa: E402
     radial_pair_speed_covariance,
     simulated_phi_distribution,
 )
-from i2_helium_md.postprocess.legacy_matlab.paper_cov import (  # noqa: E402
+from i2_helium_md.postprocess.legacy_diagnostics.paper_cov import (  # noqa: E402
     PAPER_COV_COLOR_CLIP_FRACTION,
 )
-from i2_helium_md.postprocess.legacy_matlab import paper_cov_plotting as covplot  # noqa: E402
-from i2_helium_md.postprocess.legacy_matlab.paper_v2 import max_normalise  # noqa: E402
+from i2_helium_md.postprocess.legacy_diagnostics import paper_cov_plotting as covplot  # noqa: E402
+from i2_helium_md.postprocess.legacy_diagnostics.paper_v2 import max_normalise  # noqa: E402
 from i2_helium_md.simulation.run_directory import RunDirectory  # noqa: E402
 from i2_helium_md.presets import require_run  # noqa: E402
-from i2_helium_md.postprocess.legacy_matlab.scope import require_fixed_mass  # noqa: E402
+from i2_helium_md.postprocess.legacy_diagnostics.scope import require_fixed_mass  # noqa: E402
 
 
 def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
