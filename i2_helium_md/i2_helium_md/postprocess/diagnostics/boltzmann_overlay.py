@@ -18,8 +18,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from ..physics.constants import EV, K_B
-from ..physics.potentials import droplet_potential
+from ...physics.constants import EV, K_B
+from ...physics.potentials import droplet_potential
 
 
 @dataclass(frozen=True)

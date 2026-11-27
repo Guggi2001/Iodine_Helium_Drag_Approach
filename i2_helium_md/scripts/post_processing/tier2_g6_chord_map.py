@@ -79,12 +79,12 @@ if not SHOW_FIGURE:
 import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib.ticker import MaxNLocator  # noqa: E402
 
-from i2_helium_md.postprocess.battery_score import IHE_KED_REFERENCE_CSV  # noqa: E402
-from i2_helium_md.postprocess.emission_chord import (  # noqa: E402
+from i2_helium_md.postprocess.scoring.battery_score import IHE_KED_REFERENCE_CSV  # noqa: E402
+from i2_helium_md.postprocess.scoring.emission_chord import (  # noqa: E402
     CHORD_EDGES_ANGSTROM,
     emission_chords,
 )
-from i2_helium_md.postprocess.ihe_ked import load_ihe_ked_reference  # noqa: E402
+from i2_helium_md.postprocess.references.ihe_ked import load_ihe_ked_reference  # noqa: E402
 from i2_helium_md.presets import (  # noqa: E402
     THESIS_MEMBER_SEEDS,
     TABLES_ROOT,

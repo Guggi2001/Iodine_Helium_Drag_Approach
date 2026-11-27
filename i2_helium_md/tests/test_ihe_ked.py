@@ -1,4 +1,4 @@
-"""Tests for i2_helium_md/postprocess/ihe_ked.py.
+"""Tests for i2_helium_md/postprocess/references/ihe_ked.py.
 
 The loader tests run against the real frozen reference under
 ``data/reference/ihe_ked/`` (small CSVs, committed) plus synthetic
@@ -13,7 +13,7 @@ import numpy as np
 import pytest
 
 from i2_helium_md.physics.constants import U as U_KG
-from i2_helium_md.postprocess.ihe_ked import (
+from i2_helium_md.postprocess.references.ihe_ked import (
     IHeKedReference,
     load_ihe_ked_reference,
 )
@@ -168,7 +168,7 @@ class TestLoadIHeKedReference:
             load_ihe_ked_reference(p)
 
 
-from i2_helium_md.postprocess.ihe_ked import (  # noqa: E402 (grouped here)
+from i2_helium_md.postprocess.references.ihe_ked import (  # noqa: E402 (grouped here)
     CURVE_N_MAX,
     CURVE_TRUSTED_N_MAX,
     IHeKedCurve,
@@ -220,7 +220,7 @@ class TestLoadIHeKedCurve:
 
 from i2_helium_md.physics.constants import EV  # noqa: E402 (grouped here)
 from i2_helium_md.physics.shell_schedule import complex_mass_amu  # noqa: E402
-from i2_helium_md.postprocess.ihe_ked import (  # noqa: E402
+from i2_helium_md.postprocess.references.ihe_ked import (  # noqa: E402
     FragmentMeanKE,
     energy_eV_of_speed_mps,
     fragment_gate_counts,

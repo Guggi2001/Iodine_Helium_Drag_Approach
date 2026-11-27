@@ -245,7 +245,7 @@ from i2_helium_md.postprocess import (  # noqa: E402
     speed_mps_of_energy_eV,
 )
 from i2_helium_md.postprocess._smoothing import moving_mean, normalise_trace  # noqa: E402
-from i2_helium_md.postprocess.tier2_confirmation import (  # noqa: E402
+from i2_helium_md.postprocess.scoring.tier2_confirmation import (  # noqa: E402
     DEEP_KE_BAND,
     MIDHOT_BAND,
     deep_bin_ke_ratio,

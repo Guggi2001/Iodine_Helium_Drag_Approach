@@ -30,7 +30,7 @@ from i2_helium_md.postprocess import (  # noqa: E402
     detected_ensemble_view,
     load_ihe_ked_reference,
 )
-from i2_helium_md.postprocess.tier2_confirmation import (  # noqa: E402
+from i2_helium_md.postprocess.scoring.tier2_confirmation import (  # noqa: E402
     read_confirmation_detection,
 )
 from i2_helium_md.simulation.detection_stage import (  # noqa: E402

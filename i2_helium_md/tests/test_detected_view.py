@@ -27,12 +27,12 @@ from tests import test_tier2_confirmation as t2c
 
 from i2_helium_md.physics.constants import U as U_KG
 from i2_helium_md.physics.shell_schedule import complex_mass_amu
-from i2_helium_md.postprocess.detected_view import (
+from i2_helium_md.postprocess.scoring.detected_view import (
     DetectedEnsembleView,
     detected_ensemble_view,
 )
-from i2_helium_md.postprocess.ihe_ked import fragment_mean_kinetic_energy
-from i2_helium_md.postprocess.velocity_distribution import (
+from i2_helium_md.postprocess.references.ihe_ked import fragment_mean_kinetic_energy
+from i2_helium_md.postprocess.diagnostics.velocity_distribution import (
     compute_final_velocity_histogram,
     select_final_mass_gate,
 )

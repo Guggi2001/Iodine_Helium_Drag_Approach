@@ -4,8 +4,8 @@ From a finished biphasic (``mass_scenario="biphasic"``) ion run or its detection
 result, build the simulated I+He_n size distribution on integer-n support. This
 is the direct counterpart of the experimental abundance reference
 ``data/reference/integrated_i_he_abundance.csv`` (loaded by
-``postprocess.abundance_loader``), and the object the Wasserstein comparison of
-``postprocess.distribution_compare`` scores.
+``postprocess.references.abundance_loader``), and the object the Wasserstein comparison of
+``postprocess.scoring.distribution_compare`` scores.
 
 The native Poisson spread of the terminal shell count (docs/physics.md §4) is
 preserved: the distribution is a histogram over the integer shell count itself,
@@ -37,7 +37,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from ..simulation.detection_stage import RETAINED_REASONS
+from ...simulation.detection_stage import RETAINED_REASONS
 
 # List form of the shared retained vocabulary, for ``np.isin``.
 _RETAINED_LIST: tuple[str, ...] = tuple(sorted(RETAINED_REASONS))
@@ -47,8 +47,8 @@ _RETAINED_LIST: tuple[str, ...] = tuple(sorted(RETAINED_REASONS))
 # is forbidden by the cap, so its appearance signals upstream corruption.
 # Single source: physics/constants.py (the value the pickup channel enforces
 # at run time) -- re-exported here, never redeclared.
-from ..physics.constants import N_STAR
-from ..physics.shell_schedule import complex_mass_amu
+from ...physics.constants import N_STAR
+from ...physics.shell_schedule import complex_mass_amu
 
 # Legal provenance tags for ShellDistribution.source: the sim-end upper bound
 # and the detector-arrival read (the thesis observable).

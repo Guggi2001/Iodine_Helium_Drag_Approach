@@ -1,4 +1,4 @@
-"""Tests for i2_helium_md/postprocess/compare_trajectories.py."""
+"""Tests for i2_helium_md/postprocess/diagnostics/compare_trajectories.py."""
 
 from __future__ import annotations
 
@@ -9,13 +9,13 @@ import pytest
 
 from i2_helium_md import tddft_reference_path
 from i2_helium_md.simulation.checkpoint import IonCheckpoint
-from i2_helium_md.postprocess.compare_trajectories import (
+from i2_helium_md.postprocess.diagnostics.compare_trajectories import (
     TrajectoryComparison,
     compare_distance,
     compare_speed_to_reference,
     compare_velocity_magnitude,
 )
-from i2_helium_md.postprocess.hedft_loader import HedftTrajectory
+from i2_helium_md.postprocess.references.hedft_loader import HedftTrajectory
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -483,7 +483,7 @@ class TestCompareSpeedToReference:
 class TestEndToEndReal:
     def test_compare_real_ion_against_9A_reference(self):
         from i2_helium_md.simulation.run_directory import RunDirectory
-        from i2_helium_md.postprocess.hedft_loader import load_hedft_trajectory
+        from i2_helium_md.postprocess.references.hedft_loader import load_hedft_trajectory
 
         ion = RunDirectory(RUN_DIR).load_ion()
         hedft = load_hedft_trajectory(REF_9A)

@@ -35,7 +35,7 @@ from i2_helium_md.postprocess import (  # noqa: E402
     load_hedft_trajectory,
     load_smoothed_speed_reference,
 )
-from i2_helium_md.postprocess.hedft_loader import (  # noqa: E402
+from i2_helium_md.postprocess.references.hedft_loader import (  # noqa: E402
     HedftTrajectory,
     SmoothedSpeedReference,
 )

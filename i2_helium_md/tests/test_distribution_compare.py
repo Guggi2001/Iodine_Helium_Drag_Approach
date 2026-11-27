@@ -1,4 +1,4 @@
-"""Tests for postprocess/distribution_compare.py (Tier-2 Phase E, Slice E4).
+"""Tests for postprocess/scoring/distribution_compare.py (Tier-2 Phase E, Slice E4).
 
 Integer-support 1-D Wasserstein W1 = sum_n |F_sim(n) - F_ref(n)| (the CDF-gap
 sum) between the E1 simulated size distribution and the E3 experimental
@@ -12,12 +12,12 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from i2_helium_md.postprocess.abundance_loader import load_he_abundance_reference
-from i2_helium_md.postprocess.distribution_compare import (
+from i2_helium_md.postprocess.references.abundance_loader import load_he_abundance_reference
+from i2_helium_md.postprocess.scoring.distribution_compare import (
     cdf_gap_profile,
     wasserstein_integer_support,
 )
-from i2_helium_md.postprocess.size_distribution import (
+from i2_helium_md.postprocess.scoring.size_distribution import (
     compute_terminal_shell_distribution,
 )
 

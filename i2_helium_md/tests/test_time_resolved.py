@@ -1,4 +1,4 @@
-"""Tests for i2_helium_md/postprocess/time_resolved.py."""
+"""Tests for i2_helium_md/postprocess/diagnostics/time_resolved.py."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from i2_helium_md.physics.constants import U as U_KG
-from i2_helium_md.postprocess.time_resolved import (
+from i2_helium_md.postprocess.diagnostics.time_resolved import (
     RadialEvolution,
     radial_distribution_evolution,
 )

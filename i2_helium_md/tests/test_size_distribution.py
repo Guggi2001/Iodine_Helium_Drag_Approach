@@ -1,4 +1,4 @@
-"""Tests for postprocess/size_distribution.py.
+"""Tests for postprocess/scoring/size_distribution.py.
 
 The extractor turns a finished biphasic ion run (sim-end read) or a detection
 result (detected read) into the terminal I+He_n integer-n size distribution -- the direct
@@ -14,7 +14,7 @@ import numpy as np
 import pytest
 
 from i2_helium_md.physics.shell_schedule import complex_mass_amu
-from i2_helium_md.postprocess.size_distribution import (
+from i2_helium_md.postprocess.scoring.size_distribution import (
     N_STAR,
     ShellDistribution,
     compute_terminal_shell_distribution,

@@ -41,15 +41,15 @@ import numpy as np
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROJECT_ROOT))
 
-from i2_helium_md.postprocess.abundance_loader import load_he_abundance_reference  # noqa: E402
-from i2_helium_md.postprocess.battery_score import (  # noqa: E402
+from i2_helium_md.postprocess.references.abundance_loader import load_he_abundance_reference  # noqa: E402
+from i2_helium_md.postprocess.scoring.battery_score import (  # noqa: E402
     ABUNDANCE_REFERENCE_CSV,
     IHE_KED_REFERENCE_CSV,
     MIN_KE_BIN_COUNT,
     write_rows_csv,
 )
-from i2_helium_md.postprocess.ihe_ked import load_ihe_ked_reference  # noqa: E402
-from i2_helium_md.postprocess.tier2_confirmation import (  # noqa: E402
+from i2_helium_md.postprocess.references.ihe_ked import load_ihe_ked_reference  # noqa: E402
+from i2_helium_md.postprocess.scoring.tier2_confirmation import (  # noqa: E402
     read_confirmation_detection,
     solvated_renormalized,
 )

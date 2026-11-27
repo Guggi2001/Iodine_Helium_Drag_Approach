@@ -16,7 +16,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from ..simulation.checkpoint import IonCheckpoint, NeutralCheckpoint
+from ...simulation.checkpoint import IonCheckpoint, NeutralCheckpoint
 
 
 @dataclass(frozen=True)

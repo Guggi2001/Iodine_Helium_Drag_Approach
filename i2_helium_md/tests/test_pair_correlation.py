@@ -1,11 +1,11 @@
-"""Tests for i2_helium_md/postprocess/pair_correlation.py."""
+"""Tests for i2_helium_md/postprocess/diagnostics/pair_correlation.py."""
 
 from __future__ import annotations
 
 import numpy as np
 
 from i2_helium_md.physics.constants import U as U_KG
-from i2_helium_md.postprocess.pair_correlation import (
+from i2_helium_md.postprocess.diagnostics.pair_correlation import (
     CovarianceMatrix,
     DistanceHistogram,
     angular_pair_covariance,

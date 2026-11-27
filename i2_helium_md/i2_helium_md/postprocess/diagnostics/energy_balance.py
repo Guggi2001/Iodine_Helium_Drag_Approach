@@ -19,8 +19,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from ..physics.constants import U
-from ..simulation.checkpoint import IonCheckpoint, NeutralCheckpoint
+from ...physics.constants import U
+from ...simulation.checkpoint import IonCheckpoint, NeutralCheckpoint
 
 
 # ===========================================================================

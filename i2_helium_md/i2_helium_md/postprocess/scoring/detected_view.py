@@ -34,9 +34,9 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from ..physics.constants import U as U_KG
-from ..physics.shell_schedule import complex_mass_amu
-from ..simulation.detection_stage import RETAINED_REASONS, DetectionResult
+from ...physics.constants import U as U_KG
+from ...physics.shell_schedule import complex_mass_amu
+from ...simulation.detection_stage import RETAINED_REASONS, DetectionResult
 
 __all__ = ["DetectedEnsembleView", "detected_ensemble_view"]
 

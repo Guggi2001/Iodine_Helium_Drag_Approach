@@ -21,8 +21,8 @@ import numpy as np
 import pandas as pd
 from scipy.optimize import curve_fit
 
-from ..physics.constants import U as U_KG
-from ..simulation.checkpoint import IonCheckpoint
+from ...physics.constants import U as U_KG
+from ...simulation.checkpoint import IonCheckpoint
 
 
 _VMI_VELOCITY_COLUMNS: tuple[str, ...] = ("v_mps", "v_Aps")

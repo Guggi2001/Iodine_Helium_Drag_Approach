@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from i2_helium_md.postprocess.emission_chord import CHORD_EDGES_ANGSTROM, emission_chords
+from i2_helium_md.postprocess.scoring.emission_chord import CHORD_EDGES_ANGSTROM, emission_chords
 
 
 def run_with(tmp_path, positions, radius):

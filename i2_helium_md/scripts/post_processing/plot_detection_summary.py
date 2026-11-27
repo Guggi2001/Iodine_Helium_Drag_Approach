@@ -52,7 +52,7 @@ from i2_helium_md.postprocess import (  # noqa: E402
     load_he_abundance_reference,
     load_ihe_ked_reference,
 )
-from i2_helium_md.postprocess.tier2_confirmation import (  # noqa: E402
+from i2_helium_md.postprocess.scoring.tier2_confirmation import (  # noqa: E402
     knob_columns_from_cfg,
     read_confirmation_detection,
 )

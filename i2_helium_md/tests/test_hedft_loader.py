@@ -1,4 +1,4 @@
-"""Tests for i2_helium_md/postprocess/hedft_loader.py."""
+"""Tests for i2_helium_md/postprocess/references/hedft_loader.py."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 
 from i2_helium_md import REFERENCE_TDDFT_ROOT, tddft_reference_path
-from i2_helium_md.postprocess.hedft_loader import (
+from i2_helium_md.postprocess.references.hedft_loader import (
     HedftTrajectory,
     SmoothedSpeedReference,
     load_hedft_trajectory,

@@ -14,8 +14,8 @@ from typing import Literal
 
 import numpy as np
 
-from ..physics.constants import U as U_KG
-from ..simulation.checkpoint import IonCheckpoint
+from ...physics.constants import U as U_KG
+from ...simulation.checkpoint import IonCheckpoint
 
 
 _AxisName = Literal["x", "y", "z"]

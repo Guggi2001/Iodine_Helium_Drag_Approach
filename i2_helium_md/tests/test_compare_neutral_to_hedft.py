@@ -8,11 +8,11 @@ import numpy as np
 import pytest
 
 from i2_helium_md.physics.constants import U as U_KG
-from i2_helium_md.postprocess.compare_trajectories import (
+from i2_helium_md.postprocess.diagnostics.compare_trajectories import (
     NeutralComparison,
     compare_neutral_to_hedft,
 )
-from i2_helium_md.postprocess.hedft_loader import HedftTrajectory
+from i2_helium_md.postprocess.references.hedft_loader import HedftTrajectory
 from i2_helium_md.simulation.checkpoint import NeutralCheckpoint
 
 

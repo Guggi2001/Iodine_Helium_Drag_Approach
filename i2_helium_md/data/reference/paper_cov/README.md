@@ -59,6 +59,6 @@ generate_VMI_covariance_matrices(
 
 ## See also
 
-- `i2_helium_md/postprocess/paper_cov.py` — Python loader and simulated counterparts.
+- `i2_helium_md/postprocess/legacy_matlab/paper_cov.py` — Python loader and simulated counterparts.
 - `i2_helium_md/scripts/post_processing/plot_paper_cov.py` — driver script.
 - `legacy_matlab_repository/single_pulse_simulation/post_process_single_pulse_paper_IplusHe_comparison_cov.m` — original MATLAB source.

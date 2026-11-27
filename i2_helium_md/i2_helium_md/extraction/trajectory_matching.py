@@ -49,8 +49,8 @@ from ..presets import (
     single_pulse_N2000_drag,
     tddft_reference_path,
 )
-from ..postprocess.compare_trajectories import compare_speed_to_reference
-from ..postprocess.hedft_loader import load_smoothed_speed_reference
+from ..postprocess.diagnostics.compare_trajectories import compare_speed_to_reference
+from ..postprocess.references.hedft_loader import load_smoothed_speed_reference
 from ..simulation.checkpoint import IonCheckpoint, NeutralCheckpoint
 from ..simulation.ion import run_ion_propagation
 from ..simulation.neutral import run_neutral_propagation

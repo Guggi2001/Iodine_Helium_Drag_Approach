@@ -29,8 +29,8 @@ from typing import Literal
 
 import numpy as np
 
-from ..simulation.checkpoint import IonCheckpoint, NeutralCheckpoint
-from .hedft_loader import HedftTrajectory
+from ...simulation.checkpoint import IonCheckpoint, NeutralCheckpoint
+from ..references.hedft_loader import HedftTrajectory
 
 
 _QUANTITY_DISTANCE = "distance_A"

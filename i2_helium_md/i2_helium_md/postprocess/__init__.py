@@ -6,8 +6,8 @@ Step 13: HeDFT/TDDFT reference loading and numerical comparison against
 simulation_image_only_trajectories.m``.
 """
 
-from .boltzmann_overlay import BoltzmannCurve, boltzmann_population
-from .compare_trajectories import (
+from .diagnostics.boltzmann_overlay import BoltzmannCurve, boltzmann_population
+from .diagnostics.compare_trajectories import (
     NeutralComparison,
     TrajectoryComparison,
     compare_distance,
@@ -15,7 +15,7 @@ from .compare_trajectories import (
     compare_speed_to_reference,
     compare_velocity_magnitude,
 )
-from .energy_balance import (
+from .diagnostics.energy_balance import (
     EnergyTotals,
     LedgerClosure,
     MassSpectrum,
@@ -26,13 +26,13 @@ from .energy_balance import (
     neutral_energy_totals,
     phi_histogram,
 )
-from .hedft_loader import (
+from .references.hedft_loader import (
     HedftTrajectory,
     SmoothedSpeedReference,
     load_hedft_trajectory,
     load_smoothed_speed_reference,
 )
-from .ihe_ked import (
+from .references.ihe_ked import (
     FragmentMeanKE,
     IHeKedCurve,
     IHeKedReference,
@@ -43,28 +43,28 @@ from .ihe_ked import (
     load_ihe_ked_reference,
     speed_mps_of_energy_eV,
 )
-from .pair_correlation import (
+from .diagnostics.pair_correlation import (
     CovarianceMatrix,
     DistanceHistogram,
     angular_pair_covariance,
     interparticle_distance_histogram,
 )
-from .abundance_loader import (
+from .references.abundance_loader import (
     HeAbundanceReference,
     load_he_abundance_reference,
 )
-from .detected_view import (
+from .scoring.detected_view import (
     DetectedEnsembleView,
     detected_ensemble_view,
 )
-from .distribution_compare import (
+from .scoring.distribution_compare import (
     wasserstein_integer_support,
 )
-from .size_distribution import (
+from .scoring.size_distribution import (
     ShellDistribution,
     compute_terminal_shell_distribution,
 )
-from .tier2_confirmation import (
+from .scoring.tier2_confirmation import (
     ConfirmationDetectionRead,
     HistogramScore,
     KECurveScore,
@@ -76,7 +76,7 @@ from .tier2_confirmation import (
     solvated_renormalized,
     wasserstein_between,
 )
-from .paper_v3 import (
+from .legacy_matlab.paper_v3 import (
     PaperV3PhiCurve,
     PaperV3PhiReference,
     PaperV3RadialReference,
@@ -87,7 +87,7 @@ from .paper_v3 import (
     paper_v3_phi_curve,
     paper_v3_velocity_curve,
 )
-from .paper_v2 import (
+from .legacy_matlab.paper_v2 import (
     PaperV2PhiCurve,
     PaperV2PhiReference,
     PaperV2RadialReference,
@@ -105,7 +105,7 @@ from .paper_v2 import (
     paper_v2_velocity_curve,
     paper_v2_velocity_map,
 )
-from .paper_v4 import (
+from .legacy_matlab.paper_v4 import (
     PaperV4AngularCovariance,
     PaperV4RadialReference,
     PaperV4VelocityCurve,
@@ -114,7 +114,7 @@ from .paper_v4 import (
     paper_v4_angular_pair_covariance,
     paper_v4_velocity_curve,
 )
-from .paper_cov import (
+from .legacy_matlab.paper_cov import (
     PaperCovExperimentalReference,
     PhiAngularDistribution,
     RadialPairCovariance,
@@ -124,7 +124,7 @@ from .paper_cov import (
     radial_pair_speed_covariance,
     simulated_phi_distribution,
 )
-from .polar_velocity import (
+from .diagnostics.polar_velocity import (
     AnisotropyFit,
     BetaCurve,
     PolarHistogram,
@@ -132,9 +132,9 @@ from .polar_velocity import (
     beta_of_velocity,
     polar_velocity_histogram,
 )
-from .time_resolved import RadialEvolution, radial_distribution_evolution
-from .velocity_2d import Velocity2DHistogram, velocity_density_2d
-from .velocity_distribution import (
+from .diagnostics.time_resolved import RadialEvolution, radial_distribution_evolution
+from .diagnostics.velocity_2d import Velocity2DHistogram, velocity_density_2d
+from .diagnostics.velocity_distribution import (
     BimodalGaussianFit,
     FinalVelocityHistogram,
     VmiReference,

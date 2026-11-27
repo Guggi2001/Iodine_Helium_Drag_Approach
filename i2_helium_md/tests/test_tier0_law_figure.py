@@ -39,7 +39,7 @@ def mod():
 def data(mod):
     from i2_helium_md import tddft_reference_path
     from i2_helium_md.postprocess import load_hedft_trajectory
-    from i2_helium_md.postprocess.hedft_loader import load_smoothed_speed_reference
+    from i2_helium_md.postprocess.references.hedft_loader import load_smoothed_speed_reference
     return dict(
         series=mod.read_series(), scores=mod.read_scores(), coeffs=mod.law_coefficients(),
         ref18=load_smoothed_speed_reference(

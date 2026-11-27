@@ -23,8 +23,8 @@ from dataclasses import dataclass
 import numpy as np
 from scipy.optimize import curve_fit
 
-from ..physics.constants import U as U_KG
-from ..simulation.checkpoint import IonCheckpoint
+from ...physics.constants import U as U_KG
+from ...simulation.checkpoint import IonCheckpoint
 
 
 @dataclass(frozen=True)
@@ -97,7 +97,7 @@ def polar_velocity_histogram(
     """Bin final ion velocities into (|v|, phi) polar coordinates.
 
     ``phi = arctan2(vy_final, vx_final) + pi`` so the result is
-    consistent with :func:`postprocess.energy_balance.phi_histogram`.
+    consistent with :func:`postprocess.diagnostics.energy_balance.phi_histogram`.
 
     The 1-D radial histogram is recovered by ``counts.sum(axis=1)``;
     the 1-D phi histogram by ``counts.sum(axis=0)``.

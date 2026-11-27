@@ -18,7 +18,7 @@ Conventions (frozen as scored throughout the §I.11 oracle chain):
   the never-opened side of the Δ× race, counted not evolved);
 - histograms live on the integer support ``0..n_max`` (default ``N_STAR``);
 - W1 is the CDF-gap sum on unit rung spacing, computed by
-  :func:`~i2_helium_md.postprocess.distribution_compare.wasserstein_integer_support`
+  :func:`~i2_helium_md.postprocess.scoring.distribution_compare.wasserstein_integer_support`
   (no second metric implementation);
 - the experimental solvated read renormalizes to **n >= 1** (RQ8: the bare
   bin is a channel-branching quantity, not a model target);
@@ -39,16 +39,16 @@ from typing import Any, Sequence
 
 import numpy as np
 
-from ..simulation.detection_stage import (
+from ...simulation.detection_stage import (
     RETAINED_BOUND_REASON,
     RETAINED_MARGINAL_REASON,
     RETAINED_REASONS,
     DetectionResult,
     load_detection_result,
 )
-from .abundance_loader import HeAbundanceReference
+from ..references.abundance_loader import HeAbundanceReference
 from .distribution_compare import wasserstein_integer_support
-from .ihe_ked import IHeKedReference
+from ..references.ihe_ked import IHeKedReference
 from .size_distribution import N_STAR
 
 __all__ = [

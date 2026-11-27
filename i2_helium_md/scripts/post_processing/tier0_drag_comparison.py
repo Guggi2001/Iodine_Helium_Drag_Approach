@@ -144,7 +144,7 @@ from i2_helium_md.postprocess import (  # noqa: E402
     load_hedft_trajectory,
     load_smoothed_speed_reference,
 )
-from i2_helium_md.postprocess.compare_trajectories import (  # noqa: E402
+from i2_helium_md.postprocess.diagnostics.compare_trajectories import (  # noqa: E402
     compare_distance,
     compare_speed_to_reference,
     compare_velocity_magnitude,

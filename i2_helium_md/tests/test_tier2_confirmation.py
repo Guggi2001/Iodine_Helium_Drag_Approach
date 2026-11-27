@@ -1,6 +1,6 @@
 """Tests for the Tier-2 confirmation-matrix scorer (§I.11.4 Stage 0).
 
-Covers ``i2_helium_md/postprocess/tier2_confirmation.py`` — the repo-ization
+Covers ``i2_helium_md/postprocess/scoring/tier2_confirmation.py`` — the repo-ization
 of the T9 leg-scoring conventions (findings §4m–§4r) plus the experimental
 scoring layer (T4-absorbed):
 
@@ -25,9 +25,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from i2_helium_md.postprocess.abundance_loader import HeAbundanceReference
-from i2_helium_md.postprocess.ihe_ked import IHeKedReference
-from i2_helium_md.postprocess.tier2_confirmation import (
+from i2_helium_md.postprocess.references.abundance_loader import HeAbundanceReference
+from i2_helium_md.postprocess.references.ihe_ked import IHeKedReference
+from i2_helium_md.postprocess.scoring.tier2_confirmation import (
     DEEP_KE_BAND,
     MIDHOT_BAND,
     ConfirmationDetectionRead,
@@ -331,7 +331,7 @@ class TestScoreHistogramVsReference:
     def test_real_reference_solvated_targets(self):
         # the H.2b targets: n>=1 renormalization of the committed abundance
         # reference gives n1 ~ 0.310, n2 ~ 0.142 (the 31 % / 14.2 % targets)
-        from i2_helium_md.postprocess.abundance_loader import (
+        from i2_helium_md.postprocess.references.abundance_loader import (
             load_he_abundance_reference,
         )
         path = (

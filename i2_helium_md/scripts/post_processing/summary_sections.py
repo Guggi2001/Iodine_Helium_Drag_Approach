@@ -48,14 +48,14 @@ from i2_helium_md.postprocess._smoothing import (  # noqa: E402
     moving_mean,
     normalise_trace,
 )
-from i2_helium_md.postprocess.paper_v2_plotting import (  # noqa: E402
+from i2_helium_md.postprocess.legacy_matlab.paper_v2_plotting import (  # noqa: E402
     build_polar_image_figure,
     build_vmi_figure,
     load_optional_image,
     load_optional_polar_image,
     polar_histogram_matched_to_reference,
 )
-from i2_helium_md.postprocess.paper_cov_plotting import (  # noqa: E402
+from i2_helium_md.postprocess.legacy_matlab.paper_cov_plotting import (  # noqa: E402
     build_angular_cov_figure as build_paper_cov_angular_cov_figure,
     build_pair_cov_traces_figure as build_paper_cov_pair_cov_traces_figure,
     build_phi_distribution_figure as build_paper_cov_phi_distribution_figure,
@@ -65,7 +65,7 @@ from i2_helium_md.postprocess.paper_cov_plotting import (  # noqa: E402
     load_optional_high_snr_radial,
     load_optional_phi_reference as load_optional_paper_cov_phi_reference,
 )
-from i2_helium_md.postprocess.tier2_confirmation import (  # noqa: E402
+from i2_helium_md.postprocess.scoring.tier2_confirmation import (  # noqa: E402
     load_confirmation_run,
     score_histogram_vs_reference,
     score_ke_curve_vs_reference,
@@ -108,7 +108,7 @@ IHE_KED_MEAN_ENERGY_SPLIT_N = 5
 
 # Detection-stage sections (Tier-2 confirmation runs only; adjudication D4
 # option (a), log entry "PRODUCTION POINT ADJUDICATED" 2026-07-21): scorer
-# kwargs mirror i2_helium_md/postprocess/battery_score.py — the
+# kwargs mirror i2_helium_md/postprocess/scoring/battery_score.py — the
 # solvated branch n >= 1, thin bins need >= 2 ions, sim-side SE widens the
 # per-point sigma, and the n = 1 anchor is the I77 operative "median"
 # (the mean-legacy chi^2 is annotated alongside, never substituted).
@@ -596,7 +596,7 @@ def _load_detection_read(run_root: Path):
     Gating contract: a legacy run dir (no ``detection.npz``) returns
     ``None`` and the summary renders exactly as before. All scoring
     conventions (retained-excluded, suppressed at n = 0) live in
-    ``i2_helium_md.postprocess.tier2_confirmation``.
+    ``i2_helium_md.postprocess.scoring.tier2_confirmation``.
     """
     run_root = Path(run_root)
     if not (run_root / "detection.npz").exists():

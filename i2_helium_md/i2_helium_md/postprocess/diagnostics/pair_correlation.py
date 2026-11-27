@@ -23,8 +23,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from ..physics.constants import U as U_KG
-from ..simulation.checkpoint import IonCheckpoint
+from ...physics.constants import U as U_KG
+from ...simulation.checkpoint import IonCheckpoint
 
 
 @dataclass(frozen=True)
@@ -108,7 +108,7 @@ def angular_pair_covariance(
 
     ``theta = arctan2(vx, vy) + pi`` is wrapped into ``[0, 2 pi)`` so the
     result has the same bin layout as the 1-D phi histogram in
-    :mod:`postprocess.energy_balance`.
+    :mod:`postprocess.diagnostics.energy_balance`.
     """
     if n_theta_bins < 1:
         raise ValueError(f"n_theta_bins must be >= 1, got {n_theta_bins}")

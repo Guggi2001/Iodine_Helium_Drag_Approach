@@ -150,8 +150,8 @@ if not SHOW_FIGURE:
 import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib.ticker import MaxNLocator  # noqa: E402
 
-from i2_helium_md.postprocess.battery_score import format_table, write_rows_csv  # noqa: E402
-from i2_helium_md.postprocess.emission_chord import emission_chords  # noqa: E402
+from i2_helium_md.postprocess.scoring.battery_score import format_table, write_rows_csv  # noqa: E402
+from i2_helium_md.postprocess.scoring.emission_chord import emission_chords  # noqa: E402
 from i2_helium_md.presets import (  # noqa: E402
     THESIS_MEMBER_SEEDS,
     TABLES_ROOT,

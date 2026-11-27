@@ -1,4 +1,4 @@
-"""Tests for i2_helium_md/postprocess/velocity_distribution.py."""
+"""Tests for i2_helium_md/postprocess/diagnostics/velocity_distribution.py."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 
 from i2_helium_md.physics.constants import U as U_KG
-from i2_helium_md.postprocess.velocity_distribution import (
+from i2_helium_md.postprocess.diagnostics.velocity_distribution import (
     FinalVelocityHistogram,
     VmiReference,
     compute_final_velocity_histogram,

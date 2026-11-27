@@ -38,7 +38,7 @@ import pytest  # noqa: E402
 
 from tests import test_tier2_confirmation as t2c  # noqa: E402  (builders)
 
-from i2_helium_md.postprocess.tier2_confirmation import (  # noqa: E402
+from i2_helium_md.postprocess.scoring.tier2_confirmation import (  # noqa: E402
     read_confirmation_detection,
 )
 from i2_helium_md.simulation.detection_stage import (  # noqa: E402
@@ -229,7 +229,7 @@ class TestMedianAnchorConvention:
         """The annotated chi2_med must equal the committed scorer's
         median-anchor value (not the mean-legacy one) — the I77 operative
         convention, locked against the module the section imports from."""
-        from i2_helium_md.postprocess.tier2_confirmation import (
+        from i2_helium_md.postprocess.scoring.tier2_confirmation import (
             score_ke_curve_vs_reference,
         )
         _, ked = _synthetic_refs()

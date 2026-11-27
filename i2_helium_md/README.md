@@ -54,7 +54,7 @@ To regenerate every thesis run and figure, follow [docs/reproduce.md](docs/repro
 
 | folder | content |
 |---|---|
-| `i2_helium_md/` | the package: `config/` (`SimConfig`), `physics/`, `sampling/`, `simulation/` (drivers, checkpoints, battery), `postprocess/`, `extraction/`, `presets.py` |
+| `i2_helium_md/` | the package: `config/` (`SimConfig`), `physics/`, `sampling/`, `simulation/` (drivers, checkpoints, battery), `postprocess/` (references, scoring, diagnostics, legacy MATLAB ports; see its [README](i2_helium_md/postprocess/README.md)), `extraction/`, `presets.py` |
 | `scripts/` | the four regeneration scripts, `scripts/post_processing/` (figure and table scripts), `scripts/extraction/` (the Tier-0 ridge fit) |
 | `tests/` | the test suite, `python -m pytest -q` |
 | `data/reference/` | TDDFT traces, experimental references, drag bundles; see [docs/reference_data.md](docs/reference_data.md) |

@@ -29,7 +29,7 @@ from i2_helium_md.postprocess import (  # noqa: E402
     load_he_abundance_reference,
     load_ihe_ked_reference,
 )
-from i2_helium_md.postprocess.tier2_confirmation import (  # noqa: E402
+from i2_helium_md.postprocess.scoring.tier2_confirmation import (  # noqa: E402
     read_confirmation_detection,
 )
 
@@ -134,7 +134,7 @@ class TestRecipeParity:
     def test_ratio_is_the_band_ratio_ingredient(self, mod, inputs):
         # per-bin ratio = ke_band_ratio's (sim mean / raw ref mean), so the
         # plotted points are the ones midHot / deepKE aggregate
-        from i2_helium_md.postprocess.tier2_confirmation import ke_band_ratio
+        from i2_helium_md.postprocess.scoring.tier2_confirmation import ke_band_ratio
         d = mod.ke_data(inputs["read"], inputs["ked_ref"])
         ref = ke_band_ratio(inputs["read"], inputs["ked_ref"], n_lo=1, n_hi=int(d.n.max()))
         np.testing.assert_allclose(d.ratio[np.isin(d.n, ref.n)], ref.ratio)

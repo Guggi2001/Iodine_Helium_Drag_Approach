@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from i2_helium_md.physics.constants import U as U_KG
-from i2_helium_md.postprocess.paper_v3 import (
+from i2_helium_md.postprocess.legacy_matlab.paper_v3 import (
     PAPER_V3_PHI_SMOOTHING_WINDOW,
     PAPER_V3_VELOCITY_SMOOTHING_WINDOW,
     load_paper_v3_phi_reference,

@@ -17,7 +17,7 @@ already holds the same finished model. It refuses a partial run, or one with a
 different model, and never overwrites a file. Running a generator twice is
 therefore safe.
 
-Runtimes are measured on the fresh-clone run of handover P6 (Task 11) and
+Runtimes are measured on the fresh-clone run of handover P6 (Task 12) and
 recorded here then.
 
 ## The scripts

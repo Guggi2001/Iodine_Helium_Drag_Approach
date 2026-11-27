@@ -33,11 +33,11 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from ..physics.constants import EV, U as U_KG
-from ..physics.shell_schedule import complex_mass_amu
-from ..simulation.checkpoint import IonCheckpoint
+from ...physics.constants import EV, U as U_KG
+from ...physics.shell_schedule import complex_mass_amu
+from ...simulation.checkpoint import IonCheckpoint
 from .csv_contract import validate_columns
-from .velocity_distribution import select_final_mass_gate
+from ..diagnostics.velocity_distribution import select_final_mass_gate
 
 
 _REFERENCE_COLUMNS: tuple[str, ...] = (
@@ -439,7 +439,7 @@ def fragment_mean_kinetic_energy(
         He count of the fragment (n >= 0); the gate mass is
         ``complex_mass_amu(n)``.
     mass_tolerance_amu, require_outside
-        Forwarded to :func:`~i2_helium_md.postprocess.velocity_distribution.
+        Forwarded to :func:`~i2_helium_md.postprocess.diagnostics.velocity_distribution.
         select_final_mass_gate`.
 
     Returns
@@ -502,7 +502,7 @@ def fragment_gate_counts(
     Uses the same gate convention as every other mass-gated diagnostic
     (``select_final_mass_gate`` at m(n)); gates are disjoint because the
     He spacing (4.0026 amu) exceeds twice the default tolerance. Note the
-    Tier-2 scoring path (:func:`~i2_helium_md.postprocess.size_distribution.
+    Tier-2 scoring path (:func:`~i2_helium_md.postprocess.scoring.size_distribution.
     compute_terminal_shell_distribution`) reads the v7 ``n_shell`` field
     instead; for v7 biphasic runs the two agree because mass jumps track
     ``n_shell``, while this mass-gate variant also works for pre-v7 and
@@ -516,7 +516,7 @@ def fragment_gate_counts(
         He counts to gate on; any shape.
     mass_tolerance_amu, require_outside
         Forwarded to
-        :func:`~i2_helium_md.postprocess.velocity_distribution.
+        :func:`~i2_helium_md.postprocess.diagnostics.velocity_distribution.
         select_final_mass_gate`.
 
     Returns

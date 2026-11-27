@@ -1,4 +1,4 @@
-"""Tests for postprocess/abundance_loader.py (Tier-2 Phase E, Slice E3).
+"""Tests for postprocess/references/abundance_loader.py (Tier-2 Phase E, Slice E3).
 
 The E3 loader reads the experimental I+He_n abundance reference
 (``data/reference/integrated_i_he_abundance.csv`` -- the Tier-2 arbiter) under
@@ -13,7 +13,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from i2_helium_md.postprocess.abundance_loader import (
+from i2_helium_md.postprocess.references.abundance_loader import (
     HeAbundanceReference,
     load_he_abundance_reference,
 )

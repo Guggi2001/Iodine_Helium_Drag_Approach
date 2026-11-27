@@ -88,11 +88,11 @@ from i2_helium_md.postprocess import (  # noqa: E402
     radial_pair_speed_covariance,
     simulated_phi_distribution,
 )
-from i2_helium_md.postprocess.paper_cov import (  # noqa: E402
+from i2_helium_md.postprocess.legacy_matlab.paper_cov import (  # noqa: E402
     PAPER_COV_COLOR_CLIP_FRACTION,
 )
-from i2_helium_md.postprocess import paper_cov_plotting as covplot  # noqa: E402
-from i2_helium_md.postprocess.paper_v2 import max_normalise  # noqa: E402
+from i2_helium_md.postprocess.legacy_matlab import paper_cov_plotting as covplot  # noqa: E402
+from i2_helium_md.postprocess.legacy_matlab.paper_v2 import max_normalise  # noqa: E402
 from i2_helium_md.simulation.run_directory import RunDirectory  # noqa: E402
 from i2_helium_md.presets import require_run  # noqa: E402
 

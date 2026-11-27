@@ -10,8 +10,8 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from i2_helium_md.postprocess import battery_score
-from i2_helium_md.postprocess.battery_score import (
+from i2_helium_md.postprocess.scoring import battery_score
+from i2_helium_md.postprocess.scoring.battery_score import (
     ABUNDANCE_REFERENCE_CSV,
     IHE_KED_REFERENCE_CSV,
     PROVISIONAL_NORM,

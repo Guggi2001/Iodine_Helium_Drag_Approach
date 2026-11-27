@@ -531,7 +531,7 @@ class TestDriverSmokeAndClosure:
         )
 
     def test_five_term_invariant_closes_to_verlet(self, biphasic_run):
-        from i2_helium_md.postprocess.energy_balance import ion_ledger_closure
+        from i2_helium_md.postprocess.diagnostics.energy_balance import ion_ledger_closure
 
         _, ck = biphasic_run
         closure = ion_ledger_closure(ck)

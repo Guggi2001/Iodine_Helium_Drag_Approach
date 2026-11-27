@@ -80,8 +80,8 @@ import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib.ticker import MultipleLocator  # noqa: E402
 
 from i2_helium_md.physics.shell_schedule import complex_mass_amu  # noqa: E402
-from i2_helium_md.postprocess.detected_view import detected_ensemble_view  # noqa: E402
-from i2_helium_md.postprocess.velocity_distribution import select_final_mass_gate  # noqa: E402
+from i2_helium_md.postprocess.scoring.detected_view import detected_ensemble_view  # noqa: E402
+from i2_helium_md.postprocess.diagnostics.velocity_distribution import select_final_mass_gate  # noqa: E402
 from i2_helium_md.simulation.detection_stage import load_detection_result  # noqa: E402
 from i2_helium_md.presets import require_run  # noqa: E402
 from scripts.post_processing.anchors import report  # noqa: E402

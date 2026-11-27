@@ -1,9 +1,9 @@
 """Integer-support Wasserstein size-distribution comparison (Tier-2 Phase E, Slice E4).
 
 Scores the E1 simulated I+He_n size distribution
-(:class:`~i2_helium_md.postprocess.size_distribution.ShellDistribution`) against
+(:class:`~i2_helium_md.postprocess.scoring.size_distribution.ShellDistribution`) against
 the E3 experimental abundance reference
-(:class:`~i2_helium_md.postprocess.abundance_loader.HeAbundanceReference`).
+(:class:`~i2_helium_md.postprocess.references.abundance_loader.HeAbundanceReference`).
 
 On unit-spaced integer support the 1-D Wasserstein-1 distance reduces to the
 CDF-gap sum
@@ -25,7 +25,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from .abundance_loader import HeAbundanceReference
+from ..references.abundance_loader import HeAbundanceReference
 from .size_distribution import ShellDistribution
 
 # Both producers normalize by their own sum (E1 counts/sum, E3 percent/sum),

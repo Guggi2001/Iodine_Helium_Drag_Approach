@@ -34,9 +34,9 @@ from typing import Any
 import numpy as np
 from scipy.io import loadmat
 
-from ..physics.constants import U as U_KG
-from ..simulation.checkpoint import IonCheckpoint
-from ._smoothing import moving_mean
+from ...physics.constants import U as U_KG
+from ...simulation.checkpoint import IonCheckpoint
+from .._smoothing import moving_mean
 from .paper_v2 import max_normalise
 
 

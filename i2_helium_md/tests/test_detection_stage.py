@@ -27,11 +27,11 @@ from i2_helium_md.config import check_detection_config
 from i2_helium_md.physics.constants import MASS_HE_AMU, MASS_I_ION_AMU, U
 from i2_helium_md.physics.dissociation_ladder import d0_of_n, ladder_cumsum
 from i2_helium_md.physics.evaporation import rrk_rate
-from i2_helium_md.postprocess.detected_view import detected_ensemble_view
-from i2_helium_md.postprocess.size_distribution import (
+from i2_helium_md.postprocess.scoring.detected_view import detected_ensemble_view
+from i2_helium_md.postprocess.scoring.size_distribution import (
     compute_terminal_shell_distribution,
 )
-from i2_helium_md.postprocess.tier2_confirmation import (
+from i2_helium_md.postprocess.scoring.tier2_confirmation import (
     read_confirmation_detection,
 )
 from i2_helium_md.simulation.checkpoint import IonCheckpoint

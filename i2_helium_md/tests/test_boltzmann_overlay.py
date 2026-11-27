@@ -1,11 +1,11 @@
-"""Tests for i2_helium_md/postprocess/boltzmann_overlay.py."""
+"""Tests for i2_helium_md/postprocess/diagnostics/boltzmann_overlay.py."""
 
 from __future__ import annotations
 
 import numpy as np
 import pytest
 
-from i2_helium_md.postprocess.boltzmann_overlay import (
+from i2_helium_md.postprocess.diagnostics.boltzmann_overlay import (
     BoltzmannCurve,
     boltzmann_population,
 )

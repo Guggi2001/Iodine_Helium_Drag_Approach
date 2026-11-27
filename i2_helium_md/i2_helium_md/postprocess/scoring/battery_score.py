@@ -2,7 +2,7 @@
 
 One row per pool: size distribution, mean KE per fragment size, joint score,
 high-n tail and the law that produced it. The physics reads come from
-:mod:`i2_helium_md.postprocess.tier2_confirmation`.
+:mod:`i2_helium_md.postprocess.scoring.tier2_confirmation`.
 """
 
 from __future__ import annotations
@@ -15,11 +15,11 @@ from typing import Any
 
 import numpy as np
 
-from ..presets import REFERENCE_DRAG_ROOT
-from ..simulation.detection_stage import load_detection_result
-from ..simulation.run_directory import RunDirectory
-from .abundance_loader import load_he_abundance_reference
-from .ihe_ked import load_ihe_ked_reference
+from ...presets import REFERENCE_DRAG_ROOT
+from ...simulation.detection_stage import load_detection_result
+from ...simulation.run_directory import RunDirectory
+from ..references.abundance_loader import load_he_abundance_reference
+from ..references.ihe_ked import load_ihe_ked_reference
 from .tier2_confirmation import (
     deep_bin_ke_ratio,
     midhot_ratio,

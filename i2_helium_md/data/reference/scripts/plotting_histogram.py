@@ -33,7 +33,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from i2_helium_md.postprocess import load_he_abundance_reference  # noqa: E402
-from i2_helium_md.postprocess.abundance_loader import HeAbundanceReference  # noqa: E402
+from i2_helium_md.postprocess.references.abundance_loader import HeAbundanceReference  # noqa: E402
 from scripts.post_processing.thesis_style import (  # noqa: E402
     EXP_COLOR,
     FIG_RC,

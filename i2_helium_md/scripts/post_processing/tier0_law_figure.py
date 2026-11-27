@@ -119,7 +119,7 @@ from matplotlib.colors import ListedColormap, Normalize  # noqa: E402
 from i2_helium_md import load_capped_cc, load_drag_bundle, tddft_reference_path  # noqa: E402
 from i2_helium_md.physics.drag import drag_force  # noqa: E402
 from i2_helium_md.postprocess import load_hedft_trajectory  # noqa: E402
-from i2_helium_md.postprocess.hedft_loader import load_smoothed_speed_reference  # noqa: E402
+from i2_helium_md.postprocess.references.hedft_loader import load_smoothed_speed_reference  # noqa: E402
 from scripts.extraction.method_b_g412_ridge import (  # noqa: E402
     BOUND_VARIANT, EXIT_WINDOW_PS, G11_BOUND_DIR, G11_RIDGE_DIR, HEDFT_9A_PATH,
     REFERENCE_FILENAME, load_json,

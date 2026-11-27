@@ -1,4 +1,4 @@
-"""Tests for i2_helium_md/postprocess/velocity_2d.py."""
+"""Tests for i2_helium_md/postprocess/diagnostics/velocity_2d.py."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from i2_helium_md.physics.constants import U as U_KG
-from i2_helium_md.postprocess.velocity_2d import (
+from i2_helium_md.postprocess.diagnostics.velocity_2d import (
     Velocity2DHistogram,
     velocity_density_2d,
 )

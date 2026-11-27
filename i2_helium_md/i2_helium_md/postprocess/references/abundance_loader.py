@@ -4,7 +4,7 @@ Reads ``data/reference/integrated_i_he_abundance.csv`` -- the Tier-2 arbiter:
 the measured I+He_n integer-n size distribution the generative mechanism is
 falsified against (scored by the E4 Wasserstein comparison).
 
-The contract mirrors :func:`~i2_helium_md.postprocess.hedft_loader.load_hedft_trajectory`:
+The contract mirrors :func:`~i2_helium_md.postprocess.references.hedft_loader.load_hedft_trajectory`:
 a frozen-dataclass return, an **order-independent membership** header match
 (missing *and* extra columns raise), loud ``FileNotFoundError`` / ``ValueError``,
 and ``source_path = p.resolve()``.

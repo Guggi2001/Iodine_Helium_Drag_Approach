@@ -29,7 +29,7 @@ simulation/battery.py      ← THIS MODULE
    ↓
 scripts/gen_thesis_laws.py      run_battery + pool_battery (the thesis laws)
 scripts/gen_legacy_runs.py, scripts/gen_tier0_runs.py   run_neutral_and_ion (two-stage runs)
-postprocess/battery_score.py    scores of finished members and pools
+postprocess/scoring/battery_score.py    scores of finished members and pools
 ```
 
 ## Directory layouts

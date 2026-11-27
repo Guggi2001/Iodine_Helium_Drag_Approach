@@ -22,7 +22,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from i2_helium_md.config import SimConfig  # noqa: E402
-from i2_helium_md.postprocess.battery_score import (  # noqa: E402
+from i2_helium_md.postprocess.scoring.battery_score import (  # noqa: E402
     format_table,
     score_pool,
     write_rows_csv,

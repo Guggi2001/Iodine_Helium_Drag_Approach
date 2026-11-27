@@ -13,9 +13,9 @@ from pathlib import Path
 
 import numpy as np
 
-from ..physics.constants import U as U_KG
-from ..simulation.checkpoint import IonCheckpoint
-from ._smoothing import moving_mean
+from ...physics.constants import U as U_KG
+from ...simulation.checkpoint import IonCheckpoint
+from .._smoothing import moving_mean
 
 
 PAPER_V3_VELOCITY_BIN_WIDTH_APS = 0.05

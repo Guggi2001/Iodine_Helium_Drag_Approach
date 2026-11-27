@@ -225,7 +225,7 @@ from i2_helium_md.postprocess import (  # noqa: E402
     load_he_abundance_reference,
     load_ihe_ked_reference,
 )
-from i2_helium_md.postprocess.tier2_confirmation import read_confirmation_detection  # noqa: E402
+from i2_helium_md.postprocess.scoring.tier2_confirmation import read_confirmation_detection  # noqa: E402
 from i2_helium_md.simulation.detection_stage import load_detection_result  # noqa: E402
 from i2_helium_md.presets import require_run  # noqa: E402
 from scripts.post_processing.anchors import report, row_differences  # noqa: E402
