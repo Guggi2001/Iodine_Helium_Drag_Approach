@@ -8,7 +8,7 @@ with the same model is skipped; a partial one or one with another model is refus
 * ``RUN_SET = "custom"``: one run for one droplet geometry (9 A or 18 A). The law is
   ``LQ`` (B2), ``LQ_eff`` (B3) or ``CC`` (h405), or with ``RIDGE_C`` an m = 21
   calibration-ridge point. Score it with
-  ``scripts/post_processing/tier0_drag_comparison.py``.
+  ``scripts/post_processing/diagnostics/tier0_drag_comparison.py``.
 
 Usage::
 

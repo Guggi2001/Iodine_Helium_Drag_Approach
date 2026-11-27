@@ -22,7 +22,7 @@ Writes ``data/figures/thesis_legacy/legacy_ked_shapes.png`` (+ the CSV).
 
 Usage::
 
-    python scripts/post_processing/legacy_ked_shapes_figure.py
+    python scripts/post_processing/thesis/legacy_ked_shapes_figure.py
 """
 
 from __future__ import annotations
@@ -32,13 +32,11 @@ import sys
 import warnings
 from pathlib import Path
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-_SCRIPT_DIR = Path(__file__).resolve().parent
-for _p in (PROJECT_ROOT, _SCRIPT_DIR):
-    if str(_p) not in sys.path:
-        sys.path.insert(0, str(_p))
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
-from scripts.post_processing.thesis_style import FIG_RC, LEGACY_COLOR, TEXTWIDTH_IN  # noqa: E402
+from scripts.post_processing.common.thesis_style import FIG_RC, LEGACY_COLOR, TEXTWIDTH_IN  # noqa: E402
 
 # =============================================================================
 # USER SETTINGS
@@ -76,7 +74,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 from i2_helium_md.postprocess import load_ihe_ked_reference  # noqa: E402
 from i2_helium_md.simulation.run_directory import RunDirectory  # noqa: E402
 from i2_helium_md.presets import require_run  # noqa: E402
-from scripts.post_processing.tier2_b2_thesis_figure import (  # noqa: E402
+from scripts.post_processing.thesis.tier2_b2_thesis_figure import (  # noqa: E402
     FIG_B2_3,
     PvData,
     build_b2_3,

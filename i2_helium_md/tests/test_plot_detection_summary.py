@@ -39,7 +39,7 @@ from i2_helium_md.simulation.detection_stage import (  # noqa: E402
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = (
-    PROJECT_ROOT / "scripts" / "post_processing" / "plot_detection_summary.py"
+    PROJECT_ROOT / "scripts" / "post_processing" / "diagnostics" / "plot_detection_summary.py"
 )
 IHE_KED_DIR = PROJECT_ROOT / "data" / "reference" / "ihe_ked"
 

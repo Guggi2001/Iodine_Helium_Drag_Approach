@@ -47,7 +47,7 @@ corrected ihe_ked reference, G12) to 4 dp; a difference is reported, a row of an
 
 Edit the ``USER SETTINGS`` block and run::
 
-    python scripts/post_processing/tier2_b2_thesis_figure.py
+    python scripts/post_processing/thesis/tier2_b2_thesis_figure.py
 """
 
 from __future__ import annotations
@@ -59,11 +59,9 @@ from pathlib import Path
 
 import numpy as np
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-_SCRIPT_DIR = Path(__file__).resolve().parent
-for _p in (PROJECT_ROOT, _SCRIPT_DIR):
-    if str(_p) not in sys.path:
-        sys.path.insert(0, str(_p))
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
 # =============================================================================
 # USER SETTINGS
@@ -83,7 +81,7 @@ DPI: int = 200
 SHOW_FIGURE: bool = False
 MPLSTYLE: Path | None = None     # optional .mplstyle applied to every figure
 
-from scripts.post_processing.thesis_style import (  # noqa: E402  (shared thesis style)
+from scripts.post_processing.common.thesis_style import (  # noqa: E402  (shared thesis style)
     EXP_COLOR, FIG_RC, FONT, SIM_COLOR, TEXTWIDTH_CM, TEXTWIDTH_IN, THESIS_NAMES, VIRIDIS,
 )
 
@@ -258,8 +256,8 @@ from i2_helium_md.postprocess.scoring.tier2_confirmation import (  # noqa: E402
 )
 from i2_helium_md.simulation.detection_stage import load_detection_result  # noqa: E402
 from i2_helium_md.presets import require_run  # noqa: E402
-from scripts.post_processing.anchors import report, row_differences  # noqa: E402
-from summary_sections import (  # noqa: E402
+from scripts.post_processing.thesis.anchors import report, row_differences  # noqa: E402
+from scripts.post_processing.common.summary_sections import (  # noqa: E402
     DETECTED_KE_INCLUDE_SIM_SE,
     DETECTED_KE_MIN_BIN_COUNT,
     DETECTED_KE_N1_ANCHOR,

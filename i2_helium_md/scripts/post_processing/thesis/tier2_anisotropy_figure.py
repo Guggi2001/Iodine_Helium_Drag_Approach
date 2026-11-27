@@ -29,7 +29,7 @@ committed values of THESIS_DISCUSSION.md §13.3 (tag thesis-final) (2 dp); a dif
 
 Edit the ``USER SETTINGS`` block and run::
 
-    python scripts/post_processing/tier2_anisotropy_figure.py
+    python scripts/post_processing/thesis/tier2_anisotropy_figure.py
 """
 
 from __future__ import annotations
@@ -41,7 +41,7 @@ from pathlib import Path
 
 import numpy as np
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
@@ -68,7 +68,7 @@ WIDTH_FRACTION: float = 1.0    # printed at WIDTH_FRACTION·\linewidth: font siz
 FIG_HEIGHT_CM: float = 6.5
 Y_LIM: tuple[float, float] = (-0.25, 2.45)
 
-from scripts.post_processing.thesis_style import (  # noqa: E402  (shared thesis style)
+from scripts.post_processing.common.thesis_style import (  # noqa: E402  (shared thesis style)
     EXP_COLOR, FIG_RC, FONT, LIT_COLOR, SIM_COLOR, TEXTWIDTH_IN, THESIS_NAMES, style_axis,
 )
 
@@ -84,7 +84,7 @@ from i2_helium_md.postprocess.scoring.detected_view import detected_ensemble_vie
 from i2_helium_md.postprocess.diagnostics.velocity_distribution import select_final_mass_gate  # noqa: E402
 from i2_helium_md.simulation.detection_stage import load_detection_result  # noqa: E402
 from i2_helium_md.presets import require_run  # noqa: E402
-from scripts.post_processing.anchors import report  # noqa: E402
+from scripts.post_processing.thesis.anchors import report  # noqa: E402
 
 
 # =============================================================================

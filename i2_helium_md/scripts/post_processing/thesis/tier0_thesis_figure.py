@@ -37,7 +37,7 @@ also draws ``tier0_ridge_m21_laws.png`` from the committed ``ridge_m21.csv``).
 
 Usage::
 
-    python scripts/post_processing/tier0_thesis_figure.py
+    python scripts/post_processing/thesis/tier0_thesis_figure.py
 """
 
 from __future__ import annotations
@@ -46,7 +46,7 @@ import csv
 from pathlib import Path
 import sys
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
@@ -68,8 +68,8 @@ from scripts.extraction.method_b_g412_ridge import (  # noqa: E402
     DT_ION_PS, ION_TIME_PS, N, SEED, G11_BOUND_DIR, G11_M_EFF_AMU, G11_RIDGE_DIR,
     GATE_OVERRIDES, HEDFT_9A_PATH, REFERENCE_FILENAME, _window_9a, load_json, score_run,
 )
-from scripts.post_processing.anchors import report  # noqa: E402
-from scripts.post_processing.tier0_drag_comparison import ensemble_mean_series  # noqa: E402
+from scripts.post_processing.thesis.anchors import report  # noqa: E402
+from scripts.post_processing.diagnostics.tier0_drag_comparison import ensemble_mean_series  # noqa: E402
 from scripts.tier0_runs import (  # noqa: E402
     BUNDLE_M_EFF_AMU,
     LQ_LAWS,
@@ -179,7 +179,7 @@ def main() -> int:
                         row["margin_Aps"], row["pass"]))
     # the thesis figures (law + ridge), from the CSVs just written (lazy:
     # tier0_law_figure imports this module)
-    from scripts.post_processing import tier0_law_figure
+    from scripts.post_processing.thesis import tier0_law_figure
     return tier0_law_figure.main()
 
 

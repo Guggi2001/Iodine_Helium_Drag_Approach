@@ -32,7 +32,7 @@ simulation/detection_stage.py   ← THIS MODULE
    ↓
 simulation/battery.py           run_member writes <run_dir>/detection.npz
 postprocess/                    detected_view, size_distribution, battery_score, tier2_confirmation
-scripts/post_processing/        the detection-based thesis figures and tables
+scripts/post_processing/thesis/ the detection-based thesis figures and tables
 ```
 
 ## The stage, step by step

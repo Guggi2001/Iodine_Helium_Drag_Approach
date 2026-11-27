@@ -28,7 +28,7 @@ tracked: the figure regenerates only where the run exists.
 
 Usage::
 
-    python scripts/post_processing/legacy_ke_size_figure.py
+    python scripts/post_processing/thesis/legacy_ke_size_figure.py
 """
 
 from __future__ import annotations
@@ -41,13 +41,11 @@ from pathlib import Path
 
 import numpy as np
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-_SCRIPT_DIR = Path(__file__).resolve().parent
-for _p in (PROJECT_ROOT, _SCRIPT_DIR):
-    if str(_p) not in sys.path:
-        sys.path.insert(0, str(_p))
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
-from scripts.post_processing.thesis_style import FIG_RC, LEGACY_COLOR, TEXTWIDTH_IN  # noqa: E402
+from scripts.post_processing.common.thesis_style import FIG_RC, LEGACY_COLOR, TEXTWIDTH_IN  # noqa: E402
 
 # =============================================================================
 # USER SETTINGS
@@ -101,7 +99,7 @@ from i2_helium_md.postprocess import (  # noqa: E402
 )
 from i2_helium_md.simulation.run_directory import RunDirectory  # noqa: E402
 from i2_helium_md.presets import require_run  # noqa: E402
-from scripts.post_processing.tier2_b2_thesis_figure import (  # noqa: E402
+from scripts.post_processing.thesis.tier2_b2_thesis_figure import (  # noqa: E402
     FIG_B2_1,
     FIG_B2_2,
     KEData,
@@ -111,7 +109,7 @@ from scripts.post_processing.tier2_b2_thesis_figure import (  # noqa: E402
     draw_ke_mean,
     merged_style,
 )
-from summary_sections import DETECTED_KE_MIN_BIN_COUNT  # noqa: E402
+from scripts.post_processing.common.summary_sections import DETECTED_KE_MIN_BIN_COUNT  # noqa: E402
 
 
 # =============================================================================

@@ -26,7 +26,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import pytest  # noqa: E402
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-SCRIPT_DIR = PROJECT_ROOT / "scripts" / "post_processing"
+SCRIPT_DIR = PROJECT_ROOT / "scripts" / "post_processing" / "legacy_matlab"
 
 PAPER_SCRIPT = SCRIPT_DIR / "plot_paper_v3.py"
 PAPER_V2_SCRIPT = SCRIPT_DIR / "plot_paper_v2.py"

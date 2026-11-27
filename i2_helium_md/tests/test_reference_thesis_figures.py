@@ -26,7 +26,7 @@ from i2_helium_md.postprocess import (  # noqa: E402
     load_hedft_trajectory,
     load_smoothed_speed_reference,
 )
-from scripts.post_processing.thesis_style import EXP_COLOR, TEXTWIDTH_IN  # noqa: E402
+from scripts.post_processing.common.thesis_style import EXP_COLOR, TEXTWIDTH_IN  # noqa: E402
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS_DIR = PROJECT_ROOT / "data" / "reference" / "scripts"

@@ -46,7 +46,7 @@ from i2_helium_md.simulation.detection_stage import (  # noqa: E402
 )
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = PROJECT_ROOT / "scripts" / "post_processing" / "plot_run_summary.py"
+SCRIPT = PROJECT_ROOT / "scripts" / "post_processing" / "diagnostics" / "plot_run_summary.py"
 
 
 @pytest.fixture(scope="module")

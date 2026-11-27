@@ -9,7 +9,7 @@ escape penalty that steers the optimizer away from trapping binding depths
 (TIER0_FINDINGS.md (tag thesis-final) -> "Correct drag traps the ions"). Driver:
 ``scripts/extraction/method_b_g412_ridge.py`` (the m = 21 ridge and the 9 A
 exit bound); :func:`evaluate_form_objective` also scores the thesis laws in
-``scripts/post_processing/tier0_thesis_figure.py``.
+``scripts/post_processing/thesis/tier0_thesis_figure.py``.
 
 Method spec: ``docs/calibration.md`` (Tier-0 ridge). Key properties:
 

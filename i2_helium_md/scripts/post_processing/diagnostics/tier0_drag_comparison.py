@@ -35,7 +35,7 @@ How to use
 ----------
 Edit USER SETTINGS, then::
 
-    python scripts/post_processing/tier0_drag_comparison.py
+    python scripts/post_processing/diagnostics/tier0_drag_comparison.py
 """
 
 from __future__ import annotations
@@ -45,7 +45,7 @@ import sys
 import matplotlib.pyplot as plt
 import numpy as np
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
 
 # =============================================================================
@@ -86,7 +86,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from i2_helium_md.presets import tddft_reference_path, require_run  # noqa: E402
-from scripts.post_processing.thesis_style import (  # noqa: E402
+from scripts.post_processing.common.thesis_style import (  # noqa: E402
     FONT,
     HEDFT_V1_LINE,
     HEDFT_V2_LINE,

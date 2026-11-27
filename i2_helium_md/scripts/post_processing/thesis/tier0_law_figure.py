@@ -27,7 +27,7 @@ a series in both cases.
 
 Usage::
 
-    python scripts/post_processing/tier0_law_figure.py
+    python scripts/post_processing/thesis/tier0_law_figure.py
 """
 
 from __future__ import annotations
@@ -39,13 +39,11 @@ import sys
 
 import numpy as np
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-_SCRIPT_DIR = Path(__file__).resolve().parent
-for _p in (PROJECT_ROOT, _SCRIPT_DIR):
-    if str(_p) not in sys.path:
-        sys.path.insert(0, str(_p))
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
-from scripts.post_processing.thesis_style import FIG_RC, TEXTWIDTH_IN, VIRIDIS  # noqa: E402
+from scripts.post_processing.common.thesis_style import FIG_RC, TEXTWIDTH_IN, VIRIDIS  # noqa: E402
 
 # =============================================================================
 # USER SETTINGS
@@ -124,14 +122,14 @@ from scripts.extraction.method_b_g412_ridge import (  # noqa: E402
     BOUND_VARIANT, EXIT_WINDOW_PS, G11_BOUND_DIR, G11_RIDGE_DIR, HEDFT_9A_PATH,
     REFERENCE_FILENAME, load_json,
 )
-from scripts.post_processing.anchors import report  # noqa: E402
-from scripts.post_processing.tier0_thesis_figure import (  # noqa: E402
+from scripts.post_processing.thesis.anchors import report  # noqa: E402
+from scripts.post_processing.thesis.tier0_thesis_figure import (  # noqa: E402
     GATE_A, HEDFT_18A_PATH,
 )
-from scripts.post_processing.tier2_b2_thesis_figure import (  # noqa: E402
+from scripts.post_processing.thesis.tier2_b2_thesis_figure import (  # noqa: E402
     _annot, _finish_axis, _panel_letters, merged_style,
 )
-from scripts.post_processing.tier2_law_comparison_figure import LAWS  # noqa: E402
+from scripts.post_processing.thesis.tier2_law_comparison_figure import LAWS  # noqa: E402
 from scripts.tier0_runs import BUNDLE_M_EFF_AMU, LQ_LAWS  # noqa: E402
 
 BULK_DEPTH_A = -1e3          # deep inside the droplet: gate g = 1 (ungated bulk law)

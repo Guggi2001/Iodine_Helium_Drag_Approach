@@ -23,7 +23,7 @@ raises ``FileNotFoundError``.
 Edit the ``USER SETTINGS`` block below and run the script (e.g. from
 PyCharm)::
 
-    python scripts/post_processing/plot_detection_summary.py
+    python scripts/post_processing/diagnostics/plot_detection_summary.py
 """
 
 from __future__ import annotations
@@ -32,16 +32,13 @@ import json
 import sys
 from pathlib import Path
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
 # =============================================================================
 # IMPORT SETUP
 # =============================================================================
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
-_SCRIPT_DIR = Path(__file__).resolve().parent
-if str(_SCRIPT_DIR) not in sys.path:
-    sys.path.insert(0, str(_SCRIPT_DIR))
 
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
@@ -62,7 +59,7 @@ from i2_helium_md.simulation.detection_stage import (  # noqa: E402
 )
 from i2_helium_md.presets import require_run  # noqa: E402
 
-from summary_sections import (  # noqa: E402
+from scripts.post_processing.common.summary_sections import (  # noqa: E402
     _SectionSkipped,
     _section_detected_ke_anatomy,
     _section_detected_ked_mean_energy,

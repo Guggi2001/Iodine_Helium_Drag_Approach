@@ -24,7 +24,7 @@ import pytest  # noqa: E402
 from tests.test_tier2_b2_thesis_figure import inputs  # noqa: E402,F401  (shared fixture)
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = PROJECT_ROOT / "scripts" / "post_processing" / "tier2_law_comparison_figure.py"
+SCRIPT = PROJECT_ROOT / "scripts" / "post_processing" / "thesis" / "tier2_law_comparison_figure.py"
 IHE_KED_DIR = PROJECT_ROOT / "data" / "reference" / "ihe_ked"
 
 
@@ -131,7 +131,7 @@ class TestBareIonInputs:
 class TestBuilders:
     def test_printed_names_come_from_thesis_style(self, mod):
         # B2 / h405 are repo labels; the figures print LQ / CC5.4 (thesis_style.THESIS_NAMES)
-        b2 = sys.modules["scripts.post_processing.tier2_b2_thesis_figure"]
+        b2 = sys.modules["scripts.post_processing.thesis.tier2_b2_thesis_figure"]
         assert b2.COMMON_STYLE["sim_label"] == mod.THESIS_NAMES["B2"] == "LQ"
         assert mod.THESIS_NAMES["B3"] == r"LQ$_\mathrm{eff}$"
         assert {k: v[1] for k, v in mod.LAWS.items()} == mod.THESIS_NAMES

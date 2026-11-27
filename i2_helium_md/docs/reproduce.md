@@ -74,7 +74,7 @@ together, and each pool is scored against the experiment.
 - `tier0_18A_B2`, `tier0_18A_B2_stuck`;
 - `tier0_9A_B2`, `tier0_9A_B3`, `tier0_9A_h405`.
 
-Score a custom run with `scripts/post_processing/tier0_drag_comparison.py`.
+Score a custom run with `scripts/post_processing/diagnostics/tier0_drag_comparison.py`.
 
 ### `scripts/run_thesis_figures.py`: all figures and tables
 
@@ -84,7 +84,7 @@ Score a custom run with `scripts/post_processing/tier0_drag_comparison.py`.
 
 **What it does.** It runs every script of the figure table in
 [data/figures/README.md](../data/figures/README.md), then the table script
-`scripts/post_processing/tier2_thesis_observable_table.py`.
+`scripts/post_processing/thesis/tier2_thesis_observable_table.py`.
 
 - The scripts write in place under `data/figures/` and
   `data/runs/h2b_forward_model/`, so `data/` must be clean before you start.

@@ -88,7 +88,7 @@ after 400 ps".
 
 Usage::
 
-    python scripts/post_processing/tier2_g13_shed_timing.py
+    python scripts/post_processing/thesis/tier2_g13_shed_timing.py
 """
 
 from __future__ import annotations
@@ -101,7 +101,7 @@ from typing import Any
 
 import numpy as np
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
@@ -126,7 +126,7 @@ OUT_DIR: Path = PROJECT_ROOT / "data" / "figures" / "thesis_results_discussion"
 FORMATS: tuple[str, ...] = ("png",)
 DPI: int = 200
 SHOW_FIGURE: bool = False
-from scripts.post_processing.thesis_style import (  # noqa: E402  (shared thesis style)
+from scripts.post_processing.common.thesis_style import (  # noqa: E402  (shared thesis style)
     FIG_RC, FONT, LIT_COLOR, SIM_COLOR, TEXTWIDTH_IN, THESIS_NAMES, VIRIDIS, panel_letter,
     style_axis,
 )
@@ -164,7 +164,7 @@ from i2_helium_md.simulation.run_directory import RunDirectory  # noqa: E402
 from i2_helium_md.simulation.stage1_events import (  # noqa: E402
     KIND_SHED, STAGE1_EVENTS_FILENAME, load_stage1_events, replay_n_shell,
 )
-from scripts.post_processing.anchors import report, row_differences  # noqa: E402
+from scripts.post_processing.thesis.anchors import report, row_differences  # noqa: E402
 
 OUT_ROOT = TABLES_ROOT
 TIMING_CSV = OUT_ROOT / "g13_shed_timing.csv"

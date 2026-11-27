@@ -22,7 +22,7 @@ import numpy as np  # noqa: E402
 import pytest  # noqa: E402
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = PROJECT_ROOT / "scripts" / "post_processing" / "tier0_law_figure.py"
+SCRIPT = PROJECT_ROOT / "scripts" / "post_processing" / "thesis" / "tier0_law_figure.py"
 
 
 @pytest.fixture(scope="module")

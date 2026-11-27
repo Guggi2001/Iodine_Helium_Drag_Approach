@@ -92,7 +92,7 @@ def test_run_tables_built_in_code_name_runs_a_driver_makes():
     """M7: names a script builds from its own LAWS / CASES / RUNS table, which the
     text scan above cannot see."""
     from scripts import gen_thesis_laws
-    from scripts.post_processing import (
+    from scripts.post_processing.thesis import (
         legacy_continuum_drag_figure,
         tier0_calibration_figures,
         tier2_g13_shed_timing,
@@ -111,7 +111,7 @@ def test_run_tables_built_in_code_name_runs_a_driver_makes():
 
 
 def test_continuum_drag_compares_with_the_seeded_presets():
-    from scripts.post_processing.legacy_continuum_drag_figure import CASES
+    from scripts.post_processing.thesis.legacy_continuum_drag_figure import CASES
 
     for preset, name, _, _ in CASES.values():
         assert preset == LEGACY_THESIS_RUNS[name]()

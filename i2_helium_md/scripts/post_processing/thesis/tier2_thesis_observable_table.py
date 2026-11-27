@@ -26,7 +26,7 @@ Output (commit with ``git add -f``):
 
 Invocation::
 
-    python scripts/post_processing/tier2_thesis_observable_table.py
+    python scripts/post_processing/thesis/tier2_thesis_observable_table.py
 """
 
 from __future__ import annotations
@@ -38,7 +38,7 @@ from typing import Any
 
 import numpy as np
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(PROJECT_ROOT))
 
 from i2_helium_md.postprocess.references.abundance_loader import load_he_abundance_reference  # noqa: E402
@@ -59,7 +59,7 @@ from i2_helium_md.presets import (  # noqa: E402
     pool_dir,
     require_run,
 )
-from scripts.post_processing.anchors import (  # noqa: E402
+from scripts.post_processing.thesis.anchors import (  # noqa: E402
     report,
     row_differences,
     table_differences,

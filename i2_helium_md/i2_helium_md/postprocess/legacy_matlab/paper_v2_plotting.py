@@ -1,7 +1,7 @@
 """Shared plotting helpers for the paper-v2 panels.
 
 These helpers were lifted from
-``scripts/post_processing/plot_paper_v2.py`` so the same builders can be
+``scripts/post_processing/legacy_matlab/plot_paper_v2.py`` so the same builders can be
 reused by ``plot_run_summary.py`` without duplicating ~200 lines of
 figure-construction code. The functions are kept thin and matplotlib-only;
 all numerical work lives in :mod:`i2_helium_md.postprocess.legacy_matlab.paper_v2`.

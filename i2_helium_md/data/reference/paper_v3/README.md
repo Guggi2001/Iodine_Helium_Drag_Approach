@@ -4,7 +4,7 @@ This directory is the target for
 `data/reference/scripts/export_paper_v3_reference_data.m`.
 
 Generated files are MATLAB-exported references for
-`scripts/post_processing/plot_paper_v3.py`:
+`scripts/post_processing/legacy_matlab/plot_paper_v3.py`:
 
 ```text
 iplus_he_high_snr_radial.csv

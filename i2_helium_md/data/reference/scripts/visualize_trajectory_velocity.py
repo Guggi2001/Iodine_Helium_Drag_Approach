@@ -40,7 +40,7 @@ from i2_helium_md.postprocess.references.hedft_loader import (  # noqa: E402
     SmoothedSpeedReference,
 )
 from i2_helium_md.presets import tddft_reference_path  # noqa: E402
-from scripts.post_processing.thesis_style import (  # noqa: E402
+from scripts.post_processing.common.thesis_style import (  # noqa: E402
     HEDFT_V1_LINE,
     HEDFT_V2_LINE,
     FIG_RC,

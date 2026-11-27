@@ -138,7 +138,7 @@ def test_stored_runs_are_the_ones_the_figures_expect():
 
 @pytest.mark.parametrize("script", ["tier0_calibration_figures", "tier0_thesis_figure"])
 def test_figure_scripts_import_no_run_writer(script):
-    path = ROOT / "scripts" / "post_processing" / f"{script}.py"
+    path = ROOT / "scripts" / "post_processing" / "thesis" / f"{script}.py"
     names = {a.name for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
              if isinstance(node, (ast.Import, ast.ImportFrom)) for a in node.names}
     assert not names & {"run_neutral_propagation", "run_neutral_and_ion"}

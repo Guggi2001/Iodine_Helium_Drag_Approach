@@ -46,7 +46,7 @@ Writes ``data/figures/thesis_results_discussion/g6_chord_map_b2_only.jpg`` and
 
 Usage::
 
-    python scripts/post_processing/tier2_g6_chord_map.py
+    python scripts/post_processing/thesis/tier2_g6_chord_map.py
 """
 
 from __future__ import annotations
@@ -58,7 +58,7 @@ import warnings
 
 import numpy as np
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
@@ -92,7 +92,7 @@ from i2_helium_md.presets import (  # noqa: E402
     require_run,
 )
 from i2_helium_md.simulation.detection_stage import load_detection_result  # noqa: E402
-from scripts.post_processing.thesis_style import (  # noqa: E402
+from scripts.post_processing.common.thesis_style import (  # noqa: E402
     THESIS_NAMES,
     CONTRAST_COLOR,
     EXP_COLOR,

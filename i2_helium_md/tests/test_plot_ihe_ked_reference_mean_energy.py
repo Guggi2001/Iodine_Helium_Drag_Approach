@@ -24,6 +24,7 @@ _SCRIPT = (
     PROJECT_ROOT
     / "scripts"
     / "post_processing"
+    / "thesis"
     / "plot_ihe_ked_reference_mean_energy.py"
 )
 _REFERENCE_CSV = (

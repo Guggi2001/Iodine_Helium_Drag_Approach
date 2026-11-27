@@ -10,7 +10,7 @@ How to use this file
 Open this file, edit the values in USER SETTINGS, then run it from your
 editor or with:
 
-    python scripts/post_processing/plot_hedft_comparison.py
+    python scripts/post_processing/diagnostics/plot_hedft_comparison.py
 
 This script intentionally does not plot the experimental VMI velocity
 distribution. Use ``plot_experimental_comparison.py`` for that figure,
@@ -26,7 +26,7 @@ from pathlib import Path
 import sys
 
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
 
 # =============================================================================

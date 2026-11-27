@@ -25,7 +25,7 @@ from pathlib import Path
 import sys
 
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
 
 # =============================================================================
@@ -67,6 +67,7 @@ from i2_helium_md.postprocess import (  # noqa: E402
 from i2_helium_md.postprocess.legacy_matlab.paper_v2 import max_normalise  # noqa: E402
 from i2_helium_md.simulation.run_directory import RunDirectory  # noqa: E402
 from i2_helium_md.presets import require_run  # noqa: E402
+from i2_helium_md.postprocess.legacy_matlab.scope import require_fixed_mass  # noqa: E402
 
 
 def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -120,6 +121,7 @@ def main(argv: list[str] | None = None) -> int:
     require_run(args.run_dir / "ion.npz", "gen_legacy_runs.py")
     run = RunDirectory(args.run_dir)
     ion = run.load_ion()
+    require_fixed_mass(ion, script="plot_paper_v2")
 
     radial_refs = load_paper_v2_radial_references(args.reference_dir)
     if not radial_refs:

@@ -34,7 +34,7 @@ from i2_helium_md.postprocess.scoring.tier2_confirmation import (  # noqa: E402
 )
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = PROJECT_ROOT / "scripts" / "post_processing" / "tier2_b2_thesis_figure.py"
+SCRIPT = PROJECT_ROOT / "scripts" / "post_processing" / "thesis" / "tier2_b2_thesis_figure.py"
 IHE_KED_DIR = PROJECT_ROOT / "data" / "reference" / "ihe_ked"
 ABUNDANCE = PROJECT_ROOT / "data" / "reference" / "integrated_i_he_abundance.csv"
 
@@ -51,8 +51,8 @@ def mod():
 
 @pytest.fixture(scope="module")
 def sections(mod):
-    # imported by the script, so its directory is on sys.path
-    import summary_sections
+    # the script imports it from scripts/post_processing/common/
+    from scripts.post_processing.common import summary_sections
     return summary_sections
 
 

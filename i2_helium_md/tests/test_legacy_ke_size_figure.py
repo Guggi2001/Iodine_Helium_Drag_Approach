@@ -29,7 +29,7 @@ from i2_helium_md.postprocess import (  # noqa: E402
 from tests.test_legacy_ked_shapes_figure import _make_ion  # noqa: E402
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = PROJECT_ROOT / "scripts" / "post_processing" / "legacy_ke_size_figure.py"
+SCRIPT = PROJECT_ROOT / "scripts" / "post_processing" / "thesis" / "legacy_ke_size_figure.py"
 IHE_KED_DIR = PROJECT_ROOT / "data" / "reference" / "ihe_ked"
 ABUNDANCE = PROJECT_ROOT / "data" / "reference" / "integrated_i_he_abundance.csv"
 N_MAX = 20

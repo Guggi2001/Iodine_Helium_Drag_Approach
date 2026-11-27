@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from scripts import run_thesis_figures as driver
-from scripts.post_processing.anchors import PREFIX
+from scripts.post_processing.thesis.anchors import PREFIX
 
 FIGURES = {"good": "a.csv", "bad": "b.csv", "second": "c.csv", "missing": "d.csv",
            "anchor": "e.csv"}

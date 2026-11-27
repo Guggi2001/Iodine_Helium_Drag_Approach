@@ -261,7 +261,7 @@ def hedft_atom_summary(hedft, droplet_radius_A: float, window_9a) -> dict:
 def score_run(run_dir: Path, hedft, window_9a) -> dict:
     """Exit-bound score of one finished 9 A Tier-0 run directory."""
     from i2_helium_md.simulation.run_directory import RunDirectory
-    from scripts.post_processing.tier0_drag_comparison import ensemble_mean_series
+    from scripts.post_processing.diagnostics.tier0_drag_comparison import ensemble_mean_series
 
     run = RunDirectory(run_dir)
     ion, cfg = run.load_ion(), run.load_cfg()

@@ -29,7 +29,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from scripts.post_processing.anchors import PREFIX  # noqa: E402
+from scripts.post_processing.thesis.anchors import PREFIX  # noqa: E402
 
 # =============================================================================
 # USER SETTINGS
@@ -40,7 +40,7 @@ OUTPUT_ROOT = PROJECT_ROOT / "data" / "figures_regenerated"
 
 README = PROJECT_ROOT / "data" / "figures" / "README.md"
 #: Scripts that write only tables; they run after the figure scripts.
-TABLE_SCRIPTS = (Path("scripts/post_processing/tier2_thesis_observable_table.py"),)
+TABLE_SCRIPTS = (Path("scripts/post_processing/thesis/tier2_thesis_observable_table.py"),)
 TABLES_DIR = Path("data/runs/h2b_forward_model")
 SCRIPT_TIMEOUT_S = 3600
 

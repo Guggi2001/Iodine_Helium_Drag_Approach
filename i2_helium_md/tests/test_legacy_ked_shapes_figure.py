@@ -25,7 +25,7 @@ from i2_helium_md.postprocess import fragment_mean_kinetic_energy, load_ihe_ked_
 from i2_helium_md.simulation.checkpoint import IonCheckpoint  # noqa: E402
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = PROJECT_ROOT / "scripts" / "post_processing" / "legacy_ked_shapes_figure.py"
+SCRIPT = PROJECT_ROOT / "scripts" / "post_processing" / "thesis" / "legacy_ked_shapes_figure.py"
 IHE_KED_DIR = PROJECT_ROOT / "data" / "reference" / "ihe_ked"
 
 
@@ -96,7 +96,7 @@ class TestSettings:
             assert st[key] == mod.FIG_B2_3[key]
 
     def test_legacy_colour_is_not_the_b2_colour(self, mod):
-        from scripts.post_processing.thesis_style import SIM_COLOR
+        from scripts.post_processing.common.thesis_style import SIM_COLOR
         assert mod.LEGACY_COLOR != SIM_COLOR
 
 

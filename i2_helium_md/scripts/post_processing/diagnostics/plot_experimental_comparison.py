@@ -8,7 +8,7 @@ HeDFT-comparison run.
 
 Run with:
 
-    python scripts/post_processing/plot_experimental_comparison.py
+    python scripts/post_processing/diagnostics/plot_experimental_comparison.py
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ from pathlib import Path
 import sys
 
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
 
 # =============================================================================

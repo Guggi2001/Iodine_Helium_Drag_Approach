@@ -57,7 +57,7 @@ bare share, the n = 0 mean / median KE and the KE1 / KE2 medians against
 
 Edit the ``USER SETTINGS`` block and run::
 
-    python scripts/post_processing/tier2_law_comparison_figure.py
+    python scripts/post_processing/thesis/tier2_law_comparison_figure.py
 """
 
 from __future__ import annotations
@@ -69,13 +69,11 @@ from pathlib import Path
 
 import numpy as np
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-_SCRIPT_DIR = Path(__file__).resolve().parent
-for _p in (PROJECT_ROOT, _SCRIPT_DIR):
-    if str(_p) not in sys.path:
-        sys.path.insert(0, str(_p))
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
-from scripts.post_processing.thesis_style import (  # noqa: E402  (shared thesis style)
+from scripts.post_processing.common.thesis_style import (  # noqa: E402  (shared thesis style)
     B3_COLOR, CONTRAST_COLOR, EXP_COLOR, FIG_RC, LIT_COLOR, SIM_COLOR, TEXTWIDTH_IN,
     THESIS_NAMES,
 )
@@ -228,8 +226,8 @@ from i2_helium_md.postprocess import (  # noqa: E402
 from i2_helium_md.postprocess.scoring.tier2_confirmation import read_confirmation_detection  # noqa: E402
 from i2_helium_md.simulation.detection_stage import load_detection_result  # noqa: E402
 from i2_helium_md.presets import require_run  # noqa: E402
-from scripts.post_processing.anchors import report, row_differences  # noqa: E402
-from scripts.post_processing.tier2_b2_thesis_figure import (  # noqa: E402
+from scripts.post_processing.thesis.anchors import report, row_differences  # noqa: E402
+from scripts.post_processing.thesis.tier2_b2_thesis_figure import (  # noqa: E402
     FIG_B2_1,
     FIG_B2_2,
     FIG_B2_3,
@@ -249,8 +247,8 @@ from scripts.post_processing.tier2_b2_thesis_figure import (  # noqa: E402
     pv_data,
     size_data,
 )
-from scripts.post_processing.tier2_thesis_observable_table import scored_ke_median  # noqa: E402
-from summary_sections import DETECTED_KE_N_MIN  # noqa: E402
+from scripts.post_processing.thesis.tier2_thesis_observable_table import scored_ke_median  # noqa: E402
+from scripts.post_processing.common.summary_sections import DETECTED_KE_N_MIN  # noqa: E402
 
 
 # =============================================================================

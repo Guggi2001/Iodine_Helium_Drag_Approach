@@ -17,7 +17,7 @@ alone at the full text width.
 
 Usage::
 
-    python scripts/post_processing/tier0_calibration_figures.py
+    python scripts/post_processing/thesis/tier0_calibration_figures.py
 """
 
 from __future__ import annotations
@@ -29,7 +29,7 @@ from typing import NamedTuple, Optional
 # =============================================================================
 # USER SETTINGS
 # =============================================================================
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
 OUT_DIR = PROJECT_ROOT / "data" / "figures" / "thesis_microscopic_calibration"
 DPI = 200                 # as the other thesis figures
 FORCE_ATOM_INDEX = 0      # force / energy figure: fragment 1
@@ -78,8 +78,8 @@ import matplotlib.pyplot as plt  # noqa: E402
 from i2_helium_md.postprocess import load_hedft_trajectory  # noqa: E402
 from i2_helium_md.presets import tddft_reference_path  # noqa: E402
 from i2_helium_md.simulation.run_directory import RunDirectory  # noqa: E402
-from scripts.post_processing.thesis_style import FIG_RC  # noqa: E402
-from scripts.post_processing.tier0_drag_comparison import (  # noqa: E402
+from scripts.post_processing.common.thesis_style import FIG_RC  # noqa: E402
+from scripts.post_processing.diagnostics.tier0_drag_comparison import (  # noqa: E402
     build_figure,
     build_force_figure,
 )

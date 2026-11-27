@@ -34,7 +34,7 @@ effusive / gas-phase comparison, live-debug 3D animations.
 Edit the ``USER SETTINGS`` block below and run the script (e.g. from
 PyCharm)::
 
-    python scripts/post_processing/plot_run_summary.py
+    python scripts/post_processing/diagnostics/plot_run_summary.py
 """
 
 from __future__ import annotations
@@ -45,7 +45,7 @@ import sys
 from types import SimpleNamespace
 
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
 
 # =============================================================================
@@ -76,14 +76,10 @@ from i2_helium_md.simulation.run_directory import RunDirectory  # noqa: E402
 from i2_helium_md.presets import require_run  # noqa: E402
 
 # Shared section builders (rule 1: one implementation per recipe, used by
-# this script and plot_detection_summary.py alike). The module lives next
-# to this script, which is not automatically importable when this file is
-# loaded via importlib (the test idiom) -- hence the explicit path insert.
-_SCRIPT_DIR = Path(__file__).resolve().parent
-if str(_SCRIPT_DIR) not in sys.path:
-    sys.path.insert(0, str(_SCRIPT_DIR))
+# this script, plot_detection_summary.py and the thesis figures alike) live in
+# scripts/post_processing/common/.
 
-from summary_sections import (  # noqa: E402, F401  -- the four constants
+from scripts.post_processing.common.summary_sections import (  # noqa: E402, F401  -- the four constants
     # and _nan_aware_moving_mean are re-exported through this module's
     # namespace; the test_ihe_ked pin tests read _nan_aware_moving_mean here.
     HIST_SMOOTHING_WINDOW,

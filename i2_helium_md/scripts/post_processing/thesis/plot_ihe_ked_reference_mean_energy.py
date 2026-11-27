@@ -22,7 +22,7 @@ Units: energies in eV, ``n`` = number of attached He atoms.
 
 Edit the ``USER SETTINGS`` block below and run the script::
 
-    python scripts/post_processing/plot_ihe_ked_reference_mean_energy.py
+    python scripts/post_processing/thesis/plot_ihe_ked_reference_mean_energy.py
 """
 
 from __future__ import annotations
@@ -30,12 +30,9 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
-_SCRIPT_DIR = Path(__file__).resolve().parent
-if str(_SCRIPT_DIR) not in sys.path:
-    sys.path.insert(0, str(_SCRIPT_DIR))
 
 import matplotlib  # noqa: E402
 
@@ -46,8 +43,8 @@ from matplotlib.ticker import FuncFormatter, MaxNLocator  # noqa: E402
 
 from i2_helium_md.postprocess import load_ihe_ked_reference  # noqa: E402
 
-from summary_sections import DETECTED_KE_N_MIN  # noqa: E402
-from thesis_style import EXP_COLOR, FIG_RC, FONT, TEXTWIDTH_IN, style_axis  # noqa: E402
+from scripts.post_processing.common.summary_sections import DETECTED_KE_N_MIN  # noqa: E402
+from scripts.post_processing.common.thesis_style import EXP_COLOR, FIG_RC, FONT, TEXTWIDTH_IN, style_axis  # noqa: E402
 
 # =============================================================================
 # USER SETTINGS -- edit these and run the script (e.g. from PyCharm)

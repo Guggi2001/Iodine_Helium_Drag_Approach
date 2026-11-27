@@ -41,7 +41,7 @@ pip install numpy==2.4.2 scipy==1.16.3 matplotlib==3.10.7 pillow==12.0.0
 
 ```sh
 python scripts/gen_thesis_laws.py
-python scripts/post_processing/tier0_law_figure.py
+python scripts/post_processing/thesis/tier0_law_figure.py
 ```
 
 Step 3 writes `tier0_ridge_m21_laws.png`, `tier2_B2_B3.png` and
@@ -55,7 +55,7 @@ To regenerate every thesis run and figure, follow [docs/reproduce.md](docs/repro
 | folder | content |
 |---|---|
 | `i2_helium_md/` | the package: `config/` (`SimConfig`), `physics/`, `sampling/`, `simulation/` (drivers, checkpoints, battery), `postprocess/` (references, scoring, diagnostics, legacy MATLAB ports; see its [README](i2_helium_md/postprocess/README.md)), `extraction/`, `presets.py` |
-| `scripts/` | the four regeneration scripts, `scripts/post_processing/` (figure and table scripts), `scripts/extraction/` (the Tier-0 ridge fit) |
+| `scripts/` | the four regeneration scripts, `scripts/post_processing/` (thesis figures and tables, run diagnostics, legacy MATLAB ports; see its [README](scripts/post_processing/README.md)), `scripts/extraction/` (the Tier-0 ridge fit) |
 | `tests/` | the test suite, `python -m pytest -q` |
 | `data/reference/` | TDDFT traces, experimental references, drag bundles; see [docs/reference_data.md](docs/reference_data.md) |
 | `data/figures/` | the submitted thesis figures and the table of their scripts ([data/figures/README.md](data/figures/README.md)) |

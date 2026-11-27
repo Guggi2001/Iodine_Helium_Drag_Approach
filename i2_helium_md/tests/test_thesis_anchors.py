@@ -12,7 +12,7 @@ import numpy as np
 import pytest
 
 from i2_helium_md.presets import THESIS_MEMBER_SEEDS, RUNS_ROOT, TABLES_ROOT, member_dir, pool_dir
-from scripts.post_processing import (
+from scripts.post_processing.thesis import (
     anchors,
     tier0_law_figure,
     tier0_thesis_figure,
@@ -251,7 +251,7 @@ def test_tier0_law_figure():
 
 def test_missing_run_names_the_driver(tmp_path, monkeypatch):
     """Scripts that read one run directory name the driver that makes it."""
-    from scripts.post_processing import legacy_ke_size_figure, legacy_ked_shapes_figure
+    from scripts.post_processing.thesis import legacy_ke_size_figure, legacy_ked_shapes_figure
 
     for mod, driver in ((tier2_b2_thesis_figure, "gen_thesis_laws.py"),
                         (tier2_anisotropy_figure, "gen_thesis_laws.py"),
@@ -264,15 +264,17 @@ def test_missing_run_names_the_driver(tmp_path, monkeypatch):
 
 def _diagnostics():
     """(module, main arguments, driver) of every kept diagnostic plot (M8)."""
-    from scripts.post_processing import (
+    from scripts.post_processing.diagnostics import (
         plot_detection_summary,
         plot_experimental_comparison,
         plot_hedft_comparison,
+        plot_run_summary,
+    )
+    from scripts.post_processing.legacy_matlab import (
         plot_paper_cov,
         plot_paper_v2,
         plot_paper_v3,
         plot_paper_v4,
-        plot_run_summary,
     )
 
     legacy, laws = "gen_legacy_runs.py", "gen_thesis_laws.py"
@@ -300,7 +302,7 @@ def test_diagnostics_name_the_driver_of_their_run(tmp_path, monkeypatch, state):
 
 
 def test_missing_member_or_pool_names_the_driver(tmp_path, monkeypatch):
-    from scripts.post_processing import legacy_continuum_drag_figure, tier2_g6_chord_map
+    from scripts.post_processing.thesis import legacy_continuum_drag_figure, tier2_g6_chord_map
 
     gone = tmp_path / "runs"
     for mod in (tier2_g13_shed_timing, tier2_g6_chord_map):
@@ -320,7 +322,7 @@ def test_missing_member_or_pool_names_the_driver(tmp_path, monkeypatch):
 
 def test_unfinished_run_names_the_driver(tmp_path, monkeypatch):
     """A directory without its result file, as an interrupted run leaves it."""
-    from scripts.post_processing import (
+    from scripts.post_processing.thesis import (
         legacy_continuum_drag_figure,
         legacy_ke_size_figure,
         legacy_ked_shapes_figure,

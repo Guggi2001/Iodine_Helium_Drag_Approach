@@ -38,7 +38,7 @@ from i2_helium_md.postprocess.legacy_matlab.paper_v2_plotting import (
 from i2_helium_md.simulation.checkpoint import IonCheckpoint
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-PAPER_V2_SCRIPT = PROJECT_ROOT / "scripts" / "post_processing" / "plot_paper_v2.py"
+PAPER_V2_SCRIPT = PROJECT_ROOT / "scripts" / "post_processing" / "legacy_matlab" / "plot_paper_v2.py"
 PAPER_V2_EXPORTER = (
     PROJECT_ROOT / "data" / "reference" / "scripts"
     / "export_paper_v2_reference_data.m"
