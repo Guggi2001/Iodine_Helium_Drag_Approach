@@ -21,6 +21,7 @@ import pytest  # noqa: E402
 from i2_helium_md.postprocess.legacy_diagnostics.scope import require_fixed_mass  # noqa: E402
 from scripts.post_processing.legacy_diagnostics import (  # noqa: E402
     plot_experimental_comparison,
+    plot_legacy_hedft_comparison,
     plot_paper_cov,
     plot_paper_v2,
     plot_paper_v3,
@@ -38,6 +39,13 @@ def test_biphasic_checkpoint_is_refused_with_the_alternative_named():
         require_fixed_mass(SimpleNamespace(mass_scenario="biphasic"), script="plot_paper_v2")
     assert "plot_paper_v2" in str(err.value)
     assert "'biphasic'" in str(err.value)
+
+
+def test_a_named_alternative_replaces_the_detection_summary():
+    with pytest.raises(ValueError, match="other_script.py") as err:
+        require_fixed_mass(SimpleNamespace(mass_scenario="biphasic"), script="s",
+                           alternative="other_script.py")
+    assert "plot_detection_summary" not in str(err.value)
 
 
 def test_unknown_scenario_is_refused():
@@ -78,3 +86,12 @@ def test_settings_script_refuses_a_biphasic_run(module, tmp_path, monkeypatch):
     with pytest.raises(ValueError, match="plot_detection_summary"):
         module.main()
     assert not (tmp_path / "figures").exists()       # refused before writing
+
+
+def test_legacy_hedft_comparison_points_to_the_drag_score(tmp_path, monkeypatch):
+    """A drag run is compared with TDDFT by diagnostics/plot_hedft_comparison."""
+    (tmp_path / "ion.npz").write_bytes(b"")          # passes require_run
+    monkeypatch.setattr(plot_legacy_hedft_comparison, "RUN_DIR", tmp_path)
+    monkeypatch.setattr(plot_legacy_hedft_comparison, "RunDirectory", _BiphasicRun)
+    with pytest.raises(ValueError, match="diagnostics/plot_hedft_comparison.py"):
+        plot_legacy_hedft_comparison.main()

@@ -6,7 +6,7 @@ the bottom atom, the approximate bubble exit and the violent onset threshold.
 Atom 1 of the CSVs is the bottom iodine, atom 2 the top one.
 
 Drawn at the thesis text width with the shared ``thesis_style``; lines as in the
-microscopic-calibration figures (``tier0_drag_comparison``).
+microscopic-calibration figures (``plot_hedft_comparison``).
 
 Reads ``data/reference/TDDFT/{9A,18A}/{9A,18A}_All_Data.csv`` and
 ``data/reference/TDDFT/18A/cleaned_data_long.csv``.

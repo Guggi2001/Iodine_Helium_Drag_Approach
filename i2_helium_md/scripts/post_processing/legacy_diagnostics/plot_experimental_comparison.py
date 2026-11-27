@@ -3,7 +3,7 @@
 This figure uses the realistic experimental-condition MD run and overlays
 experimental gas/droplet VMI references with simulated final-velocity
 histograms. It is intentionally separate from
-``plot_hedft_comparison.py``, whose velocity-vs-time plot uses the 9 A
+``plot_legacy_hedft_comparison.py``, whose velocity-vs-time plot uses the 9 A
 HeDFT-comparison run.
 
 Run with:

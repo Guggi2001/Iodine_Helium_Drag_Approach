@@ -1,7 +1,7 @@
 """The five Tier-0 microscopic-calibration figures of the thesis.
 
 Three LQ (B2) runs at m = I+ + 21 He, each drawn with the builders of
-``tier0_drag_comparison.py``:
+``plot_hedft_comparison.py``:
 
 * ``18A_Stuck_Velocity_R.png``, ``18A_Stuck_Force_Energy.png`` -- 18 A at the
   TDDFT binding 0.308 eV: the ion is recaptured on the longer 50 ps timescale.
@@ -79,7 +79,7 @@ from i2_helium_md.postprocess import load_hedft_trajectory  # noqa: E402
 from i2_helium_md.presets import tddft_reference_path  # noqa: E402
 from i2_helium_md.simulation.run_directory import RunDirectory  # noqa: E402
 from scripts.post_processing.common.thesis_style import FIG_RC  # noqa: E402
-from scripts.post_processing.diagnostics.tier0_drag_comparison import (  # noqa: E402
+from scripts.post_processing.diagnostics.plot_hedft_comparison import (  # noqa: E402
     build_figure,
     build_force_figure,
 )

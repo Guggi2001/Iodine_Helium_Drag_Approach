@@ -74,7 +74,7 @@ together, and each pool is scored against the experiment.
 - `tier0_18A_B2`, `tier0_18A_B2_stuck`;
 - `tier0_9A_B2`, `tier0_9A_B3`, `tier0_9A_h405`.
 
-Score a custom run with `scripts/post_processing/diagnostics/tier0_drag_comparison.py`.
+Score a custom run with `scripts/post_processing/diagnostics/plot_hedft_comparison.py`.
 
 ### `scripts/run_thesis_figures.py`: all figures and tables
 

@@ -37,7 +37,7 @@ the committed ones.
 | `anchors` | helper: prints the quoted thesis numbers that differ from the committed ones |
 
 `tier0_thesis_figure` and `tier0_calibration_figures` import their builders
-from `diagnostics/tier0_drag_comparison`.
+from `diagnostics/plot_hedft_comparison`.
 
 ## `diagnostics/`: looking at one run
 
@@ -46,8 +46,7 @@ Point `RUN_DIR` at a finished run.
 | Script | What it shows | Default run | Output |
 |---|---|---|---|
 | `plot_detection_summary` | every in-scope panel of the **detected** ensemble (`detection.npz`) in one PDF; the summary for biphasic runs, including pooled containers | `B2_N6000_pooled` | `<run>/figures/detection_summary.pdf` + PNGs |
-| `plot_hedft_comparison` | ion trajectories against the HeDFT/TDDFT reference | `legacy_9A_N2000` | on screen; mean-velocity CSV |
-| `tier0_drag_comparison` | scores a deterministic drag run against TDDFT inside the extraction window | `tier0_18A_B2` | printed scores, on screen |
+| `plot_hedft_comparison` | scores a deterministic, fixed-`m_eff` drag run against the HeDFT/TDDFT reference inside the extraction window (the Tier-0 step), and plots the full trajectory | `tier0_18A_B2` | printed scores, on screen |
 
 Open item: `plot_detection_summary` draws no MD-window panels (energy balance,
 temperature, radial evolution, pair distances, HeDFT comparison, Boltzmann
@@ -59,13 +58,14 @@ overlay). For a biphasic run those are not drawn anywhere at present.
 |---|---|---|
 | `plot_run_summary` | every in-scope panel of the MD window (`ion.npz`) in one PDF: energy balances, temperature, mass spectrum, KE against `ihe_ked`, paper overlays, radial evolution, pair distances, HeDFT comparison, Boltzmann overlay | `run_summary.pdf` + PNGs |
 | `plot_experimental_comparison` | I⁺He and I⁺He₂ final-velocity histograms against the `vmi_summary` VMI references | on screen |
+| `plot_legacy_hedft_comparison` | port of `legacy_matlab_repository/single_pulse_simulation/HeDFT_comparison/simulation_image_only_trajectories.m`: MD distance and speed trajectories against HeDFT/TDDFT (default `legacy_9A_N2000`); replaced for the drag laws by `diagnostics/plot_hedft_comparison` | on screen |
 | `plot_paper_v2` | port of `post_process_single_pulse_paper_IplusHe_comparison.m` | `paper_v2_*.png` |
 | `plot_paper_v3` | port of `post_process_single_pulse_paper_v3.m` | `compare_simulation_and_measurement.png`, `ion_mass_histogram.png` |
 | `plot_paper_v4` | port of `post_process_single_pulse_paper_v4.m` | `compare_simulation_and_measurement_simpler.png`, `paper_v4_*.png` |
 | `plot_paper_cov` | port of `post_process_single_pulse_paper_IplusHe_comparison_cov.m` | `paper_cov_*.png` |
 
 The recipes of the paper ports are in `i2_helium_md/postprocess/legacy_diagnostics/`.
-All default to `legacy_droplet_N20000` and read `ion.npz`, the state at the
+All default to a legacy run and read `ion.npz`, the state at the
 end of the MD window. **They are valid for fixed-mass runs only**: the legacy
 collision runs and the Tier-0 drag runs (`mass_scenario="fixed"`). In a
 biphasic run about a third of the ions still change mass before detection, so
@@ -74,11 +74,12 @@ at all. Every script therefore stops with an error on a run whose
 `mass_scenario` is not `"fixed"`
 (`postprocess.legacy_diagnostics.scope.require_fixed_mass`). For those runs use
 `diagnostics/plot_detection_summary`, which runs the v2, cov and v4
-angular-covariance recipes on the detected ensemble.
+angular-covariance recipes on the detected ensemble
+(`plot_legacy_hedft_comparison` names `diagnostics/plot_hedft_comparison` instead).
 
 ## `common/`: shared helpers
 
 | Module | What it holds | Used by |
 |---|---|---|
-| `thesis_style` | one palette, font and size for every thesis figure | `thesis/`, `diagnostics/tier0_drag_comparison` |
+| `thesis_style` | one palette, font and size for every thesis figure | `thesis/`, `diagnostics/plot_hedft_comparison` |
 | `summary_sections` | the detector-facing section builders and their constants | `legacy_diagnostics/plot_run_summary`, `diagnostics/plot_detection_summary`, several `thesis/` scripts |

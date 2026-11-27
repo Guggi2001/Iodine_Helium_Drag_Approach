@@ -264,12 +264,10 @@ def test_missing_run_names_the_driver(tmp_path, monkeypatch):
 
 def _diagnostics():
     """(module, main arguments, driver) of every kept diagnostic plot (M8)."""
-    from scripts.post_processing.diagnostics import (
-        plot_detection_summary,
-        plot_hedft_comparison,
-    )
+    from scripts.post_processing.diagnostics import plot_detection_summary
     from scripts.post_processing.legacy_diagnostics import (
         plot_experimental_comparison,
+        plot_legacy_hedft_comparison,
         plot_paper_cov,
         plot_paper_v2,
         plot_paper_v3,
@@ -279,7 +277,7 @@ def _diagnostics():
 
     legacy, laws = "gen_legacy_runs.py", "gen_thesis_laws.py"
     paper = (["--no-show"],)
-    return [(plot_run_summary, (), legacy), (plot_hedft_comparison, (), legacy),
+    return [(plot_run_summary, (), legacy), (plot_legacy_hedft_comparison, (), legacy),
             (plot_experimental_comparison, (), legacy), (plot_paper_v2, paper, legacy),
             (plot_paper_v3, paper, legacy), (plot_paper_v4, paper, legacy),
             (plot_paper_cov, paper, legacy), (plot_detection_summary, (), laws)]

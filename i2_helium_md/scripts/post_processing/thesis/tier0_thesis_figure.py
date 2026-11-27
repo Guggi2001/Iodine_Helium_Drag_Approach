@@ -69,7 +69,7 @@ from scripts.extraction.method_b_g412_ridge import (  # noqa: E402
     GATE_OVERRIDES, HEDFT_9A_PATH, REFERENCE_FILENAME, _window_9a, load_json, score_run,
 )
 from scripts.post_processing.thesis.anchors import report  # noqa: E402
-from scripts.post_processing.diagnostics.tier0_drag_comparison import ensemble_mean_series  # noqa: E402
+from scripts.post_processing.diagnostics.plot_hedft_comparison import ensemble_mean_series  # noqa: E402
 from scripts.tier0_runs import (  # noqa: E402
     BUNDLE_M_EFF_AMU,
     LQ_LAWS,
