@@ -2,8 +2,9 @@
 (TIER2_DETECTION_SUMMARY_SPEC.md §2.2 / §4 (tag thesis-final), delivered 2026-07-22).
 
 Locks: the fail-loud no-legacy-mode contract, the §4 roster order, the
-metadata cover, and the newly-populated n = 0 (suppressed/bare, RQ3)
-speed panel rendered from the ``DetectedEnsembleView``. Synthetic
+metadata cover, the thesis B2 panels (per-bin mean-KE ratio, KED shapes for
+n = 0-7 with the newly-populated n = 0 suppressed/bare channel, RQ3)
+rendered from the ``DetectedEnsembleView``, and the thesis style. Synthetic
 detections only; the committed ihe_ked reference directory is used for
 the curve files (same idiom as ``test_ihe_ked``); Agg backend, figures
 closed, nothing written to disk by the section builders.
@@ -25,6 +26,7 @@ import pytest  # noqa: E402
 from scipy.io import savemat  # noqa: E402
 
 from tests.test_detected_view import make_rich_detection  # noqa: E402
+from scripts.post_processing.common import thesis_panels  # noqa: E402
 
 from i2_helium_md.postprocess import (  # noqa: E402
     detected_ensemble_view,
@@ -75,10 +77,8 @@ ROSTER = (
     "ion_energy_budget",
     "detected_size_distribution",
     "detected_ihe_ked_mean_energy",
-    "detected_ke_anatomy",
-    "detected_ihe_ked_curves_3d",
-    "detected_ihe_ked_curves_2d",
-    "detected_mass_resolved_velocities",
+    "detected_ke_ratio",
+    "detected_ked_shapes_3d",
     "detected_paper_v2_vmi",
     "detected_paper_v2_polar",
     "detected_paper_cov_radial_distribution",
@@ -118,7 +118,8 @@ class TestRoster:
         ))
         for label in ("detected_paper_v2_vmi",
                       "detected_paper_cov_angular_pair_cov",
-                      "detected_ihe_ked_curves_3d"):
+                      "detected_ke_ratio",
+                      "detected_ked_shapes_3d"):
             with pytest.raises(mod._SectionSkipped):
                 sections[label]()
 
@@ -136,7 +137,7 @@ class TestMetadataCover:
             tmp_path, cfg, det, read
         )
         assert isinstance(fig, plt.Figure)
-        text = " ".join(t.get_text() for ax in fig.axes for t in ax.texts)
+        text = " ".join(t.get_text() for t in fig.texts)
         assert "t_detect" in text
         assert "suppressed" in text
         assert "droplet_retained" in text
@@ -144,34 +145,68 @@ class TestMetadataCover:
         plt.close(fig)
 
 
-class TestDetectedSpeedPanels:
-    def test_n0_panel_carries_the_suppressed_channel(self, mod):
-        # the RQ3 gain: the n = 0 speed panel is populated by the
-        # suppressed/bare channel, which the legacy summary never could
-        if not IHE_KED_DIR.exists():
-            pytest.skip("committed ihe_ked reference not present")
-        view = detected_ensemble_view(_detection())
-        ked_ref = load_ihe_ked_reference(
-            IHE_KED_DIR / "IHe_KED_reference.csv"
-        )
-        fig = mod._section_ihe_ked_curves(
-            view, IHE_KED_DIR, ked_ref, "3d",
-            stage_note=mod._DETECTED_NOTE,
-        )
-        n0_ax = fig.axes[0]
-        labels = [t.get_text() for t in n0_ax.get_legend().get_texts()]
-        assert any("simulation (N=1)" in lab for lab in labels), labels
-        note = " ".join(t.get_text() for t in fig.texts)
-        assert "suppressed" in note
-        plt.close(fig)
+def _ked_ref():
+    if not IHE_KED_DIR.exists():
+        pytest.skip("committed ihe_ked reference not present")
+    return load_ihe_ked_reference(IHE_KED_DIR / "IHe_KED_reference.csv")
 
-    def test_mass_resolved_renders_from_view(self, mod):
+
+class TestKedShapes:
+    def test_eight_panels_n0_to_n7_on_the_energy_axis(self, mod):
         view = detected_ensemble_view(_detection())
-        fig = mod._section_mass_resolved(
-            view, stage_note=mod._DETECTED_NOTE
-        )
-        assert isinstance(fig, plt.Figure)
-        plt.close(fig)
+        fig = mod.section_ked_shapes(view, IHE_KED_DIR, _ked_ref(),
+                                     stage_note=mod._DETECTED_NOTE)
+        try:
+            axes = [ax for ax in fig.axes if ax.axison]
+            assert [ax.get_title() for ax in axes] == [f"$n = {n}$" for n in range(8)]
+            want = thesis_panels.KED_SHAPES_STYLE["e_xlim_by_n"]
+            assert [ax.get_xlim() for ax in axes] == [want[n] for n in range(8)]
+            assert all("eV" in ax.get_xlabel() for ax in axes[-2:])
+        finally:
+            plt.close(fig)
+
+    def test_n0_panel_carries_the_suppressed_channel(self, mod):
+        # the RQ3 gain: the n = 0 panel is populated by the suppressed/bare
+        # channel (one suppressed ion in the synthetic detection)
+        view = detected_ensemble_view(_detection())
+        fig = mod.section_ked_shapes(view, IHE_KED_DIR, _ked_ref(),
+                                     stage_note=mod._DETECTED_NOTE)
+        try:
+            n0_texts = [t.get_text() for t in fig.axes[0].texts]
+            assert "$N = 1$" in n0_texts, n0_texts
+            note = " ".join(t.get_text() for t in fig.texts)
+            assert "suppressed" in note and "not verified" in note
+        finally:
+            plt.close(fig)
+
+    def test_simulation_drawn_in_the_thesis_colour(self, mod):
+        from scripts.post_processing.common.thesis_style import EXP_COLOR, SIM_COLOR
+        view = detected_ensemble_view(_detection())
+        fig = mod.section_ked_shapes(view, IHE_KED_DIR, _ked_ref(),
+                                     stage_note=mod._DETECTED_NOTE)
+        try:
+            colors = {ln.get_label(): ln.get_color() for ln in fig.axes[1].lines}
+            assert colors["Experiment (smoothed)"] == EXP_COLOR
+            assert any(lab.startswith("Simulation (") and col == SIM_COLOR
+                       for lab, col in colors.items())
+        finally:
+            plt.close(fig)
+
+
+class TestKeRatio:
+    def test_ratio_page_annotates_the_profiled_chi2(self, mod):
+        det = _detection()
+        read = read_confirmation_detection(det, label="syn")
+        ked_ref = _ked_ref()
+        med, _ = thesis_panels._detected_ke_scores(read, ked_ref)
+        fig = mod.section_ke_ratio(read, ked_ref)
+        try:
+            text = " ".join(t.get_text() for t in fig.axes[0].texts)
+            assert f"{med.chi2_profiled:.1f}" in text
+            assert r"a_\mathrm{calib}" in text and r"b_\mathrm{cond}" in text
+            assert fig.axes[0].get_ylabel() == thesis_panels.FIG_B2_2["ylabel_ratio"]
+        finally:
+            plt.close(fig)
 
 
 def _write_synthetic_cov_reference(reference_dir: Path) -> None:
@@ -227,20 +262,6 @@ class TestReferenceBackedSmoke:
 
     MASS_AMU = 131.0  # detected n = 1 channel
 
-    def test_curves_2d_renders_from_view(self, mod):
-        if not IHE_KED_DIR.exists():
-            pytest.skip("committed ihe_ked reference not present")
-        view = detected_ensemble_view(_detection())
-        ked_ref = load_ihe_ked_reference(
-            IHE_KED_DIR / "IHe_KED_reference.csv"
-        )
-        fig = mod._section_ihe_ked_curves(
-            view, IHE_KED_DIR, ked_ref, "2d",
-            stage_note=mod._DETECTED_NOTE,
-        )
-        assert isinstance(fig, plt.Figure)
-        plt.close(fig)
-
     def test_vmi_renders_from_view_without_image_export(self, mod, tmp_path):
         # empty reference dir: the experimental panel renders its
         # "not exported" placeholder; the simulated map is built from
@@ -256,6 +277,24 @@ class TestReferenceBackedSmoke:
         note = " ".join(t.get_text() for t in fig.texts)
         assert "Tier-3" in note
         plt.close(fig)
+
+    def test_vmi_maps_are_rasterized_for_the_pdf(self, mod, tmp_path):
+        # vector meshes show hairline seams (grid lines) in PDF viewers
+        from matplotlib.collections import QuadMesh
+        view = detected_ensemble_view(_detection())
+        ref_dir = tmp_path / "paper_v2_empty"
+        ref_dir.mkdir()
+        fig = mod._section_paper_v2_vmi(
+            view, ref_dir, 0.2, mass_amu=self.MASS_AMU,
+            stage_note=mod._TIER3_NOTE,
+        )
+        try:
+            mod.rasterize_meshes(fig)
+            meshes = [c for ax in fig.axes for c in ax.collections
+                      if isinstance(c, QuadMesh)]
+            assert meshes and all(m.get_rasterized() for m in meshes)
+        finally:
+            plt.close(fig)
 
     def test_polar_renders_from_view(self, mod, tmp_path):
         view = detected_ensemble_view(_detection())

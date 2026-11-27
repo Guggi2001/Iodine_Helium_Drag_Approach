@@ -1,9 +1,9 @@
 """``tier2_b2_thesis_figure.py`` — the B2 thesis figures (B2-1 / B2-2 / B2-3).
 
 Locks recipe parity with ``summary_sections`` (the script re-draws, it must
-not re-derive): every plotted array of the new data layer equals the one the
-existing detection-summary section draws, up to the Å/ps <-> m/s display
-conversion (exact factor 100). Also locks the style merge, the anchor guard
+not re-derive): the size and KE arrays equal the ones the detection-summary
+sections draw, and the KED-shape arrays are the committed curve recipe
+(exported columns, smoothing windows, histogram grid, v(<E>) markers). Also locks the style merge, the anchor guard
 and that the builders render. Synthetic detections only (same fixture as
 ``test_plot_detection_summary``); committed ihe_ked / abundance references;
 Agg backend, figures closed, nothing written to disk.
@@ -112,24 +112,40 @@ class TestRecipeParity:
         np.testing.assert_allclose(d.mean_eV[d.scored_mask], ke2.mean_eV[keep])
 
     @pytest.mark.parametrize("representation", ["3d", "2d"])
-    def test_pv_matches_section_lines(self, mod, sections, inputs, representation):
-        fig = sections._section_ihe_ked_curves(
-            inputs["view"], IHE_KED_DIR, inputs["ked_ref"], representation)
-        try:
-            for n in (1, 2):
-                d = mod.pv_data(inputs["view"], IHE_KED_DIR, inputs["ked_ref"], n,
-                                representation)
-                lines = fig.axes[n].get_lines()
-                # section order: exp raw, exp smoothed, sim, exp v(<E>), sim v(<E>)
-                raw, smooth, sim = (ln.get_xydata() for ln in lines[:3])
-                np.testing.assert_allclose(raw[:, 0], 100.0 * d.v_exp_Aps)
-                np.testing.assert_allclose(smooth[:, 1], d.exp_smooth, equal_nan=True)
-                np.testing.assert_allclose(sim[:, 0], 100.0 * d.v_sim_Aps)
-                np.testing.assert_allclose(sim[:, 1], d.sim_trace)
-                np.testing.assert_allclose(lines[3].get_xdata()[0], 100.0 * d.v_mean_E_exp_Aps)
-                np.testing.assert_allclose(lines[4].get_xdata()[0], 100.0 * d.v_mean_E_sim_Aps)
-        finally:
-            plt.close(fig)
+    def test_pv_is_the_committed_curve_recipe(self, mod, sections, inputs, representation):
+        # The recipe the summary pages and B2-3 / B2-4 draw: experiment = the exported P(v) column, smoothed by the exporter's
+        # own movmean window (10, NaN-aware); simulation = the n-gate |v|
+        # (3-D) or sqrt(vx^2 + vy^2) (2-D) histogram on the 0.04 A/ps grid to
+        # 31 A/ps, moving mean 15, peak-normalized; markers at v(<E>).
+        from i2_helium_md.physics.shell_schedule import complex_mass_amu
+        from i2_helium_md.postprocess import (
+            compute_final_velocity_histogram, fragment_mean_kinetic_energy,
+            load_ihe_ked_curve, speed_mps_of_energy_eV,
+        )
+        from i2_helium_md.postprocess._smoothing import moving_mean, normalise_trace
+        assert (sections.IHE_KED_EXP_SMOOTHING_WINDOW, sections.HIST_SMOOTHING_WINDOW,
+                sections.HIST_BIN_WIDTH_APS, sections.IHE_KED_HIST_V_MAX_APS) == (10, 15, 0.04, 31.0)
+        view, ked_ref = inputs["view"], inputs["ked_ref"]
+        for n in (1, 2):
+            d = mod.pv_data(view, IHE_KED_DIR, ked_ref, n, representation)
+            mass = float(complex_mass_amu(n))
+            raw_exp = getattr(load_ihe_ked_curve(IHE_KED_DIR, n), f"signal_{representation}_Pv")
+            np.testing.assert_array_equal(d.exp_raw, raw_exp)
+            np.testing.assert_allclose(
+                d.exp_smooth, sections._nan_aware_moving_mean(raw_exp, 10), equal_nan=True)
+            hist = compute_final_velocity_histogram(
+                view, mass_amu=mass, num_bins=sections.IHE_KED_HIST_NUM_BINS,
+                v_max_Aps=31.0, projected=(representation == "2d"))
+            np.testing.assert_allclose(d.v_sim_Aps, hist.bin_centers_Aps)
+            np.testing.assert_allclose(d.sim_trace,
+                                       normalise_trace(moving_mean(hist.density, 15)))
+            idx = int(np.flatnonzero(np.asarray(ked_ref.n) == n)[0])
+            np.testing.assert_allclose(
+                d.v_mean_E_exp_Aps,
+                speed_mps_of_energy_eV(float(ked_ref.mean_KE_eV[idx]), mass) / 100.0)
+            np.testing.assert_allclose(
+                d.v_mean_E_sim_Aps,
+                fragment_mean_kinetic_energy(view, n).v_of_mean_E_mps / 100.0)
 
     def test_ratio_is_the_band_ratio_ingredient(self, mod, inputs):
         # per-bin ratio = ke_band_ratio's (sim mean / raw ref mean), so the

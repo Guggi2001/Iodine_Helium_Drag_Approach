@@ -31,21 +31,13 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
 from i2_helium_md.postprocess import (  # noqa: E402
-    compute_final_velocity_histogram,
     fragment_gate_counts,
     fragment_mean_kinetic_energy,
-    load_ihe_ked_curve,
     mass_spectrum,
     paper_v2_velocity_curve,
     paper_v2_velocity_map,
     paper_v4_angular_pair_covariance,
     radial_pair_speed_covariance,
-    speed_mps_of_energy_eV,
-)
-from i2_helium_md.physics.shell_schedule import complex_mass_amu  # noqa: E402
-from i2_helium_md.postprocess._smoothing import (  # noqa: E402
-    moving_mean,
-    normalise_trace,
 )
 from i2_helium_md.postprocess.legacy_diagnostics.paper_v2_plotting import (  # noqa: E402
     build_polar_image_figure,
@@ -69,27 +61,31 @@ from i2_helium_md.postprocess.scoring.tier2_confirmation import (  # noqa: E402
     score_ke_curve_vs_reference,
     solvated_renormalized,
 )
+from matplotlib.collections import QuadMesh  # noqa: E402
+from scripts.post_processing.common.thesis_style import (  # noqa: E402
+    EXP_COLOR,
+    FONT,
+    LIT_COLOR,
+    SIM_COLOR,
+    TEXTWIDTH_IN,
+    VIRIDIS,
+    style_axis,
+)
 
 
 # =============================================================================
 # Plot-tuning constants (kept aligned with the existing focused scripts)
 # =============================================================================
 MASS_I = 127.0
-MASS_I_HE_AMU = 131.0
-MASS_I_HE2_AMU = 135.0
 MASS_SPECTRUM_MAX_AMU = 127.0 + 5.0 * 4.0
 
 HIST_BIN_WIDTH_APS = 0.04
-HIST_EDGE_MAX_APS = 26.0
-HIST_NUM_BINS = int(round(HIST_EDGE_MAX_APS / HIST_BIN_WIDTH_APS))
 HIST_SMOOTHING_WINDOW = 15
-VELOCITY_PLOT_V_MAX_APS = 28.0
 
 # ihe_ked overlay panels: cover the full detector range (crop edge
 # 354 px = 3052 m/s at m = 127; reference README).
 IHE_KED_HIST_V_MAX_APS = 31.0
 IHE_KED_HIST_NUM_BINS = int(round(IHE_KED_HIST_V_MAX_APS / HIST_BIN_WIDTH_APS))
-IHE_KED_PLOT_V_MAX_MPS = 3100.0
 
 # Display smoothing for the experimental curve overlays: the exporter's own
 # mask/normalization window ("movmean": 10, omitnan, in
@@ -116,18 +112,53 @@ DETECTED_KE_INCLUDE_SIM_SE = True
 DETECTED_KE_N1_ANCHOR = "median"
 
 
+# The 5-term ion ledger (docs/physics.md §4), drawn alike in both summaries:
+# one viridis sample per term (thesis_style); E_system is black.
+LEDGER_TERMS: tuple[tuple[str, str], ...] = (
+    ("E_kin", r"$E_{kin}$"),
+    ("E_pot", r"$E_{pot}$"),
+    ("E_dissip", r"$E_{dissip}$"),
+    ("E_mass_transfer", r"$E_{mass\,transfer}$"),
+    ("E_int", r"$E_{int}$"),
+)
+LEDGER_COLORS: tuple[str, ...] = tuple(VIRIDIS[x] for x in (0.00, 0.30, 0.50, 0.70, 0.85))
+
+# Resolution of the colour maps (VMI, polar, cov, heatmaps) embedded in a PDF.
+PDF_RASTER_DPI: int = 200
+
+
 class _SectionSkipped(RuntimeError):
     pass
+
+
+def rasterize_meshes(fig: plt.Figure) -> None:
+    """Embed every ``pcolormesh`` of ``fig`` as an image in vector output.
+
+    A vector mesh is one quad per bin; PDF viewers anti-alias the shared
+    edges into hairline seams that read as grid lines over the VMI, polar
+    and cov maps. Rasterized, the map is one image (at the ``dpi`` the
+    figure is saved with, ``PDF_RASTER_DPI`` in the summaries); axes,
+    ticks and text stay vector. Changes the rendering only, not the
+    plotted values.
+    """
+    for ax in fig.axes:
+        for artist in ax.collections:
+            if isinstance(artist, QuadMesh):
+                artist.set_rasterized(True)
 
 
 def _apply_stage_note(fig: plt.Figure, stage_note: str | None) -> plt.Figure:
     """Stamp the stage-identity banner onto a figure (no-op on ``None``).
 
-    The detection summary stamps its detected-ensemble and Tier-3 caveat
-    notes with it."""
+    The summaries stamp their stage and caveat notes with it. Under a constrained layout a 0.2 in strip is reserved at
+    the bottom, so the note never runs into the axis labels."""
     if stage_note:
-        fig.text(0.005, 0.005, stage_note, fontsize=8, color="tab:red",
-                 style="italic", ha="left", va="bottom")
+        engine = fig.get_layout_engine()
+        if engine is not None and "rect" in engine.get():
+            strip = 0.2 / fig.get_size_inches()[1]
+            engine.set(rect=(0.0, strip, 1.0, 1.0 - strip))
+        fig.text(0.005, 0.005, stage_note, fontsize=FONT["annot_fontsize"] - 1.5,
+                 color="0.35", style="italic", ha="left", va="bottom")
     return fig
 
 
@@ -141,13 +172,14 @@ def _section_mass_spectrum(ion, abundance) -> plt.Figure:
     """
     if abundance is None:
         spec = mass_spectrum(ion, bin_width_amu=1.0)
-        fig, ax = plt.subplots(figsize=(8.0, 4.0), constrained_layout=True)
-        ax.bar(spec.bin_centers_amu, spec.counts, width=0.9,
+        fig, ax = plt.subplots(figsize=(TEXTWIDTH_IN, 3.2), constrained_layout=True)
+        ax.bar(spec.bin_centers_amu, spec.counts, width=0.9, color=SIM_COLOR,
                edgecolor="black", linewidth=0.5)
-        ax.set(title="Final ion mass spectrum",
-               xlabel="m / u", ylabel="count")
+        ax.set(xlabel="Mass $m$ / u", ylabel="Count")
+        _thesis_title(ax, "Final ion mass spectrum")
         ax.set_xlim(left=MASS_I - 1, right=MASS_SPECTRUM_MAX_AMU + 1)
         ax.set_xticks(np.arange(MASS_I, MASS_SPECTRUM_MAX_AMU + 1, 4))
+        style_axis(ax)
         return fig
 
     counts = fragment_gate_counts(ion, abundance.n)
@@ -157,16 +189,17 @@ def _section_mass_spectrum(ion, abundance) -> plt.Figure:
     sim_percent = 100.0 * counts / total
     exp_percent = 100.0 * abundance.ion_fraction
 
-    fig, ax = plt.subplots(figsize=(9.5, 4.5), constrained_layout=True)
+    fig, ax = plt.subplots(figsize=(TEXTWIDTH_IN, 3.4), constrained_layout=True)
     width = 0.4
     ax.bar(abundance.n - width / 2, exp_percent, width=width,
-           color="tab:blue", label="experiment (ionPercent)")
+           color=EXP_COLOR, label="Experiment (ionPercent)")
     ax.bar(abundance.n + width / 2, sim_percent, width=width,
-           color="tab:red", label=f"simulation (N={int(total)} atoms)")
-    ax.set(title="Final I$^+$He$_n$ size distribution vs experimental abundance",
-           xlabel="n (attached He atoms)", ylabel="fraction / %")
+           color=SIM_COLOR, label=f"Simulation ($N$ = {int(total)} ions)")
+    ax.set(xlabel=r"Shell size $n$", ylabel="Fraction / %")
+    _thesis_title(ax, "Final I$^+$He$_n$ size distribution vs experimental abundance")
     ax.set_xticks(abundance.n)
-    ax.legend(frameon=False)
+    ax.legend(frameon=False, fontsize=FONT["legend_fontsize"])
+    style_axis(ax)
     return fig
 
 
@@ -203,41 +236,41 @@ def _section_ihe_ked_mean_energy(ion, ked_ref) -> plt.Figure:
     gold = ked_ref.gold_mask
     n_max = int(ked_ref.n.max())
 
-    fig, axes = plt.subplots(1, 2, figsize=(12.5, 5.0), constrained_layout=True)
+    fig, axes = plt.subplots(1, 2, figsize=(TEXTWIDTH_IN, 3.8), constrained_layout=True)
     panel_specs = (
         (axes[0], ked_ref.n < split, lambda n: n < split,
-         f"n = 0-{split - 1} (trusted-curve fragments)", True),
+         f"$n$ = 0–{split - 1} (trusted-curve fragments)"),
         (axes[1], ked_ref.n >= split, lambda n: n >= split,
-         f"n = {split}-{n_max}", False),
+         f"$n$ = {split}–{n_max}"),
     )
 
-    for ax, subset, in_panel, panel_title, show_legend in panel_specs:
+    for ax, subset, in_panel, panel_title in panel_specs:
         if not np.any(subset):
             ax.set_axis_off()
             continue
 
         for frac, label, alpha in (
             (ked_ref.calib_syst_frac,
-             "calibration band (correlated)", 0.20),
+             "Calibration band (correlated)", 0.20),
             (ked_ref.condition_syst_frac,
-             "condition band (correlated)", 0.12),
+             "Condition band (correlated)", 0.12),
         ):
             ax.fill_between(
                 ked_ref.n[subset],
                 mean[subset] * (1.0 - frac[subset]),
                 mean[subset] * (1.0 + frac[subset]),
-                color="tab:blue", alpha=alpha, linewidth=0, label=label,
+                color=EXP_COLOR, alpha=alpha, linewidth=0, label=label,
             )
         ax.errorbar(
             ked_ref.n[subset], mean[subset],
             yerr=ked_ref.point_err_eV[subset], fmt="o",
-            color="tab:blue", markersize=4, capsize=2,
-            label=r"experiment $\langle E\rangle$ (stat $\oplus$ sys)")
+            color=EXP_COLOR, markersize=4, capsize=2,
+            label=r"Experiment $\bar{E}$ (stat $\oplus$ sys)")
         gold_subset = gold & subset
         ax.plot(ked_ref.n[gold_subset], mean[gold_subset], "o",
-                markersize=10,
-                markerfacecolor="none", markeredgecolor="goldenrod",
-                markeredgewidth=1.5, label="gold points (calib-limited)")
+                markersize=9,
+                markerfacecolor="none", markeredgecolor=LIT_COLOR,
+                markeredgewidth=1.3, label="Gold points (calib-limited)")
 
         panel_sim = [p for p in sim_points if in_panel(p.n)]
         if panel_sim:
@@ -245,24 +278,28 @@ def _section_ihe_ked_mean_energy(ion, ked_ref) -> plt.Figure:
                 [p.n for p in panel_sim],
                 [p.mean_KE_eV for p in panel_sim],
                 yerr=[p.stat_err_mean_KE_eV for p in panel_sim],
-                fmt="s", linestyle="none", color="tab:red", markersize=5,
-                capsize=2, label=r"simulation $\langle E\rangle$",
+                fmt="s", linestyle="none", color=SIM_COLOR, markersize=4,
+                capsize=2, label=r"Simulation $\bar{E}$",
             )
             for p in panel_sim:
-                ax.annotate(f"N={p.num_atoms_used}",
+                ax.annotate(f"$N$ = {p.num_atoms_used}",
                             (p.n, p.mean_KE_eV),
                             textcoords="offset points", xytext=(0, 7),
-                            fontsize=7, color="tab:red", ha="center")
+                            fontsize=FONT["annot_fontsize"] - 1.5,
+                            color=SIM_COLOR, ha="center")
 
         ax.set_ylim(bottom=0.0)
-        ax.set(title=panel_title,
-               xlabel="n (attached He atoms)",
-               ylabel=r"$\langle E\rangle$ / eV")
+        ax.set(xlabel=r"Shell size $n$", ylabel="Mean kinetic energy / eV")
+        _thesis_title(ax, panel_title)
         ax.set_xticks(ked_ref.n[subset])
-        if show_legend:
-            ax.legend(frameon=False, fontsize=8)
+        style_axis(ax)
 
-    fig.suptitle(r"I$^+$He$_n$ mean kinetic energy (mean-to-mean)")
+    handles = {}
+    for ax in axes:
+        for handle, label in zip(*ax.get_legend_handles_labels()):
+            handles.setdefault(label, handle)
+    fig.legend(handles.values(), handles.keys(), loc="outside upper center",
+               ncols=3, frameon=False, fontsize=FONT["legend_fontsize"])
     return fig
 
 
@@ -294,106 +331,6 @@ def _nan_aware_moving_mean(values: np.ndarray, window: int) -> np.ndarray:
     out = np.divide(num, den, out=np.full_like(v, np.nan), where=den > 0.0)
     out[~finite] = np.nan
     return out
-
-
-def _section_ihe_ked_curves(
-    ion, ked_dir, ked_ref, representation, *, stage_note=None,
-) -> plt.Figure:
-    """Per-fragment speed-distribution overlays for n = 0..3.
-
-    n = 4 is dropped from this display: it is the weakest trusted curve
-    (N_eff ~= 11.7k vs 193.7k at n = 0) and forced a 2x3 grid with a dead
-    sixth axis. The n = 4 export stays on disk and loadable
-    (``load_ihe_ked_curve`` supports n up to ``CURVE_N_MAX`` = 7) --
-    only this figure's panel count changed.
-
-    representation: "3d" overlays the sim 3-D |v| histogram on the
-    reconstructed ``signal_3d_Pv``; "2d" overlays the sim in-plane
-    projected speed sqrt(vx^2+vy^2) on the detector projection
-    ``signal_2d_Pv``. Reference curves are peak-normalized (smoothed
-    envelope = 1): compare shapes, never amplitudes. Vertical markers sit
-    at v(<E>) -- not <v> -- on both sides; the reference NaN cuts render
-    as gaps. The experimental curve itself is drawn as faint raw points
-    plus a movmean-smoothed line (``IHE_KED_EXP_SMOOTHING_WINDOW``) so the
-    underlying scatter stays visible under the smoothed envelope.
-    """
-    if ked_dir is None or ked_ref is None:
-        raise _SectionSkipped("IHE_KED_REFERENCE_DIR is None")
-    if representation not in ("2d", "3d"):
-        raise ValueError(f"representation must be '2d' or '3d', "
-                         f"got {representation!r}")
-
-    titles = {
-        "3d": ("3-D speed distributions P(v) vs I$^+$He$_n$ reference "
-               "(peak-normalized, shapes only)"),
-        "2d": ("2-D detector projections (in-plane speed) vs I$^+$He$_n$ "
-               "reference (peak-normalized, shapes only)"),
-    }
-    fig, axes = plt.subplots(2, 2, figsize=(10.5, 7.0),
-                             constrained_layout=True)
-    axes = axes.ravel()
-    fig.suptitle(titles[representation])
-
-    for n in range(4):
-        ax = axes[n]
-        curve = load_ihe_ked_curve(ked_dir, n)
-        ref_signal = getattr(curve, f"signal_{representation}_Pv")
-        # Raw export as faint points joined by a fine line; matplotlib
-        # breaks the line at the NaN cuts, so gaps stay gaps.
-        ax.plot(curve.v_mps, ref_signal, ".-", color="tab:blue",
-                markersize=2.5, linewidth=0.5, alpha=0.30,
-                label="experiment (raw)")
-        ax.plot(curve.v_mps,
-                _nan_aware_moving_mean(
-                    ref_signal, IHE_KED_EXP_SMOOTHING_WINDOW),
-                color="tab:blue", linewidth=1.4,
-                label="experiment (movmean 10)")
-
-        mass_amu = float(complex_mass_amu(n))
-        sim_note = None
-        try:
-            hist = compute_final_velocity_histogram(
-                ion, mass_amu=mass_amu,
-                num_bins=IHE_KED_HIST_NUM_BINS,
-                v_max_Aps=IHE_KED_HIST_V_MAX_APS,
-                projected=(representation == "2d"),
-            )
-        except ValueError:
-            sim_note = "sim: no atoms in gate"
-        else:
-            sim_density = normalise_trace(
-                moving_mean(hist.density, HIST_SMOOTHING_WINDOW)
-            )
-            ax.plot(hist.bin_centers_mps, sim_density, "--",
-                    color="tab:red", linewidth=1.4,
-                    label=f"simulation (N={hist.num_atoms_used})")
-
-        # v(<E>) markers (labelled v(<E>), not <v>): experiment from the
-        # reference table, simulation from the mass-gated ensemble.
-        v_exp = speed_mps_of_energy_eV(
-            float(ked_ref.mean_KE_eV[n]), mass_amu,
-        )
-        ax.axvline(v_exp, color="tab:blue", linestyle=":",
-                   linewidth=1.0, label=r"exp $v(\langle E\rangle)$")
-        try:
-            sim_mean = fragment_mean_kinetic_energy(ion, n)
-        except ValueError:
-            pass
-        else:
-            ax.axvline(sim_mean.v_of_mean_E_mps, color="tab:red",
-                       linestyle=":", linewidth=1.0,
-                       label=r"sim $v(\langle E\rangle)$")
-
-        if sim_note:
-            ax.annotate(sim_note, (0.97, 0.9), xycoords="axes fraction",
-                        ha="right", fontsize=8, color="tab:red")
-        ax.set(title=f"n = {n}", xlim=(0.0, IHE_KED_PLOT_V_MAX_MPS),
-               ylim=(0.0, 1.25))
-        ax.set_xlabel("v / m/s")
-        ax.set_ylabel("signal / arb. units")
-        if n == 0:
-            ax.legend(frameon=False, fontsize=7)
-    return _apply_stage_note(fig, stage_note)
 
 
 def _section_paper_v2_vmi(
@@ -535,37 +472,6 @@ def _section_paper_v2_polar(
     ), stage_note)
 
 
-def _section_mass_resolved(ion, *, stage_note=None) -> plt.Figure:
-    fig, ax = plt.subplots(figsize=(9.0, 4.5), constrained_layout=True)
-    drew_anything = False
-    for mass, label, style in (
-        (127.0, r"$I^+$", "-"),
-        (MASS_I_HE_AMU, r"$I^+ He$", "--"),
-        (MASS_I_HE2_AMU, r"$I^+ He_2$", "-."),
-    ):
-        try:
-            h = compute_final_velocity_histogram(
-                ion, mass_amu=mass,
-                num_bins=HIST_NUM_BINS, v_max_Aps=HIST_EDGE_MAX_APS,
-            )
-        except ValueError:
-            continue
-        smoothed = normalise_trace(
-            moving_mean(h.density, HIST_SMOOTHING_WINDOW)
-        )
-        ax.plot(h.bin_centers_Aps, smoothed, style,
-                label=f"{label} (n={h.num_atoms_used})")
-        drew_anything = True
-    if not drew_anything:
-        raise _SectionSkipped("no mass channel produced a histogram")
-    ax.set(title="Mass-resolved final-velocity histograms",
-           xlim=(0.0, VELOCITY_PLOT_V_MAX_APS), ylim=(0.0, 1.1),
-           xlabel=r"v / $\mathrm{\AA}/\mathrm{ps}$",
-           ylabel="signal / arb. units")
-    ax.legend(frameon=False)
-    return _apply_stage_note(fig, stage_note)
-
-
 # =============================================================================
 # Detection-stage sections (used by plot_detection_summary)
 # =============================================================================
@@ -575,32 +481,32 @@ def _section_detected_size_distribution(read, abundance) -> plt.Figure:
     n = 0 bare bin). Left: the full scored histogram. Right: the solvated
     (n >= 1 renormalized, RQ8) branch vs the experimental abundance
     reference with the W1/n1/ratio scores annotated; sim-only single
-    panel when no reference is configured (mass-spectrum precedent)."""
+    panel when no reference is configured (mass-spectrum precedent).
+    Drawn in the thesis style (``thesis_style``) at the text width."""
     n_vals = read.n_values
     frac = read.fraction
 
     ncols = 2 if abundance is not None else 1
     fig, axes = plt.subplots(
-        1, ncols, figsize=(6.0 * ncols + 0.5, 4.5), constrained_layout=True,
+        1, ncols, figsize=(TEXTWIDTH_IN, 3.4), constrained_layout=True,
         squeeze=False,
     )
     ax = axes[0][0]
-    ax.bar(n_vals, 100.0 * frac, width=0.8, color="tab:red",
+    ax.bar(n_vals, 100.0 * frac, width=0.8, color=SIM_COLOR,
            edgecolor="black", linewidth=0.4)
-    ax.set(title="Detected size distribution (scored read)",
-           xlabel="n (attached He atoms; suppressed at n = 0)",
-           ylabel="scored fraction / %")
-    fig.suptitle(f"Detected I$^+$He$_n$ at t_detect — {read.label}",
-                 fontsize=11)
-    ax.text(
-        0.97, 0.95,
+    ax.set(xlabel=r"Shell size $n$ (suppressed at $n = 0$)",
+           ylabel="Scored fraction / %")
+    _thesis_title(ax, "Scored read")
+    fig.suptitle(f"Detected I$^+$He$_n$ at $t_\\mathrm{{detect}}$ — {read.label}",
+                 fontsize=FONT["title_fontsize"])
+    _annot_box(
+        ax,
         f"scored {read.num_scored}/{read.num_ions} ions\n"
         f"retained excluded: {read.num_ions - read.num_scored}\n"
         f"suppressed (bare): {100.0 * read.suppressed_frac:.1f} %\n"
         rf"$\bar{{n}}_\mathrm{{det}}$ = {read.n_mean:.3f}",
-        transform=ax.transAxes, ha="right", va="top", fontsize=9,
-        bbox=dict(boxstyle="round", facecolor="white", alpha=0.8),
     )
+    style_axis(ax)
 
     if abundance is None:
         return fig
@@ -612,10 +518,10 @@ def _section_detected_size_distribution(read, abundance) -> plt.Figure:
     )
     ax = axes[0][1]
     width = 0.4
-    ax.bar(ref_n - width / 2, 100.0 * ref_f, width=width, color="tab:blue",
-           label="experiment (solvated)")
-    ax.bar(sim_n + width / 2, 100.0 * sim_f, width=width, color="tab:red",
-           label="simulation (solvated)")
+    ax.bar(ref_n - width / 2, 100.0 * ref_f, width=width, color=EXP_COLOR,
+           label="Experiment")
+    ax.bar(sim_n + width / 2, 100.0 * sim_f, width=width, color=SIM_COLOR,
+           label="Simulation")
     ratio = score.ratio_n1_over_n2
     if score.ref_n2 > 0.0:
         ref_ratio = score.ref_n1 / score.ref_n2
@@ -623,19 +529,31 @@ def _section_detected_size_distribution(read, abundance) -> plt.Figure:
         # scorer convention (score_histogram_vs_reference): inf when only
         # the numerator carries mass, nan when both are empty
         ref_ratio = float("inf") if score.ref_n1 > 0.0 else float("nan")
-    ax.text(
-        0.97, 0.95,
+    _annot_box(
+        ax,
         rf"$W_1$(solv) = {score.w1_solvated:.3f} bins" "\n"
         rf"$n_1$ = {score.sim_n1:.3f} (ref {score.ref_n1:.3f})" "\n"
         rf"$n_1/n_2$ = {ratio:.2f} (ref "
         rf"{ref_ratio:.2f})",
-        transform=ax.transAxes, ha="right", va="top", fontsize=9,
-        bbox=dict(boxstyle="round", facecolor="white", alpha=0.8),
     )
-    ax.set(title="Solvated branch (n ≥ 1 renormalized) vs abundance",
-           xlabel="n (attached He atoms)", ylabel="fraction / %")
-    ax.legend(frameon=False)
+    ax.set(xlabel=r"Shell size $n$", ylabel=r"Fraction ($n \geq 1$) / %")
+    _thesis_title(ax, r"Solvated branch ($n \geq 1$ renormalized)")
+    ax.legend(frameon=False, fontsize=FONT["legend_fontsize"], loc="center right")
+    style_axis(ax)
     return fig
+
+
+def _thesis_title(ax, title: str) -> None:
+    """Panel title at the thesis title size."""
+    ax.set_title(title, fontsize=FONT["title_fontsize"])
+
+
+def _annot_box(ax, text: str, *, loc=(0.97, 0.95), ha="right", va="top") -> None:
+    """Annotation block at the thesis annotation size, on a white box."""
+    ax.text(*loc, text, transform=ax.transAxes, ha=ha, va=va,
+            fontsize=FONT["annot_fontsize"],
+            bbox=dict(boxstyle="square,pad=0.2", facecolor="white",
+                      edgecolor="none", alpha=0.85))
 
 
 def _detected_ke_scores(read, ked_ref):
@@ -662,7 +580,9 @@ def _section_detected_ked_mean_energy(read, ked_ref) -> plt.Figure:
     """Detected per-n mean KE vs the ihe_ked reference under the committed
     error model (per-point stat (+) sys; correlated bands as envelopes),
     with the n = 1 median anchor (I77) marked and both chi^2 columns
-    annotated. Same split-panel layout as the ion-stage section."""
+    annotated. Split-panel layout (n < ``IHE_KED_MEAN_ENERGY_SPLIT_N`` |
+    n >= split, each on its own linear scale), one legend above both
+    panels; thesis style at the text width."""
     if ked_ref is None:
         raise _SectionSkipped("IHE_KED_REFERENCE_DIR is None")
 
@@ -673,96 +593,60 @@ def _section_detected_ked_mean_energy(read, ked_ref) -> plt.Figure:
     mean = ked_ref.mean_KE_eV
     n_max = int(ked_ref.n.max())
 
-    fig, axes = plt.subplots(1, 2, figsize=(12.5, 5.0),
+    fig, axes = plt.subplots(1, 2, figsize=(TEXTWIDTH_IN, 3.6),
                              constrained_layout=True)
     panel_specs = (
-        (axes[0], ked_ref.n < split,
-         f"n = 1–{split - 1} (detected read)", True),
-        (axes[1], ked_ref.n >= split,
-         f"n = {split}–{n_max} (detected read)", False),
+        (axes[0], ked_ref.n < split, f"$n$ = 1–{split - 1}"),
+        (axes[1], ked_ref.n >= split, f"$n$ = {split}–{n_max}"),
     )
-    for ax, subset, panel_title, show_legend in panel_specs:
+    for ax, subset, panel_title in panel_specs:
         subset = subset & (ked_ref.n >= DETECTED_KE_N_MIN)
         if not np.any(subset):
             ax.set_axis_off()
             continue
         for frac, label, alpha in (
-            (ked_ref.calib_syst_frac, "calibration band (correlated)", 0.20),
-            (ked_ref.condition_syst_frac, "condition band (correlated)", 0.12),
+            (ked_ref.calib_syst_frac, "Calibration band (correlated)", 0.20),
+            (ked_ref.condition_syst_frac, "Condition band (correlated)", 0.12),
         ):
             ax.fill_between(
                 ked_ref.n[subset],
                 mean[subset] * (1.0 - frac[subset]),
                 mean[subset] * (1.0 + frac[subset]),
-                color="tab:blue", alpha=alpha, linewidth=0, label=label,
+                color=EXP_COLOR, alpha=alpha, linewidth=0, label=label,
             )
         ax.errorbar(
             ked_ref.n[subset], mean[subset],
             yerr=ked_ref.point_err_eV[subset], fmt="o",
-            color="tab:blue", markersize=4, capsize=2,
-            label=r"experiment $\langle E\rangle$ (stat $\oplus$ sys)")
+            color=EXP_COLOR, markersize=4, capsize=2,
+            label=r"Experiment $\bar{E}$ (stat $\oplus$ sys)")
         anchor_hit = subset & (ked_ref.n == 1)
         if np.any(anchor_hit):
             ax.plot(ked_ref.n[anchor_hit], ked_ref.median_KE_eV[anchor_hit],
-                    "D", markersize=7, markerfacecolor="none",
-                    markeredgecolor="tab:purple", markeredgewidth=1.5,
-                    label="n = 1 median anchor (I77, operative)")
+                    "D", markersize=6, markerfacecolor="none",
+                    markeredgecolor=EXP_COLOR, markeredgewidth=1.3,
+                    label="Experiment median ($n = 1$, anchor)")
         in_panel = (ke.n < split) if ax is axes[0] else (ke.n >= split)
         in_panel = in_panel & (ke.n >= DETECTED_KE_N_MIN)  # unscored bare bin stays off
         if np.any(in_panel):
             ax.errorbar(
                 ke.n[in_panel], ke.mean_eV[in_panel],
                 yerr=ke.se_eV[in_panel], fmt="s", linestyle="none",
-                color="tab:red", markersize=5, capsize=2,
-                label=r"detected simulation $\langle E\rangle$",
+                color=SIM_COLOR, markersize=4, capsize=2,
+                label=r"Simulation $\bar{E}$ (detected)",
             )
-        ax.set(title=panel_title, xlabel="n (attached He atoms)",
-               ylabel="mean kinetic energy / eV")
-        if show_legend:
-            ax.legend(frameon=False, fontsize=8)
-    axes[0].text(
-        0.03, 0.05,
-        rf"$\chi^2$_med = {med.chi2_profiled:.1f}"
-        rf" (mean-legacy {legacy.chi2_profiled:.1f});"
-        f" {med.n_points} bins",
-        transform=axes[0].transAxes, ha="left", va="bottom", fontsize=9,
-        bbox=dict(boxstyle="round", facecolor="white", alpha=0.8),
-    )
-    fig.suptitle(
-        f"Detected mean KE vs ihe_ked reference ({read.label})", fontsize=11
-    )
-    return fig
-
-
-def _section_detected_ke_anatomy(read, ked_ref) -> plt.Figure:
-    """Per-bin profiled residuals z of the detected KE curve (the §4z
-    anatomy read): positive = simulation hot vs reference, negative =
-    cold; the two correlated bands are already profiled out."""
-    if ked_ref is None:
-        raise _SectionSkipped("IHE_KED_REFERENCE_DIR is None")
-
-    med, legacy = _detected_ke_scores(read, ked_ref)
-    z = med.z_profiled
-    colors = ["tab:red" if v > 0 else "tab:blue" for v in z]
-
-    fig, ax = plt.subplots(figsize=(9.0, 4.5), constrained_layout=True)
-    ax.bar(med.n, z, width=0.8, color=colors, edgecolor="black",
-           linewidth=0.4)
-    ax.axhline(0.0, color="black", linewidth=0.8)
-    for lvl in (-2.0, 2.0):
-        ax.axhline(lvl, color="gray", linewidth=0.8, linestyle="--")
-    ax.set(
-        title="Detected KE per-bin anatomy (profiled residual z)",
-        xlabel="n (attached He atoms)",
-        ylabel="z (sim − ref, per-point $\\sigma$)",
-    )
-    ax.text(
-        0.03, 0.05,
-        rf"$\chi^2$_med = {med.chi2_profiled:.1f}"
-        rf" (mean-legacy {legacy.chi2_profiled:.1f}), {med.n_points} bins"
-        "\n"
-        f"a_calib = {med.a_calib:.2f}, b_cond = {med.b_condition:.2f}",
-        transform=ax.transAxes, ha="left", va="bottom", fontsize=9,
-        bbox=dict(boxstyle="round", facecolor="white", alpha=0.8),
+        ax.set(xlabel=r"Shell size $n$", ylabel="Mean kinetic energy / eV")
+        _thesis_title(ax, panel_title)
+        style_axis(ax)
+    handles = {}
+    for ax in axes:
+        for handle, label in zip(*ax.get_legend_handles_labels()):
+            handles.setdefault(label, handle)
+    fig.legend(handles.values(), handles.keys(), loc="outside upper center",
+               ncols=3, frameon=False, fontsize=FONT["legend_fontsize"])
+    _annot_box(
+        axes[0],
+        rf"$\chi^2_\mathrm{{med}}$ = {med.chi2_profiled:.1f}"
+        rf" (mean-legacy {legacy.chi2_profiled:.1f})" "\n"
+        f"{med.n_points} bins",
     )
     return fig

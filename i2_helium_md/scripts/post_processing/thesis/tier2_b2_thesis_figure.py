@@ -19,7 +19,7 @@ smoothing window) lives in the captions, not on the figures:
   (``ke_band_ratio``, the midHot / deepKE ingredient) with the midHot
   (n 2-8, geometric) and deepKE (n 10-17, arithmetic) band means as
   segments. ``lower_panel = "z"`` restores the profiled-residual panel.
-* **B2-3 KED shapes** -- the detection-summary curve panels for n = 1-6
+* **B2-3 KED shapes** -- the ihe_ked curve panels for n = 1-6
   (3 x 2), experiment raw + movmean vs simulation, peak-normalized, drawn
   as the 3-D P(E) on a kinetic-energy axis (the committed P(v) recipe
   through the Jacobian P(E) = P(v) / (m v), ``ked_traces``), <E> markers,
@@ -173,8 +173,8 @@ FIG_B2_2_SPLIT: dict = {
 }
 
 FIG_B2_3: dict = {
-    # The plot_detection_summary ihe_ked curve section for n = 1..6 (3 x 2),
-    # drawn as P(E) on a kinetic-energy axis (``x_axis`` "E", the Jacobian of
+    # The ihe_ked curve panels for n = 1..6 (3 x 2; plot_detection_summary
+    # draws them for n = 0..7 with this style), drawn as P(E) on a kinetic-energy axis (``x_axis`` "E", the Jacobian of
     # the committed P(v) recipe, ``ked_traces``) or as P(v) in Å/ps ("v");
     # n = 0 (bare I+) is a different population and is left out.
     "stem": "b2_3_ked_shapes",
@@ -185,7 +185,7 @@ FIG_B2_3: dict = {
     "figsize": (TEXTWIDTH_IN, 7.0),
     "sharex": False,
     "sharey": True,
-    "v_xlim_Aps": (0.0, 31.0),           # IHE_KED_PLOT_V_MAX_MPS / 100 (fallback)
+    "v_xlim_Aps": (0.0, 31.0),           # IHE_KED_HIST_V_MAX_APS, the detector range (fallback)
     "v_xlim_by_n": {1: (0.0, 26.0), 2: (0.0, 20.0), 3: (0.0, 16.0),
                     4: (0.0, 14.0), 5: (0.0, 14.0), 6: (0.0, 12.0)},
     "e_xlim_eV": (0.0, 4.0),             # fallback
@@ -430,9 +430,15 @@ class PvData:
 
 
 def pv_data(view, ked_dir: Path, ked_ref, n: int, representation: str) -> PvData:
-    """Recipe of ``summary_sections._section_ihe_ked_curves`` for one n,
-    converted to Å/ps (display unit only; histogram bins are the Å/ps
-    ``IHE_KED_HIST_*`` grid already)."""
+    """The committed ihe_ked curve recipe for one n, speeds in Å/ps.
+
+    Experiment: the exported ``signal_{representation}_Pv`` column, smoothed
+    with the exporter's movmean window (``IHE_KED_EXP_SMOOTHING_WINDOW``,
+    NaN-aware). Simulation: the n-gate |v| (3-D) or sqrt(vx^2 + vy^2) (2-D)
+    histogram on the ``IHE_KED_HIST_*`` grid, moving mean
+    ``HIST_SMOOTHING_WINDOW``, peak-normalized; markers at v(<E>). Used by
+    B2-3 / B2-4 and the summaries' KED-shape page (``common/thesis_panels``).
+    """
     if representation not in ("2d", "3d"):
         raise ValueError(f"representation must be '2d' or '3d', got {representation!r}")
     curve = load_ihe_ked_curve(ked_dir, n)
@@ -687,7 +693,8 @@ def draw_ke_ratio(ax, d: KEData, st: dict) -> None:
 
 
 def draw_ke_residual(ax, d: KEData, st: dict) -> None:
-    """Profiled residuals z (scored chi^2 bins) -- the ``_section_detected_ke_anatomy`` panel."""
+    """Profiled residuals z (scored chi^2 bins): sim hot > 0, cold < 0, the two
+    correlated bands profiled out."""
     s = d.chi2_score
     hot, cold = st["z_colors"]
     ax.bar(s.n, s.z_profiled, width=0.8, edgecolor="black", linewidth=0.4,
@@ -705,8 +712,8 @@ def draw_ke_residual(ax, d: KEData, st: dict) -> None:
 
 
 def draw_pv(ax, d: PvData, st: dict, *, show_legend: bool = False) -> None:
-    """One KED-shape panel -- the ``_section_ihe_ked_curves`` panel as P(E)
-    in eV (``st["x_axis"]`` "E") or P(v) in Å/ps ("v")."""
+    """One KED-shape panel (``pv_data``) as P(E) in eV (``st["x_axis"]`` "E")
+    or P(v) in Å/ps ("v")."""
     energy = st["x_axis"] == "E"
     t = ked_traces(d, st["x_axis"], st["e_min_eV"])
     if st["show_exp_raw"]:

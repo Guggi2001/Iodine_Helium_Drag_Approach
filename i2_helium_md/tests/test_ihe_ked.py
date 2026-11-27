@@ -389,18 +389,33 @@ class TestRunSummaryIHeKedSections:
         assert all(a.get_ylim()[0] == 0.0 for a in fig.axes)
         plt.close("all")
 
-    def test_curves_sections_build_both_representations(self):
+    def test_ked_shapes_page_builds_n0_to_n7(self):
+        # the run summary draws the B2-3 KED shapes (3-D P(E)) for n = 0-7,
+        # legend named after the run; the smoke ion fills the n = 0-2 gates
         import matplotlib.pyplot as plt
         mod = _load_run_summary_module()
         ked_ref = load_ihe_ked_reference(REFERENCE_CSV)
-        for representation in ("2d", "3d"):
-            fig = mod._section_ihe_ked_curves(
-                _smoke_ion(), IHE_KED_DIR, ked_ref, representation
-            )
-            assert fig is not None
-            # 2x2 grid, n = 4 panel dropped -- no dead sixth axis.
-            assert len(fig.axes) == 4
-        plt.close("all")
+        fig = mod.section_ked_shapes(_smoke_ion(), IHE_KED_DIR, ked_ref,
+                                     sim_label="smoke_run")
+        try:
+            assert [ax.get_title() for ax in fig.axes] == [f"$n = {n}$" for n in range(8)]
+            labels = [t.get_text() for leg in fig.legends for t in leg.get_texts()]
+            assert "Simulation (smoke_run)" in labels
+            assert "$N = 2$" in [t.get_text() for t in fig.axes[0].texts]
+        finally:
+            plt.close("all")
+
+    def test_roster_has_no_2d_or_speed_pages(self):
+        from types import SimpleNamespace
+        mod = _load_run_summary_module()
+        args = SimpleNamespace(run_dir=Path("smoke_run"), ihe_ked_dir=None,
+                               paper_v2_ref_dir=None, paper_cov_ref_dir=None)
+        labels = [label for label, _ in mod._sections(
+            args=args, cfg=None, ion=_smoke_ion(), neutral=None, hedft=None,
+            ked_ref=None, abundance=None)]
+        assert "ked_shapes_3d" in labels
+        assert not any("2d" in lab or "mass_resolved" in lab
+                       or "ihe_ked_curves" in lab for lab in labels), labels
 
     def test_mass_spectrum_with_abundance_builds(self):
         import matplotlib.pyplot as plt
@@ -418,6 +433,51 @@ class TestRunSummaryIHeKedSections:
         mod = _load_run_summary_module()
         assert not hasattr(mod, "_section_radial_velocity")
         assert not hasattr(mod, "VMI_REF_HE_PATH")
+
+
+class TestRunSummaryBoltzmann:
+    """The Boltzmann page on a fixed initial state (legacy_9A_N2000: every
+    molecule at r = 4.5 Å, spread 2.7e-15 Å) used to raise in ``ax.hist``
+    ("Too many bins for data range"); it now marks the one radius."""
+
+    @staticmethod
+    def _cfg():
+        from types import SimpleNamespace
+        return SimpleNamespace(binding_energy_molecule_K=50.0, T_particles_K=0.37,
+                               potential_steepness_molecule=1.0)
+
+    @staticmethod
+    def _ion_at_radius(radii_A):
+        import dataclasses
+        ion = _smoke_ion()
+        n = ion.num_molecules
+        x = np.zeros_like(ion.positions_x)
+        x[:n, 0] = radii_A
+        return dataclasses.replace(ion, positions_x=x)
+
+    def test_fixed_start_marks_the_one_radius(self):
+        import matplotlib.pyplot as plt
+        mod = _load_run_summary_module()
+        ion = self._ion_at_radius([4.5, 4.5 + 1e-15, 4.5 + 2.7e-15])
+        fig = mod._section_boltzmann(self._cfg(), ion)
+        try:
+            ax = fig.axes[0]
+            assert not ax.patches                      # no histogram bars
+            marks = [ln for ln in ax.lines if "all 3 molecules" in ln.get_label()]
+            assert len(marks) == 1
+            assert marks[0].get_xdata()[0] == pytest.approx(4.5, abs=1e-12)
+        finally:
+            plt.close(fig)
+
+    def test_sampled_start_keeps_the_histogram(self):
+        import matplotlib.pyplot as plt
+        mod = _load_run_summary_module()
+        ion = self._ion_at_radius([5.0, 12.0, 20.0])
+        fig = mod._section_boltzmann(self._cfg(), ion)
+        try:
+            assert len(fig.axes[0].patches) == 40
+        finally:
+            plt.close(fig)
 
 
 class TestNanAwareMovingMean:

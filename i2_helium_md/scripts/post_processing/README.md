@@ -48,6 +48,17 @@ Point `RUN_DIR` at a finished run.
 | `plot_detection_summary` | every in-scope panel of the **detected** ensemble (`detection.npz`) in one PDF, plus the ion energy budget; the summary for biphasic runs, including pooled containers | `B2_N6000_pooled` | `<run>/figures/detection_summary.pdf` + PNGs |
 | `plot_hedft_comparison` | scores a deterministic, fixed-`m_eff` drag run against the HeDFT/TDDFT reference inside the extraction window (the Tier-0 step), and plots the full trajectory | `tier0_18A_B2` | printed scores, on screen |
 
+`plot_detection_summary` is drawn in the thesis style (`common/thesis_style`)
+at the thesis text width; colour maps are embedded as images in the PDF.
+Two of its pages are the B2 thesis figures' own panels (`common/thesis_panels`,
+the `thesis/tier2_b2_thesis_figure` data and draw layer):
+the per-bin mean-KE ratio (`detected_ke_ratio`, panel (b) of `b2_2_mean_ke`,
+right after the split mean-KE page) and the KED shapes for n = 0–7
+(`detected_ked_shapes_3d`, `b2_3_ked_shapes` as 3-D P(E); the n = 5–7 curve
+exports are not verified). Only the 3-D curves are shown: the distributions
+are anisotropic, so the 2-D detector projections do not compare shapes. The
+VMI, polar and cov pages stay as diagnostics for further work.
+
 The one MD-window section of `plot_detection_summary` is the **ion energy
 budget** (`ion_energy_budget`): the five ledger terms of
 [docs/physics.md](../../docs/physics.md) §4 over the MD window (stored samples marked, with the
@@ -69,7 +80,7 @@ only. The other MD-window panels of `plot_run_summary` are left out on purpose:
 
 | Script | What it shows | Output in `<run>/figures/` |
 |---|---|---|
-| `plot_run_summary` | every in-scope panel of the MD window (`ion.npz`) in one PDF: energy balances, temperature, mass spectrum, KE against `ihe_ked`, paper overlays, radial evolution, pair distances, HeDFT comparison, Boltzmann overlay | `run_summary.pdf` + PNGs |
+| `plot_run_summary` | every in-scope panel of the MD window (`ion.npz`) in one PDF, in the thesis style: energy balances, temperature, mass spectrum, KE against `ihe_ked` (mean KE, and the KED shapes for n = 0–7 as 3-D P(E), `common/thesis_panels`; no 2-D projections), paper overlays, radial evolution, pair distances, HeDFT comparison, Boltzmann overlay | `run_summary.pdf` + PNGs |
 | `plot_experimental_comparison` | I⁺He and I⁺He₂ final-velocity histograms against the `vmi_summary` VMI references | on screen |
 | `plot_legacy_hedft_comparison` | port of `legacy_matlab_repository/single_pulse_simulation/HeDFT_comparison/simulation_image_only_trajectories.m`: MD distance and speed trajectories against HeDFT/TDDFT (default `legacy_9A_N2000`); replaced for the drag laws by `diagnostics/plot_hedft_comparison` | on screen |
 | `plot_paper_v2` | port of `post_process_single_pulse_paper_IplusHe_comparison.m` | `paper_v2_*.png` |
@@ -95,4 +106,5 @@ angular-covariance recipes on the detected ensemble
 | Module | What it holds | Used by |
 |---|---|---|
 | `thesis_style` | one palette, font and size for every thesis figure | `thesis/`, `diagnostics/plot_hedft_comparison` |
-| `summary_sections` | the detector-facing section builders and their constants | `legacy_diagnostics/plot_run_summary`, `diagnostics/plot_detection_summary`, several `thesis/` scripts |
+| `summary_sections` | the detector-facing section builders and their constants, the ledger palette, the PDF colour-map rasterizer | `legacy_diagnostics/plot_run_summary`, `diagnostics/plot_detection_summary`, several `thesis/` scripts |
+| `thesis_panels` | the B2 thesis panels as summary pages: KED shapes for n = 0–7, per-bin mean-KE ratio | `legacy_diagnostics/plot_run_summary`, `diagnostics/plot_detection_summary` |

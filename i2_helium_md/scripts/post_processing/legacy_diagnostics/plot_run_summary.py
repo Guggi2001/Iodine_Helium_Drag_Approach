@@ -25,8 +25,16 @@ The following legacy scripts are consolidated here:
 The legacy ``simulation_image.m`` velocity overlay against the
 ``vmi_summary`` CSVs was retired 2026-07-14 in favor of the frozen
 ``data/reference/ihe_ked/`` per-fragment reference (mean-KE table +
-trusted 2-D/3-D curves for n = 0..4); see
+per-fragment curves); see
 ``docs/superpowers/specs/2026-07-14-ihe-ked-run-summary-design.md`` (tag thesis-final).
+The curves are drawn as the KED shapes of the B2 thesis figure for n = 0-7
+(``common/thesis_panels``: 3-D P(E), peak-normalized). Only the 3-D
+representation is shown: the ion distributions are anisotropic, so the 2-D
+detector projections do not compare shapes.
+
+Every page is drawn in the thesis style (``common/thesis_style``: Palatino
+via ``FIG_RC``, the shared palette and font sizes, the thesis text width);
+colour maps are embedded as images in the PDF (``rasterize_meshes``).
 
 Out of scope (deferred per CLAUDE.md): Abel inversion, pump-probe,
 effusive / gas-phase comparison, live-debug 3D animations.
@@ -60,7 +68,6 @@ PROJECT_ROOT = Path(__file__).resolve().parents[3]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-import matplotlib  # noqa: E402
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 from matplotlib.backends.backend_pdf import PdfPages  # noqa: E402
@@ -86,18 +93,15 @@ from i2_helium_md.presets import require_run  # noqa: E402
 # this script, plot_detection_summary.py and the thesis figures alike) live in
 # scripts/post_processing/common/.
 
-from scripts.post_processing.common.summary_sections import (  # noqa: E402, F401  -- the four constants
-    # and _nan_aware_moving_mean are re-exported through this module's
-    # namespace; the test_ihe_ked pin tests read _nan_aware_moving_mean here.
-    HIST_SMOOTHING_WINDOW,
-    IHE_KED_EXP_SMOOTHING_WINDOW,
-    IHE_KED_HIST_NUM_BINS,
-    IHE_KED_HIST_V_MAX_APS,
+from scripts.post_processing.common.summary_sections import (  # noqa: E402, F401  -- _nan_aware_moving_mean
+    # is re-exported through this module's namespace; the test_ihe_ked pin
+    # tests read it here.
+    LEDGER_COLORS,
+    LEDGER_TERMS,
+    PDF_RASTER_DPI,
     _SectionSkipped,
     _nan_aware_moving_mean,
-    _section_ihe_ked_curves,
     _section_ihe_ked_mean_energy,
-    _section_mass_resolved,
     _section_mass_spectrum,
     _section_paper_cov_angular,
     _section_paper_cov_phi_distribution,
@@ -106,6 +110,19 @@ from scripts.post_processing.common.summary_sections import (  # noqa: E402, F40
     _section_paper_cov_traces,
     _section_paper_v2_polar,
     _section_paper_v2_vmi,
+    rasterize_meshes,
+)
+from scripts.post_processing.common.thesis_panels import section_ked_shapes  # noqa: E402
+from scripts.post_processing.common.thesis_style import (  # noqa: E402
+    CONTRAST_COLOR,
+    FIG_RC,
+    FONT,
+    HEDFT_V1_LINE,
+    HEDFT_V2_LINE,
+    LIT_COLOR,
+    SIM_COLOR,
+    TEXTWIDTH_IN,
+    style_axis,
 )
 
 
@@ -116,6 +133,10 @@ from scripts.post_processing.common.summary_sections import (  # noqa: E402, F40
 PAIR_DIST_NUM_BINS = 100
 TIME_HEATMAP_N_SLICES = 60
 TIME_HEATMAP_N_R_BINS = 100
+# Initial radii spread [Å] at or below which the molecules count as starting
+# at one radius (Boltzmann page): far below any sampled spread (Å scale),
+# far above floating-point noise of a fixed start (~1e-15 Å).
+INITIAL_RADIUS_SPREAD_TOL_A = 1e-9
 
 
 # =============================================================================
@@ -219,76 +240,12 @@ def main() -> int:
     )
 
     print(f"[run_summary] writing {pdf_path}")
-    with PdfPages(pdf_path) as pdf:
-        sections = [
-            ("metadata", lambda: _section_metadata(cfg, ion, neutral, args)),
-        ]
-        if neutral is not None:
-            sections += [
-                ("neutral_energy_balance",
-                 lambda: _section_neutral_energy(neutral)),
-            ]
-        sections += [
-            ("ion_energy_balance",
-             lambda: _section_ion_energy(ion)),
-            ("ion_temperature_diagnostic",
-             lambda: _section_temperature(ion)),
-            ("mass_spectrum",
-             lambda: _section_mass_spectrum(ion, abundance)),
-            ("ihe_ked_mean_energy",
-             lambda: _section_ihe_ked_mean_energy(ion, ked_ref)),
-            ("ihe_ked_curves_3d",
-             lambda: _section_ihe_ked_curves(ion, ihe_ked_dir, ked_ref, "3d")),
-            ("ihe_ked_curves_2d",
-             lambda: _section_ihe_ked_curves(ion, ihe_ked_dir, ked_ref, "2d")),
-            ("paper_v2_vmi_comparison",
-             lambda: _section_paper_v2_vmi(
-                 ion, paper_v2_ref_dir, EXPERIMENTAL_NOISE_FLOOR,
-                 mass_amu=PAPER_V2_MASS_AMU)),
-            ("paper_cov_radial_distribution",
-             lambda: _section_paper_cov_radial_distribution(
-                 ion, paper_cov_ref_dir, paper_v2_ref_dir,
-                 mass_amu=PAPER_V2_MASS_AMU)),
-            ("paper_cov_phi_distribution",
-             lambda: _section_paper_cov_phi_distribution(
-                 ion, paper_cov_ref_dir, mass_amu=PAPER_V2_MASS_AMU)),
-            ("paper_v2_polar_image_comparison",
-             lambda: _section_paper_v2_polar(
-                 ion, paper_v2_ref_dir, EXPERIMENTAL_NOISE_FLOOR,
-                 mass_amu=PAPER_V2_MASS_AMU)),
-            ("mass_resolved_velocities",
-             lambda: _section_mass_resolved(ion)),
-            ("radial_evolution_heatmap",
-             lambda: _section_radial_evolution(ion)),
-            ("interparticle_distance_histogram",
-             lambda: _section_pair_distance(ion)),
-            ("paper_cov_angular_pair_cov",
-             lambda: _section_paper_cov_angular(
-                 ion, paper_cov_ref_dir, mass_amu=PAPER_V2_MASS_AMU)),
-            ("paper_cov_radial_pair_cov",
-             lambda: _section_paper_cov_radial(
-                 ion, paper_cov_ref_dir, mass_amu=PAPER_V2_MASS_AMU)),
-            ("paper_cov_pair_cov_traces",
-             lambda: _section_paper_cov_traces(
-                 ion, paper_cov_ref_dir, mass_amu=PAPER_V2_MASS_AMU)),
-        ]
-        if neutral is not None and hedft is not None:
-            sections += [
-                ("hedft_neutral_comparison",
-                 lambda: _section_hedft_neutral(neutral, hedft)),
-            ]
-        if hedft is not None:
-            sections += [
-                ("hedft_ion_comparison",
-                 lambda: _section_hedft_ion(ion, hedft)),
-            ]
-        if cfg is not None:
-            sections += [
-                ("boltzmann_overlay_initial",
-                 lambda: _section_boltzmann(cfg, ion)),
-            ]
-
-        for label, builder in sections:
+    # thesis_style font (Palatino) around figure creation and saving only
+    with plt.rc_context(FIG_RC), PdfPages(pdf_path) as pdf:
+        for label, builder in _sections(
+            args=args, cfg=cfg, ion=ion, neutral=neutral, hedft=hedft,
+            ked_ref=ked_ref, abundance=abundance,
+        ):
             try:
                 fig = builder()
             except _SectionSkipped as skip:
@@ -296,7 +253,8 @@ def main() -> int:
                 continue
             if fig is None:
                 continue
-            pdf.savefig(fig)
+            rasterize_meshes(fig)
+            pdf.savefig(fig, dpi=PDF_RASTER_DPI)
             fig.savefig(out_dir / f"{label}.png", dpi=150)
             plt.close(fig)
             print(f"[run_summary] wrote {label}")
@@ -306,16 +264,100 @@ def main() -> int:
     return 0
 
 
+def _sections(*, args, cfg, ion, neutral, hedft, ked_ref, abundance):
+    """The document roster, in order: (label, builder) pairs. Sections whose
+    input is missing (no neutral checkpoint, no HeDFT reference, no cfg.json)
+    are left out; a builder whose reference is ``None`` raises
+    ``_SectionSkipped``."""
+    sections = [
+        ("metadata", lambda: _section_metadata(cfg, ion, neutral, args)),
+    ]
+    if neutral is not None:
+        sections += [
+            ("neutral_energy_balance",
+             lambda: _section_neutral_energy(neutral)),
+        ]
+    sections += [
+        ("ion_energy_balance",
+         lambda: _section_ion_energy(ion)),
+        ("ion_temperature_diagnostic",
+         lambda: _section_temperature(ion)),
+        ("mass_spectrum",
+         lambda: _section_mass_spectrum(ion, abundance)),
+        ("ihe_ked_mean_energy",
+         lambda: _section_ihe_ked_mean_energy(ion, ked_ref)),
+        ("ked_shapes_3d",
+         lambda: section_ked_shapes(ion, args.ihe_ked_dir, ked_ref,
+                                    sim_label=args.run_dir.name)),
+        ("paper_v2_vmi_comparison",
+         lambda: _section_paper_v2_vmi(
+             ion, args.paper_v2_ref_dir, EXPERIMENTAL_NOISE_FLOOR,
+             mass_amu=PAPER_V2_MASS_AMU)),
+        ("paper_cov_radial_distribution",
+         lambda: _section_paper_cov_radial_distribution(
+             ion, args.paper_cov_ref_dir, args.paper_v2_ref_dir,
+             mass_amu=PAPER_V2_MASS_AMU)),
+        ("paper_cov_phi_distribution",
+         lambda: _section_paper_cov_phi_distribution(
+             ion, args.paper_cov_ref_dir, mass_amu=PAPER_V2_MASS_AMU)),
+        ("paper_v2_polar_image_comparison",
+         lambda: _section_paper_v2_polar(
+             ion, args.paper_v2_ref_dir, EXPERIMENTAL_NOISE_FLOOR,
+             mass_amu=PAPER_V2_MASS_AMU)),
+        ("radial_evolution_heatmap",
+         lambda: _section_radial_evolution(ion)),
+        ("interparticle_distance_histogram",
+         lambda: _section_pair_distance(ion)),
+        ("paper_cov_angular_pair_cov",
+         lambda: _section_paper_cov_angular(
+             ion, args.paper_cov_ref_dir, mass_amu=PAPER_V2_MASS_AMU)),
+        ("paper_cov_radial_pair_cov",
+         lambda: _section_paper_cov_radial(
+             ion, args.paper_cov_ref_dir, mass_amu=PAPER_V2_MASS_AMU)),
+        ("paper_cov_pair_cov_traces",
+         lambda: _section_paper_cov_traces(
+             ion, args.paper_cov_ref_dir, mass_amu=PAPER_V2_MASS_AMU)),
+    ]
+    if neutral is not None and hedft is not None:
+        sections += [
+            ("hedft_neutral_comparison",
+             lambda: _section_hedft_neutral(neutral, hedft)),
+        ]
+    if hedft is not None:
+        sections += [
+            ("hedft_ion_comparison",
+             lambda: _section_hedft_ion(ion, hedft)),
+        ]
+    if cfg is not None:
+        sections += [
+            ("boltzmann_overlay_initial",
+             lambda: _section_boltzmann(cfg, ion)),
+        ]
+    return sections
+
+
 # =============================================================================
 # Section builders (window-only; detector-facing builders live in
-# summary_sections.py)
+# summary_sections.py). Thesis style (common/thesis_style) at the text width.
 # =============================================================================
-def _section_metadata(cfg, ion, neutral, args) -> plt.Figure:
-    fig, ax = plt.subplots(figsize=(8.5, 6.0), constrained_layout=True)
-    ax.axis("off")
-    ax.set_title(f"Run summary -- {args.run_dir.name}")
+def _finish(ax, title: str | None = None, *, legend: bool | str = False) -> None:
+    """Shared axis finish: thesis title / tick / label sizes, optional legend
+    (``True`` = best location, or a matplotlib location string)."""
+    if title:
+        ax.set_title(title, fontsize=FONT["title_fontsize"])
+    if legend:
+        ax.legend(frameon=False, fontsize=FONT["legend_fontsize"],
+                  loc="best" if legend is True else legend)
+    style_axis(ax)
 
-    lines: list[str] = [f"run_dir = {args.run_dir}"]
+
+def _section_metadata(cfg, ion, neutral, args) -> plt.Figure:
+    # Fixed placement, no layout engine: the text block is the whole page.
+    fig = plt.figure(figsize=(TEXTWIDTH_IN, 5.0))
+    fig.text(0.5, 0.97, f"Run summary — {args.run_dir.name}",
+             ha="center", va="top", fontsize=FONT["title_fontsize"])
+
+    lines: list[str] = [f"run_dir = {_shown_path(args.run_dir)}"]
     if cfg is not None:
         cfg_dict = asdict(cfg)
         for key in (
@@ -341,54 +383,54 @@ def _section_metadata(cfg, ion, neutral, args) -> plt.Figure:
     )
     refs = []
     if args.hedft_ref:
-        refs.append(f"HeDFT: {args.hedft_ref}")
+        refs.append(f"HeDFT: {_shown_path(args.hedft_ref)}")
     if args.ihe_ked_dir:
-        refs.append(f"IHe KED (mean-KE + curves): {args.ihe_ked_dir}")
+        refs.append(f"IHe KED (mean-KE + curves): {_shown_path(args.ihe_ked_dir)}")
     if args.abundance_ref_path:
-        refs.append(f"I+He_n abundance: {args.abundance_ref_path}")
+        refs.append(f"I+He_n abundance: {_shown_path(args.abundance_ref_path)}")
     if args.paper_v2_ref_dir:
-        refs.append(f"paper-v2 ref dir: {args.paper_v2_ref_dir}")
+        refs.append(f"paper-v2 ref dir: {_shown_path(args.paper_v2_ref_dir)}")
     if args.paper_cov_ref_dir:
-        refs.append(f"paper-cov ref dir: {args.paper_cov_ref_dir}")
+        refs.append(f"paper-cov ref dir: {_shown_path(args.paper_cov_ref_dir)}")
     if refs:
         lines.append("references:")
         lines.extend(f"  {r}" for r in refs)
 
-    ax.text(
-        0.0, 1.0, "\n".join(lines),
-        family="monospace", fontsize=9,
-        verticalalignment="top",
-    )
+    fig.text(0.04, 0.90, "\n".join(lines), family="monospace",
+             fontsize=FONT["annot_fontsize"] - 1.0, verticalalignment="top")
     return fig
+
+
+def _shown_path(path) -> str:
+    """``path`` relative to the repository when inside it (fits the page)."""
+    try:
+        return Path(path).resolve().relative_to(PROJECT_ROOT).as_posix()
+    except ValueError:
+        return str(path)
 
 
 def _section_neutral_energy(neutral) -> plt.Figure:
     totals = neutral_energy_totals(neutral)
-    fig, ax = plt.subplots(figsize=(8.0, 4.5), constrained_layout=True)
-    ax.plot(totals.time_ps, totals.E_kin_eV, label=r"$E_{kin}$")
-    ax.plot(totals.time_ps, totals.E_pot_eV, label=r"$E_{pot}$")
-    ax.plot(totals.time_ps, totals.E_dissip_eV, label=r"$E_{dissip}$")
+    fig, ax = plt.subplots(figsize=(TEXTWIDTH_IN, 3.4), constrained_layout=True)
+    for (name, label), color in zip(LEDGER_TERMS[:3], LEDGER_COLORS):
+        ax.plot(totals.time_ps, getattr(totals, f"{name}_eV"), color=color,
+                label=label)
     ax.plot(totals.time_ps, totals.E_system_eV, "k", label=r"$E_{system}$")
-    ax.set(title="Neutral energy balance", xlabel="t / ps", ylabel="E / eV")
-    ax.legend(frameon=False)
+    ax.set(xlabel=r"Time $t$ / ps", ylabel="Energy / eV")
+    _finish(ax, "Neutral energy balance", legend=True)
     return fig
 
 
 def _section_ion_energy(ion) -> plt.Figure:
     totals = ion_energy_totals(ion)
-    fig, ax = plt.subplots(figsize=(8.0, 4.5), constrained_layout=True)
-    ax.plot(totals.time_ps, totals.E_kin_eV, label=r"$E_{kin}$")
-    ax.plot(totals.time_ps, totals.E_pot_eV, label=r"$E_{pot}$")
-    ax.plot(totals.time_ps, totals.E_dissip_eV, label=r"$E_{dissip}$")
-    if totals.E_mass_transfer_eV is not None:
-        ax.plot(totals.time_ps, totals.E_mass_transfer_eV,
-                label=r"$E_{mass\,transfer}$")
-    if totals.E_int_eV is not None:
-        ax.plot(totals.time_ps, totals.E_int_eV, label=r"$E_{int}$")
+    fig, ax = plt.subplots(figsize=(TEXTWIDTH_IN, 3.4), constrained_layout=True)
+    for (name, label), color in zip(LEDGER_TERMS, LEDGER_COLORS):
+        values = getattr(totals, f"{name}_eV")
+        if values is not None:              # E_mass_transfer / E_int may be absent
+            ax.plot(totals.time_ps, values, color=color, label=label)
     ax.plot(totals.time_ps, totals.E_system_eV, "k", label=r"$E_{system}$")
-    ax.set(title="Ion energy balance (per molecule)",
-           xlabel="t / ps", ylabel="E / eV")
-    ax.legend(frameon=False, loc="best")
+    ax.set(xlabel=r"Time $t$ / ps", ylabel="Energy / eV per molecule")
+    _finish(ax, "Ion energy balance (per molecule)", legend=True)
     return fig
 
 
@@ -399,20 +441,22 @@ def _section_temperature(ion) -> plt.Figure:
         raise _SectionSkipped("no collision rows in temperature_diagnostic")
     t = ion.time_ps[valid]
     td = td[valid]
-    fig, ax_left = plt.subplots(figsize=(8.5, 4.5), constrained_layout=True)
+    fig, ax_left = plt.subplots(figsize=(TEXTWIDTH_IN, 3.4), constrained_layout=True)
     ax_right = ax_left.twinx()
-    ax_left.plot(t, td[:, 0], label=r"actual $\langle T'/T\rangle$")
-    ax_left.plot(t, td[:, 1], "--",
+    ax_left.plot(t, td[:, 0], color=SIM_COLOR, label=r"Actual $\langle T'/T\rangle$")
+    ax_left.plot(t, td[:, 1], "--", color=CONTRAST_COLOR,
                  label=r"$\langle T'/T\rangle$ from mass ratio")
-    ax_right.plot(t, td[:, 2] * 180.0 / np.pi, color="tab:red",
+    ax_right.plot(t, td[:, 2] * 180.0 / np.pi, color=LIT_COLOR,
                   label=r"$\langle\theta\rangle$")
-    ax_left.set(title="Ion temperature diagnostic",
-                xlabel="t / ps", ylabel=r"$\langle T'/T\rangle$")
-    ax_right.set_ylabel(r"$\theta_{lab}$ / deg")
+    ax_left.set(xlabel=r"Time $t$ / ps", ylabel=r"$\langle T'/T\rangle$")
+    ax_right.set_ylabel(r"$\theta_\mathrm{lab}$ / deg")
     h1, l1 = ax_left.get_legend_handles_labels()
     h2, l2 = ax_right.get_legend_handles_labels()
     ax_left.legend(h1 + h2, l1 + l2, loc="center left",
-                   bbox_to_anchor=(0.0, 0.5), frameon=False)
+                   bbox_to_anchor=(0.0, 0.5), frameon=False,
+                   fontsize=FONT["legend_fontsize"])
+    _finish(ax_left, "Ion temperature diagnostic")
+    style_axis(ax_right)
     return fig
 
 
@@ -431,50 +475,48 @@ def _section_radial_evolution(ion) -> plt.Figure:
         ))
     else:
         t_edges = np.array([t_c[0] - 0.5, t_c[0] + 0.5])
-    fig, ax = plt.subplots(figsize=(9.0, 5.0), constrained_layout=True)
+    fig, ax = plt.subplots(figsize=(TEXTWIDTH_IN, 3.8), constrained_layout=True)
     pcm = ax.pcolormesh(
         t_edges, ev.r_edges_A, ev.counts.T,
         shading="flat", cmap="viridis",
     )
-    ax.set(title="Radial distribution evolution |r|(t)",
-           xlabel="t / ps", ylabel=r"|r| / $\mathrm{\AA}$")
-    fig.colorbar(pcm, ax=ax, label="count")
+    ax.set(xlabel=r"Time $t$ / ps", ylabel=r"Radius $|r|$ / Å")
+    _finish(ax, r"Radial distribution evolution $|r|(t)$")
+    cbar = fig.colorbar(pcm, ax=ax, label="Count")
+    style_axis(cbar.ax)
     return fig
 
 
 def _section_pair_distance(ion) -> plt.Figure:
     h = interparticle_distance_histogram(ion, num_bins=PAIR_DIST_NUM_BINS)
-    fig, ax = plt.subplots(figsize=(8.0, 4.0), constrained_layout=True)
-    ax.plot(h.bin_centers_A, h.counts)
-    ax.set(title="Final per-molecule I-I separation",
-           xlabel=r"|r$_a$ - r$_b$| / $\mathrm{\AA}$",
-           ylabel="count")
+    fig, ax = plt.subplots(figsize=(TEXTWIDTH_IN, 3.2), constrained_layout=True)
+    ax.plot(h.bin_centers_A, h.counts, color=SIM_COLOR)
+    ax.set(xlabel=r"Separation $|r_a - r_b|$ / Å", ylabel="Count")
+    _finish(ax, "Final per-molecule I–I separation")
     return fig
 
 
 def _section_hedft_neutral(neutral, hedft) -> plt.Figure:
     cmp1 = compare_neutral_to_hedft(neutral, hedft, atom="I1")
     cmp2 = compare_neutral_to_hedft(neutral, hedft, atom="I2")
-    fig, axes = plt.subplots(1, 2, figsize=(11.0, 4.5),
+    fig, axes = plt.subplots(1, 2, figsize=(TEXTWIDTH_IN, 3.4),
                              constrained_layout=True)
     ax_v, ax_z = axes
-    ax_v.plot(cmp1.t_overlap_ps, cmp1.v_md_z_Aps, label="MD I1")
-    ax_v.plot(cmp1.t_overlap_ps, cmp1.v_hedft_z_Aps, "--", label="HeDFT I1")
-    ax_v.plot(cmp2.t_overlap_ps, cmp2.v_md_z_Aps, label="MD I2")
-    ax_v.plot(cmp2.t_overlap_ps, cmp2.v_hedft_z_Aps, "--", label="HeDFT I2")
-    ax_v.set(title=("Neutral v_z(t)  rmse(I1)="
-                    f"{cmp1.rmse_velocity_Aps:.3f} A/ps"),
-             xlabel="t / ps", ylabel=r"$v_z$ / $\mathrm{\AA}/\mathrm{ps}$")
-    ax_v.legend(frameon=False)
+    ax_v.plot(cmp1.t_overlap_ps, cmp1.v_md_z_Aps, color=SIM_COLOR, label="MD I1")
+    ax_v.plot(cmp1.t_overlap_ps, cmp1.v_hedft_z_Aps, label="HeDFT I1", **HEDFT_V1_LINE)
+    ax_v.plot(cmp2.t_overlap_ps, cmp2.v_md_z_Aps, color=CONTRAST_COLOR, label="MD I2")
+    ax_v.plot(cmp2.t_overlap_ps, cmp2.v_hedft_z_Aps, label="HeDFT I2", **HEDFT_V2_LINE)
+    ax_v.set(xlabel=r"Time $t$ / ps", ylabel=r"Velocity $v_z$ / Å ps$^{-1}$")
+    _finish(ax_v, f"Neutral $v_z(t)$, RMSE(I1) = {cmp1.rmse_velocity_Aps:.3f} Å/ps",
+            legend=True)
 
-    ax_z.plot(cmp1.t_overlap_ps, cmp1.z_md_A, label="MD I1")
-    ax_z.plot(cmp1.t_overlap_ps, cmp1.z_hedft_A, "--", label="HeDFT I1")
-    ax_z.plot(cmp2.t_overlap_ps, cmp2.z_md_A, label="MD I2")
-    ax_z.plot(cmp2.t_overlap_ps, cmp2.z_hedft_A, "--", label="HeDFT I2")
-    ax_z.set(title=(f"z(t) from cumtrapz(v_z)  rmse(I1)="
-                    f"{cmp1.rmse_position_A:.3f} A"),
-             xlabel="t / ps", ylabel=r"z / $\mathrm{\AA}$")
-    ax_z.legend(frameon=False)
+    ax_z.plot(cmp1.t_overlap_ps, cmp1.z_md_A, color=SIM_COLOR, label="MD I1")
+    ax_z.plot(cmp1.t_overlap_ps, cmp1.z_hedft_A, label="HeDFT I1", **HEDFT_V1_LINE)
+    ax_z.plot(cmp2.t_overlap_ps, cmp2.z_md_A, color=CONTRAST_COLOR, label="MD I2")
+    ax_z.plot(cmp2.t_overlap_ps, cmp2.z_hedft_A, label="HeDFT I2", **HEDFT_V2_LINE)
+    ax_z.set(xlabel=r"Time $t$ / ps", ylabel=r"Position $z$ / Å")
+    _finish(ax_z, f"$z(t)$ from cumtrapz($v_z$), RMSE(I1) = {cmp1.rmse_position_A:.3f} Å",
+            legend=True)
     return fig
 
 
@@ -482,23 +524,24 @@ def _section_hedft_ion(ion, hedft) -> plt.Figure:
     dist = compare_distance(ion, hedft)
     v1 = compare_velocity_magnitude(ion, hedft, atom="I1")
     v2 = compare_velocity_magnitude(ion, hedft, atom="I2")
-    fig, axes = plt.subplots(1, 2, figsize=(11.0, 4.5),
+    fig, axes = plt.subplots(1, 2, figsize=(TEXTWIDTH_IN, 3.4),
                              constrained_layout=True)
     ax_d, ax_v = axes
-    ax_d.plot(dist.t_overlap_ps, dist.md_on_hedft_grid, label="MD")
-    ax_d.plot(dist.t_overlap_ps, dist.hedft_on_overlap, "--", label="HeDFT")
-    ax_d.set(title=f"I-I distance, RMSE={dist.rmse:.3f} A",
-             xlabel="t / ps", ylabel=r"R / $\mathrm{\AA}$")
-    ax_d.legend(frameon=False)
+    ax_d.plot(dist.t_overlap_ps, dist.md_on_hedft_grid, color=SIM_COLOR, label="MD")
+    ax_d.plot(dist.t_overlap_ps, dist.hedft_on_overlap, label="HeDFT", **HEDFT_V1_LINE)
+    ax_d.set(xlabel=r"Time $t$ / ps", ylabel=r"Distance $R$ / Å")
+    _finish(ax_d, f"I–I distance, RMSE = {dist.rmse:.3f} Å", legend=True)
 
-    ax_v.plot(v1.t_overlap_ps, v1.md_on_hedft_grid, label="MD |v_I1|")
-    ax_v.plot(v1.t_overlap_ps, v1.hedft_on_overlap, "--", label="HeDFT |v_I1|")
-    ax_v.plot(v2.t_overlap_ps, v2.md_on_hedft_grid, label="MD |v_I2|")
-    ax_v.plot(v2.t_overlap_ps, v2.hedft_on_overlap, "--", label="HeDFT |v_I2|")
-    ax_v.set(title=(f"|v|(t), RMSE I1={v1.rmse:.3f}, "
-                    f"I2={v2.rmse:.3f} A/ps"),
-             xlabel="t / ps", ylabel=r"|v| / $\mathrm{\AA}/\mathrm{ps}$")
-    ax_v.legend(frameon=False)
+    ax_v.plot(v1.t_overlap_ps, v1.md_on_hedft_grid, color=SIM_COLOR, label=r"MD $|v_{I1}|$")
+    ax_v.plot(v1.t_overlap_ps, v1.hedft_on_overlap, label=r"HeDFT $|v_{I1}|$",
+              **HEDFT_V1_LINE)
+    ax_v.plot(v2.t_overlap_ps, v2.md_on_hedft_grid, color=CONTRAST_COLOR,
+              label=r"MD $|v_{I2}|$")
+    ax_v.plot(v2.t_overlap_ps, v2.hedft_on_overlap, label=r"HeDFT $|v_{I2}|$",
+              **HEDFT_V2_LINE)
+    ax_v.set(xlabel=r"Time $t$ / ps", ylabel=r"Speed $|v|$ / Å ps$^{-1}$")
+    _finish(ax_v, f"$|v|(t)$, RMSE I1 = {v1.rmse:.3f}, I2 = {v2.rmse:.3f} Å/ps",
+            legend=True)
     return fig
 
 
@@ -525,16 +568,21 @@ def _section_boltzmann(cfg, ion) -> plt.Figure:
         + ion.positions_y[:n, 0] ** 2
         + ion.positions_z[:n, 0] ** 2
     )
-    fig, ax = plt.subplots(figsize=(8.0, 4.5), constrained_layout=True)
-    if r_init.size > 0:
-        ax.hist(r_init, bins=40, density=True, alpha=0.4,
-                label="initial |r| histogram")
-    ax.plot(curve.r_grid_A, curve.density,
-            label=f"Boltzmann T={cfg.T_particles_K:.2f} K, "
-                  f"R={droplet_radius:.1f} A")
-    ax.set(title="Initial population vs Boltzmann reference",
-           xlabel=r"|r| / $\mathrm{\AA}$", ylabel=r"density / $1/\mathrm{\AA}$")
-    ax.legend(frameon=False)
+    fig, ax = plt.subplots(figsize=(TEXTWIDTH_IN, 3.4), constrained_layout=True)
+    if r_init.size > 0 and np.ptp(r_init) <= INITIAL_RADIUS_SPREAD_TOL_A:
+        # A fixed initial state (the HeDFT comparison runs): every molecule
+        # starts at one radius, a range 40 histogram bins cannot split.
+        ax.axvline(float(np.mean(r_init)), color=SIM_COLOR, linewidth=1.4,
+                   label=rf"Initial $|r|$ = {np.mean(r_init):.2f} Å "
+                         f"(all {r_init.size} molecules)")
+    elif r_init.size > 0:
+        ax.hist(r_init, bins=40, density=True, alpha=0.4, color=SIM_COLOR,
+                label=r"Initial $|r|$ histogram")
+    ax.plot(curve.r_grid_A, curve.density, color="black",
+            label=f"Boltzmann $T$ = {cfg.T_particles_K:.2f} K, "
+                  f"$R$ = {droplet_radius:.1f} Å")
+    ax.set(xlabel=r"Radius $|r|$ / Å", ylabel=r"Density / Å$^{-1}$")
+    _finish(ax, "Initial population vs Boltzmann reference", legend=True)
     return fig
 
 

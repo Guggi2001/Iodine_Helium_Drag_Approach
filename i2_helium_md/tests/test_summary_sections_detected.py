@@ -10,8 +10,10 @@ duplicated conventions):
   suppressed/bare bin) + solvated branch vs the abundance reference;
 * ``_section_detected_ked_mean_energy`` — detected per-n mean KE vs the
   ihe_ked reference under the committed error model, χ²_med and the
-  mean-legacy χ² annotated;
-* ``_section_detected_ke_anatomy`` — per-bin profiled residuals z (the §4z read).
+  mean-legacy χ² annotated.
+
+Both are drawn in the thesis style (experiment ``EXP_COLOR``, simulation
+``SIM_COLOR``, thesis text width).
 
 Synthetic inputs reuse the ``test_tier2_confirmation`` builders — tiny
 in-memory ``DetectionResult`` / reference objects, no production
@@ -108,23 +110,36 @@ class TestDetectedSectionBuilders:
         with pytest.raises(mod._SectionSkipped):
             mod._section_detected_ked_mean_energy(_synthetic_read(), None)
 
-    def test_ke_anatomy_renders(self):
-        _, ked = _synthetic_refs()
-        fig = mod._section_detected_ke_anatomy(_synthetic_read(), ked)
-        assert isinstance(fig, plt.Figure)
+    def test_thesis_style_colours_and_width(self):
+        from scripts.post_processing.common.thesis_style import (
+            EXP_COLOR, SIM_COLOR, TEXTWIDTH_IN,
+        )
+        from matplotlib.colors import to_hex
+        abundance, ked = _synthetic_refs()
+        for fig in (mod._section_detected_size_distribution(_synthetic_read(), abundance),
+                    mod._section_detected_ked_mean_energy(_synthetic_read(), ked)):
+            try:
+                assert fig.get_size_inches()[0] == pytest.approx(TEXTWIDTH_IN)
+                drawn = set()
+                for ax in fig.axes:
+                    drawn |= {to_hex(p.get_facecolor()) for p in ax.patches}
+                    drawn |= {to_hex(ln.get_color()) for ln in ax.lines}
+                assert EXP_COLOR in drawn and SIM_COLOR in drawn, drawn
+            finally:
+                plt.close(fig)
+
+
+def test_stage_note_is_stamped_below_the_axes():
+    """The summaries' stage notes: stamped as figure text, with a strip
+    reserved under a constrained layout so it never covers axis labels."""
+    fig, _ = plt.subplots(figsize=(4.0, 2.0), constrained_layout=True)
+    try:
+        mod._apply_stage_note(fig, "detected ensemble")
+        assert "detected ensemble" in _fig_text(fig)
+        rect = fig.get_layout_engine().get()["rect"]
+        assert rect[1] == pytest.approx(0.2 / 2.0)      # 0.2 in of a 2 in figure
+    finally:
         plt.close(fig)
-
-    def test_ke_anatomy_skips_without_reference(self):
-        with pytest.raises(mod._SectionSkipped):
-            mod._section_detected_ke_anatomy(_synthetic_read(), None)
-
-
-def test_mass_resolved_stamps_the_stage_note():
-    """plot_detection_summary passes its detected-ensemble note here."""
-    from tests.test_ihe_ked import _smoke_ion
-    fig = mod._section_mass_resolved(_smoke_ion(), stage_note="detected ensemble")
-    assert "detected ensemble" in _fig_text(fig)
-    plt.close(fig)
 
 
 class TestMedianAnchorConvention:

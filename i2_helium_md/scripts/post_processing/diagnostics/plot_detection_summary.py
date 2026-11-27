@@ -20,6 +20,17 @@ stay under-dispersed until the noise tier is built.
 This document has **no legacy mode**: a run dir without ``detection.npz``
 raises ``FileNotFoundError``.
 
+Every page is drawn in the thesis style (``common/thesis_style``: Palatino
+via ``FIG_RC``, the shared palette and font sizes, the thesis text width).
+Two pages are the thesis B2 figures' own panels (``common/thesis_panels``,
+the ``thesis/tier2_b2_thesis_figure`` data and draw layer; nothing re-derived):
+the per-bin mean-KE ratio (panel (b) of ``b2_2_mean_ke``), right after the
+split mean-KE page, and the KED shapes (``b2_3_ked_shapes``: 3-D P(E),
+experiment raw + movmean vs simulation, peak-normalized) for n = 0-7. Only
+the 3-D representation is shown: the ion distributions are anisotropic, so
+the 2-D detector projections do not compare shapes. The VMI, polar and cov
+pages stay as diagnostics.
+
 The one MD-window section is the ion energy budget: the 5-term ledger over
 the MD window (member runs, which keep ``ion.npz``) and the same five terms
 at detection (every run), with the stage-boundary and total residuals. The other
@@ -74,12 +85,12 @@ from i2_helium_md.simulation.detection_stage import (  # noqa: E402
 from i2_helium_md.presets import require_run  # noqa: E402
 
 from scripts.post_processing.common.summary_sections import (  # noqa: E402
+    LEDGER_COLORS,
+    LEDGER_TERMS,
+    PDF_RASTER_DPI,
     _SectionSkipped,
-    _section_detected_ke_anatomy,
     _section_detected_ked_mean_energy,
     _section_detected_size_distribution,
-    _section_ihe_ked_curves,
-    _section_mass_resolved,
     _section_paper_cov_angular,
     _section_paper_cov_phi_distribution,
     _section_paper_cov_radial,
@@ -87,6 +98,17 @@ from scripts.post_processing.common.summary_sections import (  # noqa: E402
     _section_paper_cov_traces,
     _section_paper_v2_polar,
     _section_paper_v2_vmi,
+    rasterize_meshes,
+)
+from scripts.post_processing.common.thesis_panels import (  # noqa: E402
+    section_ke_ratio,
+    section_ked_shapes,
+)
+from scripts.post_processing.common.thesis_style import (  # noqa: E402
+    FIG_RC,
+    FONT,
+    TEXTWIDTH_IN,
+    style_axis,
 )
 
 # =============================================================================
@@ -140,12 +162,17 @@ def _section_detection_metadata(run_dir, cfg, det, read) -> plt.Figure:
     """Stage-identity cover page: times, per-reason census, scored
     totals, and the physics knobs from the authoritative cfg.json
     (the F3 convention — knobs are never parsed from the dir tag)."""
-    fig, ax = plt.subplots(figsize=(8.5, 6.0), constrained_layout=True)
-    ax.axis("off")
-    ax.set_title(f"Detection summary -- {Path(run_dir).name}")
+    # Fixed placement, no layout engine: the text block is the whole page.
+    fig = plt.figure(figsize=(TEXTWIDTH_IN, 5.0))
+    fig.text(0.5, 0.97, f"Detection summary — {Path(run_dir).name}",
+             ha="center", va="top", fontsize=FONT["title_fontsize"])
+    try:
+        shown_dir = Path(run_dir).resolve().relative_to(PROJECT_ROOT).as_posix()
+    except ValueError:                       # a run outside the repository
+        shown_dir = str(run_dir)
 
     lines: list[str] = [
-        f"run_dir = {run_dir}",
+        f"run_dir = {shown_dir}",
         "stage: DETECTION (terminal detector ensemble)",
         f"  t_handover = {det.t_handover_ps:.1f} ps",
         f"  t_detect   = {det.detection_time_ps:.0f} ps "
@@ -173,23 +200,14 @@ def _section_detection_metadata(run_dir, cfg, det, read) -> plt.Figure:
     else:
         lines.append("no cfg.json found")
 
-    ax.text(0.0, 1.0, "\n".join(lines), family="monospace", fontsize=9,
-            verticalalignment="top")
+    fig.text(0.04, 0.90, "\n".join(lines), family="monospace",
+             fontsize=FONT["annot_fontsize"], verticalalignment="top")
     return fig
 
 
 # =============================================================================
 # Ion energy budget
 # =============================================================================
-_LEDGER_TERMS = (
-    ("E_kin", r"$E_{kin}$"),
-    ("E_pot", r"$E_{pot}$"),
-    ("E_dissip", r"$E_{dissip}$"),
-    ("E_mass_transfer", r"$E_{mass\,transfer}$"),
-    ("E_int", r"$E_{int}$"),
-)
-
-
 def _section_ion_energy_budget(det, ion, *, dt_ion_ps=None) -> plt.Figure:
     """The 5-term ledger (docs/physics.md §4), per molecule, in eV.
 
@@ -206,23 +224,26 @@ def _section_ion_energy_budget(det, ion, *, dt_ion_ps=None) -> plt.Figure:
     with a note that the MD-window ledger is not stored.
     """
     detected = detected_energy_totals(det)
-    names = [name for name, _ in _LEDGER_TERMS]
-    colors = [f"C{i}" for i in range(len(names))]
+    names = [name for name, _ in LEDGER_TERMS]
+    colors = LEDGER_COLORS
     det_values = [getattr(detected, f"{name}_eV") for name in names]
+    title_size = FONT["title_fontsize"]
 
     if ion is None:
-        fig, ax_end = plt.subplots(figsize=(6.0, 4.5), constrained_layout=True)
+        fig, ax_end = plt.subplots(figsize=(TEXTWIDTH_IN, 3.6),
+                                   constrained_layout=True)
     else:
         fig, (ax_md, ax_end) = plt.subplots(
-            1, 2, figsize=(12.5, 5.0), constrained_layout=True,
-            gridspec_kw={"width_ratios": (3, 1)})
+            1, 2, figsize=(TEXTWIDTH_IN, 4.0), constrained_layout=True,
+            gridspec_kw={"width_ratios": (3, 2)})
 
     x = np.arange(len(names))
-    ax_end.bar(x, det_values, color=colors, alpha=0.75, label="detected")
-    ax_end.set_xticks(x, [label for _, label in _LEDGER_TERMS], rotation=30)
-    ax_end.set_ylabel("E / eV per molecule")
+    ax_end.bar(x, det_values, color=colors, alpha=0.75, label="Detected")
+    ax_end.set_xticks(x, [label for _, label in LEDGER_TERMS], rotation=30)
+    ax_end.set_ylabel("Energy / eV per molecule")
     ax_end.set_title(
-        f"detected, t_detect = {detected.detection_time_ps / 1e6:.2f} µs")
+        rf"Detected, $t_\mathrm{{detect}}$ = {detected.detection_time_ps / 1e6:.2f} µs",
+        fontsize=title_size)
     lines = [rf"$\Sigma$ detected = {detected.E_system_eV:.4f} eV"]
 
     top = max(det_values)
@@ -231,12 +252,14 @@ def _section_ion_energy_budget(det, ion, *, dt_ion_ps=None) -> plt.Figure:
                      "(no ion.npz); see the member runs")
         ax_end.set_title("Ion energy budget at detection "
                          "(all ions, per molecule)\n"
-                         f"t_detect = {detected.detection_time_ps / 1e6:.2f} µs")
+                         rf"$t_\mathrm{{detect}}$ = "
+                         f"{detected.detection_time_ps / 1e6:.2f} µs",
+                         fontsize=title_size)
     else:
         totals = ion_energy_totals(ion)
         # Markers on every stored sample: the lines between them are not
         # resolved (ion.npz stores every k-th integrator step).
-        for (name, label), color in zip(_LEDGER_TERMS, colors):
+        for (name, label), color in zip(LEDGER_TERMS, colors):
             ax_md.plot(totals.time_ps, getattr(totals, f"{name}_eV"),
                        ".-", markersize=3, color=color, label=label)
         ax_md.plot(totals.time_ps, totals.E_system_eV, "k.-", markersize=3,
@@ -245,31 +268,36 @@ def _section_ion_energy_budget(det, ion, *, dt_ion_ps=None) -> plt.Figure:
         # linear up to 1 ps, logarithmic beyond.
         ax_md.set_xscale("symlog", linthresh=1.0)
         ax_md.set_xlim(0.0, float(totals.time_ps[-1]))
-        ax_md.set(xlabel="t / ps", ylabel="E / eV per molecule",
-                  title=f"MD window, 0 - {totals.time_ps[-1]:.0f} ps "
-                        "(linear to 1 ps, log beyond)")
-        ax_md.legend(frameon=False, fontsize=8, loc="center right")
-        ax_md.text(0.99, 0.02, _sampling_note(totals.time_ps, dt_ion_ps),
-                   transform=ax_md.transAxes, fontsize=8, ha="right",
-                   va="bottom", color="grey")
+        ax_md.set(xlabel=r"Time $t$ / ps", ylabel="Energy / eV per molecule")
+        ax_md.set_title(f"MD window, 0–{totals.time_ps[-1]:.0f} ps "
+                        "(linear to 1 ps, log beyond)\n"
+                        f"{_sampling_note(totals.time_ps, dt_ion_ps)}",
+                        fontsize=title_size)
+        # below both panels: inside the MD panel the legend covers the curves
+        fig.legend(*ax_md.get_legend_handles_labels(), loc="outside lower center",
+                   ncols=6, frameon=False, fontsize=FONT["legend_fontsize"])
+        style_axis(ax_md)
 
         md_end = [float(getattr(totals, f"{name}_eV")[-1]) for name in names]
         ax_end.plot(x, md_end, "o", markerfacecolor="none",
                     markeredgecolor="k", label="MD end")
-        ax_end.legend(frameon=False, fontsize=8, loc="center right")
+        ax_end.legend(frameon=False, fontsize=FONT["legend_fontsize"],
+                      loc="center right")
         top = max(top, max(md_end))
         boundary = detected.E_system_eV - float(totals.E_system_eV[-1])
         total = detected.E_system_eV - float(totals.E_system_eV[0])
-        lines.append(rf"stage boundary: $\Sigma$ det $-$ $\Sigma$ MD end "
-                     f"= {boundary:.1e} eV")
-        lines.append(rf"total: $\Sigma$ det $-$ $E_{{system}}(0)$ "
-                     f"= {1e3 * total:.2f} meV")
-        fig.suptitle("Ion energy budget (all ions, per molecule)")
+        lines.append(rf"stage boundary ($\Sigma$ det $-$ $\Sigma$ MD end):"
+                     f" {boundary:.1e} eV")
+        lines.append(rf"total ($\Sigma$ det $-$ $E_{{system}}(0)$):"
+                     f" {1e3 * total:.2f} meV")
+        fig.suptitle("Ion energy budget (all ions, per molecule)",
+                     fontsize=title_size)
 
     # Headroom above the tallest bar so the text block never covers a bar.
     ax_end.set_ylim(0.0, 1.45 * top if top > 0 else 1.0)
     ax_end.text(0.02, 0.98, "\n".join(lines), transform=ax_end.transAxes,
-                fontsize=8, va="top", ha="left")
+                fontsize=FONT["annot_fontsize"] - 1.0, va="top", ha="left")
+    style_axis(ax_end)
     return fig
 
 
@@ -339,16 +367,11 @@ def _sections(*, run_dir, cfg, det, read, view, ked_dir, ked_ref,
          lambda: _section_detected_size_distribution(read, abundance)),
         ("detected_ihe_ked_mean_energy",
          lambda: _section_detected_ked_mean_energy(read, ked_ref)),
-        ("detected_ke_anatomy",
-         lambda: _section_detected_ke_anatomy(read, ked_ref)),
-        ("detected_ihe_ked_curves_3d",
-         lambda: _section_ihe_ked_curves(
-             view, ked_dir, ked_ref, "3d", stage_note=_DETECTED_NOTE)),
-        ("detected_ihe_ked_curves_2d",
-         lambda: _section_ihe_ked_curves(
-             view, ked_dir, ked_ref, "2d", stage_note=_DETECTED_NOTE)),
-        ("detected_mass_resolved_velocities",
-         lambda: _section_mass_resolved(view, stage_note=_DETECTED_NOTE)),
+        ("detected_ke_ratio",
+         lambda: section_ke_ratio(read, ked_ref)),
+        ("detected_ked_shapes_3d",
+         lambda: section_ked_shapes(view, ked_dir, ked_ref,
+                                    stage_note=_DETECTED_NOTE)),
         ("detected_paper_v2_vmi",
          lambda: _section_paper_v2_vmi(
              view, paper_v2_ref_dir, EXPERIMENTAL_NOISE_FLOOR,
@@ -406,7 +429,8 @@ def main(run_dir: Path | None = None) -> int:
     pdf_path = out_dir / "detection_summary.pdf"
 
     print(f"[detection_summary] writing {pdf_path}")
-    with PdfPages(pdf_path) as pdf:
+    # thesis_style font (Palatino) around figure creation and saving only
+    with plt.rc_context(FIG_RC), PdfPages(pdf_path) as pdf:
         for label, builder in _sections(
             run_dir=run_dir, cfg=cfg, det=det, read=read, view=view,
             ked_dir=ked_dir, ked_ref=ked_ref, abundance=abundance,
@@ -420,7 +444,8 @@ def main(run_dir: Path | None = None) -> int:
                 continue
             if fig is None:
                 continue
-            pdf.savefig(fig)
+            rasterize_meshes(fig)
+            pdf.savefig(fig, dpi=PDF_RASTER_DPI)
             fig.savefig(out_dir / f"{label}.png", dpi=150)
             plt.close(fig)
             print(f"[detection_summary] wrote {label}")
