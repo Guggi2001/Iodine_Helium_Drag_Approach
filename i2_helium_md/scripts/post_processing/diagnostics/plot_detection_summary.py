@@ -20,6 +20,17 @@ stay under-dispersed until the noise tier is built.
 This document has **no legacy mode**: a run dir without ``detection.npz``
 raises ``FileNotFoundError``.
 
+The one MD-window section is the ion energy budget: the 5-term ledger over
+the MD window (member runs, which keep ``ion.npz``) and the same five terms
+at detection (every run), with the stage-boundary and total residuals. The other
+panels of the legacy run summary are left out on purpose: the temperature
+diagnostic and the neutral balance are empty in drag runs (no collisions,
+a 0.01 ps neutral stage), the radial heatmap and final pair distances
+carry nothing the budget and the detected panels do not, the HeDFT
+comparison has no matching single-trajectory reference for a sampled
+ensemble (``plot_hedft_comparison`` scores the Tier-0 runs), and the
+Boltzmann overlay assumes one droplet radius.
+
 Edit the ``USER SETTINGS`` block below and run the script (e.g. from
 PyCharm)::
 
@@ -45,10 +56,13 @@ import numpy as np  # noqa: E402
 from matplotlib.backends.backend_pdf import PdfPages  # noqa: E402
 
 from i2_helium_md.postprocess import (  # noqa: E402
+    detected_energy_totals,
     detected_ensemble_view,
+    ion_energy_totals,
     load_he_abundance_reference,
     load_ihe_ked_reference,
 )
+from i2_helium_md.simulation.run_directory import RunDirectory  # noqa: E402
 from i2_helium_md.postprocess.scoring.tier2_confirmation import (  # noqa: E402
     knob_columns_from_cfg,
     read_confirmation_detection,
@@ -165,6 +179,118 @@ def _section_detection_metadata(run_dir, cfg, det, read) -> plt.Figure:
 
 
 # =============================================================================
+# Ion energy budget
+# =============================================================================
+_LEDGER_TERMS = (
+    ("E_kin", r"$E_{kin}$"),
+    ("E_pot", r"$E_{pot}$"),
+    ("E_dissip", r"$E_{dissip}$"),
+    ("E_mass_transfer", r"$E_{mass\,transfer}$"),
+    ("E_int", r"$E_{int}$"),
+)
+
+
+def _section_ion_energy_budget(det, ion, *, dt_ion_ps=None) -> plt.Figure:
+    """The 5-term ledger (docs/physics.md §4), per molecule, in eV.
+
+    Energies are summed over all 2N ions (droplet-retained included: the
+    ledger is a conservation check, not the detected-observable selection)
+    and divided by N, as in ``ion_energy_totals``.
+
+    With an ion checkpoint (member runs): the five terms and E_system over the
+    MD window, each stored sample marked, with a note on the storage interval
+    (``dt_ion_ps``, the integrator step from cfg.json, is quoted when given);
+    on the right the terms at t_detect as bars, with the MD-end values as
+    hollow markers, and the stage-boundary and total residuals as text.
+    Without one (pooled containers keep no ion.npz): the detected terms only,
+    with a note that the MD-window ledger is not stored.
+    """
+    detected = detected_energy_totals(det)
+    names = [name for name, _ in _LEDGER_TERMS]
+    colors = [f"C{i}" for i in range(len(names))]
+    det_values = [getattr(detected, f"{name}_eV") for name in names]
+
+    if ion is None:
+        fig, ax_end = plt.subplots(figsize=(6.0, 4.5), constrained_layout=True)
+    else:
+        fig, (ax_md, ax_end) = plt.subplots(
+            1, 2, figsize=(12.5, 5.0), constrained_layout=True,
+            gridspec_kw={"width_ratios": (3, 1)})
+
+    x = np.arange(len(names))
+    ax_end.bar(x, det_values, color=colors, alpha=0.75, label="detected")
+    ax_end.set_xticks(x, [label for _, label in _LEDGER_TERMS], rotation=30)
+    ax_end.set_ylabel("E / eV per molecule")
+    ax_end.set_title(
+        f"detected, t_detect = {detected.detection_time_ps / 1e6:.2f} µs")
+    lines = [rf"$\Sigma$ detected = {detected.E_system_eV:.4f} eV"]
+
+    top = max(det_values)
+    if ion is None:
+        lines.append("MD-window ledger not stored in pooled containers\n"
+                     "(no ion.npz); see the member runs")
+        ax_end.set_title("Ion energy budget at detection "
+                         "(all ions, per molecule)\n"
+                         f"t_detect = {detected.detection_time_ps / 1e6:.2f} µs")
+    else:
+        totals = ion_energy_totals(ion)
+        # Markers on every stored sample: the lines between them are not
+        # resolved (ion.npz stores every k-th integrator step).
+        for (name, label), color in zip(_LEDGER_TERMS, colors):
+            ax_md.plot(totals.time_ps, getattr(totals, f"{name}_eV"),
+                       ".-", markersize=3, color=color, label=label)
+        ax_md.plot(totals.time_ps, totals.E_system_eV, "k.-", markersize=3,
+                   label=r"$E_{system}$")
+        # The ledger moves within the first ~10 ps of a 500 ps window:
+        # linear up to 1 ps, logarithmic beyond.
+        ax_md.set_xscale("symlog", linthresh=1.0)
+        ax_md.set_xlim(0.0, float(totals.time_ps[-1]))
+        ax_md.set(xlabel="t / ps", ylabel="E / eV per molecule",
+                  title=f"MD window, 0 - {totals.time_ps[-1]:.0f} ps "
+                        "(linear to 1 ps, log beyond)")
+        ax_md.legend(frameon=False, fontsize=8, loc="center right")
+        ax_md.text(0.99, 0.02, _sampling_note(totals.time_ps, dt_ion_ps),
+                   transform=ax_md.transAxes, fontsize=8, ha="right",
+                   va="bottom", color="grey")
+
+        md_end = [float(getattr(totals, f"{name}_eV")[-1]) for name in names]
+        ax_end.plot(x, md_end, "o", markerfacecolor="none",
+                    markeredgecolor="k", label="MD end")
+        ax_end.legend(frameon=False, fontsize=8, loc="center right")
+        top = max(top, max(md_end))
+        boundary = detected.E_system_eV - float(totals.E_system_eV[-1])
+        total = detected.E_system_eV - float(totals.E_system_eV[0])
+        lines.append(rf"stage boundary: $\Sigma$ det $-$ $\Sigma$ MD end "
+                     f"= {boundary:.1e} eV")
+        lines.append(rf"total: $\Sigma$ det $-$ $E_{{system}}(0)$ "
+                     f"= {1e3 * total:.2f} meV")
+        fig.suptitle("Ion energy budget (all ions, per molecule)")
+
+    # Headroom above the tallest bar so the text block never covers a bar.
+    ax_end.set_ylim(0.0, 1.45 * top if top > 0 else 1.0)
+    ax_end.text(0.02, 0.98, "\n".join(lines), transform=ax_end.transAxes,
+                fontsize=8, va="top", ha="left")
+    return fig
+
+
+def _sampling_note(time_ps, dt_ion_ps) -> str:
+    """'stored every 0.16 ps (16 x dt_ion = 0.01 ps)', from the stored time axis.
+
+    The interval is the median spacing of ``time_ps`` [ps]; the step count is
+    quoted only when ``dt_ion_ps`` is given and divides it to within 1e-6.
+    """
+    interval = float(np.median(np.diff(time_ps)))
+    note = f"stored every {interval:.3g} ps"
+    if dt_ion_ps:
+        steps = interval / float(dt_ion_ps)
+        if abs(steps - round(steps)) < 1e-6:
+            note += f" ({round(steps)} × dt_ion = {float(dt_ion_ps):.3g} ps)"
+        else:
+            note += f" (dt_ion = {float(dt_ion_ps):.3g} ps)"
+    return note
+
+
+# =============================================================================
 # Wiring
 # =============================================================================
 def _load_inputs(run_dir: Path):
@@ -191,12 +317,24 @@ def _load_inputs(run_dir: Path):
     return det, read, view, cfg
 
 
+def _load_ion_or_none(run_dir: Path):
+    """The ion checkpoint of a member run, or ``None`` for a pooled
+    container (which keeps only ``detection.npz``)."""
+    run_dir = Path(run_dir)
+    if not (run_dir / "ion.npz").exists():
+        return None
+    return RunDirectory(run_dir).load_ion()
+
+
 def _sections(*, run_dir, cfg, det, read, view, ked_dir, ked_ref,
-              abundance, paper_v2_ref_dir, paper_cov_ref_dir):
+              abundance, paper_v2_ref_dir, paper_cov_ref_dir, ion=None):
     """The §4 roster, in order: (label, builder) pairs."""
     return [
         ("detection_metadata",
          lambda: _section_detection_metadata(run_dir, cfg, det, read)),
+        ("ion_energy_budget",
+         lambda: _section_ion_energy_budget(
+             det, ion, dt_ion_ps=(cfg or {}).get("dt_ion"))),
         ("detected_size_distribution",
          lambda: _section_detected_size_distribution(read, abundance)),
         ("detected_ihe_ked_mean_energy",
@@ -245,6 +383,7 @@ def _sections(*, run_dir, cfg, det, read, view, ked_dir, ked_ref,
 def main(run_dir: Path | None = None) -> int:
     run_dir = require_run(Path(RUN_DIR if run_dir is None else run_dir), "gen_thesis_laws.py")
     det, read, view, cfg = _load_inputs(run_dir)
+    ion = _load_ion_or_none(run_dir)
 
     ked_dir = Path(IHE_KED_REFERENCE_DIR) if IHE_KED_REFERENCE_DIR else None
     ked_ref = (
@@ -272,7 +411,7 @@ def main(run_dir: Path | None = None) -> int:
             run_dir=run_dir, cfg=cfg, det=det, read=read, view=view,
             ked_dir=ked_dir, ked_ref=ked_ref, abundance=abundance,
             paper_v2_ref_dir=paper_v2_ref_dir,
-            paper_cov_ref_dir=paper_cov_ref_dir,
+            paper_cov_ref_dir=paper_cov_ref_dir, ion=ion,
         ):
             try:
                 fig = builder()

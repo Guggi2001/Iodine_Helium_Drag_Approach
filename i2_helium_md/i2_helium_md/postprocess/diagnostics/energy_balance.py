@@ -9,8 +9,12 @@ of ``post_process_single_pulse_paper_v3.m`` (azimuthal phi histogram,
 line 314; final ion mass spectrum, line 397) that don't require
 polar VMI image data.
 
-All functions are pure: they take a ``NeutralCheckpoint`` or
-``IonCheckpoint`` and return numpy arrays. No plotting, no I/O.
+``detected_energy_totals`` closes the same ledger at detection, from a
+``DetectionResult``, for the ion energy budget of ``plot_detection_summary``.
+
+All functions are pure: they take a ``NeutralCheckpoint``,
+``IonCheckpoint`` or ``DetectionResult`` and return numpy arrays or floats.
+No plotting, no I/O.
 """
 
 from __future__ import annotations
@@ -21,6 +25,7 @@ import numpy as np
 
 from ...physics.constants import U
 from ...simulation.checkpoint import IonCheckpoint, NeutralCheckpoint
+from ...simulation.detection_stage import DetectionResult
 
 
 # ===========================================================================
@@ -160,6 +165,55 @@ def ion_ledger_closure(ckpt: IonCheckpoint) -> LedgerClosure:
         E_system_eV=e_sys,
         residual_eV=residual,
         max_abs_residual_eV=float(np.max(np.abs(residual))),
+    )
+
+
+# ===========================================================================
+# The ledger at detection
+# ===========================================================================
+@dataclass
+class DetectedEnergyTotals:
+    """The five ledger terms at detection, per molecule [eV].
+
+    ``E_system_eV`` is their sum. It should equal the ion-stage
+    ``E_system_eV`` at the handover up to float round-off: the detection
+    stage moves energy between the terms but adds none (docs/physics.md §4).
+    """
+    detection_time_ps: float
+    E_kin_eV: float
+    E_pot_eV: float
+    E_dissip_eV: float
+    E_mass_transfer_eV: float
+    E_int_eV: float
+    E_system_eV: float
+
+
+def detected_energy_totals(det: DetectionResult) -> DetectedEnergyTotals:
+    """Per-molecule ledger terms of a detection result.
+
+    Parameters
+    ----------
+    det : DetectionResult
+        Holds the per-ion terminal ledger arrays
+        ``E_{kin,pot,dissip,mass_transfer,int}_detected_eV``, shape (2N,), eV.
+
+    Returns
+    -------
+    DetectedEnergyTotals
+        Each term summed over **all** 2N ions and divided by N, the
+        convention of :func:`ion_energy_totals`. Droplet-retained ions are
+        included: the ledger is a conservation check over every ion, not the
+        detected-observable selection.
+    """
+    n = float(det.num_molecules)
+    terms = {
+        name: float(np.sum(getattr(det, f"{name}_detected_eV")) / n)
+        for name in ("E_kin", "E_pot", "E_dissip", "E_mass_transfer", "E_int")
+    }
+    return DetectedEnergyTotals(
+        detection_time_ps=float(np.max(det.detection_time_ps)),
+        **{f"{k}_eV": v for k, v in terms.items()},
+        E_system_eV=sum(terms.values()),
     )
 
 

@@ -45,12 +45,25 @@ Point `RUN_DIR` at a finished run.
 
 | Script | What it shows | Default run | Output |
 |---|---|---|---|
-| `plot_detection_summary` | every in-scope panel of the **detected** ensemble (`detection.npz`) in one PDF; the summary for biphasic runs, including pooled containers | `B2_N6000_pooled` | `<run>/figures/detection_summary.pdf` + PNGs |
+| `plot_detection_summary` | every in-scope panel of the **detected** ensemble (`detection.npz`) in one PDF, plus the ion energy budget; the summary for biphasic runs, including pooled containers | `B2_N6000_pooled` | `<run>/figures/detection_summary.pdf` + PNGs |
 | `plot_hedft_comparison` | scores a deterministic, fixed-`m_eff` drag run against the HeDFT/TDDFT reference inside the extraction window (the Tier-0 step), and plots the full trajectory | `tier0_18A_B2` | printed scores, on screen |
 
-Open item: `plot_detection_summary` draws no MD-window panels (energy balance,
-temperature, radial evolution, pair distances, HeDFT comparison, Boltzmann
-overlay). For a biphasic run those are not drawn anywhere at present.
+The one MD-window section of `plot_detection_summary` is the **ion energy
+budget** (`ion_energy_budget`): the five ledger terms of
+[docs/physics.md](../../docs/physics.md) §4 over the MD window (stored samples marked, with the
+storage interval noted), and the same terms at detection, with the
+stage-boundary residual (Σ detected − Σ MD end) and the total one (Σ detected − E_system(0)). Member runs
+show all of it; pooled containers keep no `ion.npz` and show the detected terms
+only. The other MD-window panels of `plot_run_summary` are left out on purpose:
+
+- temperature diagnostic: per hard-sphere collision, empty in drag runs;
+- neutral energy balance: the neutral stage of a biphasic run is 0.01 ps;
+- radial evolution, final pair distances: the ions leave the droplet within
+  ~10 ps of a 500 ps window; the budget (E_pot → 0) and the detected panels
+  carry the result, and `thesis/tier2_g13_shed_timing` the exit timing;
+- HeDFT comparison: one fixed-mass TDDFT trajectory does not match a sampled
+  ensemble; the drag laws are compared in `plot_hedft_comparison`;
+- Boltzmann overlay: assumes one droplet radius, the members sample 27–102 Å.
 
 ## `legacy_diagnostics/`: fixed-mass runs only
 

@@ -72,6 +72,7 @@ def _detection():
 
 ROSTER = (
     "detection_metadata",
+    "ion_energy_budget",
     "detected_size_distribution",
     "detected_ihe_ked_mean_energy",
     "detected_ke_anatomy",

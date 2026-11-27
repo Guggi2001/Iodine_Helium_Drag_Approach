@@ -16,10 +16,12 @@ from .diagnostics.compare_trajectories import (
     compare_velocity_magnitude,
 )
 from .diagnostics.energy_balance import (
+    DetectedEnergyTotals,
     EnergyTotals,
     LedgerClosure,
     MassSpectrum,
     PhiHistogram,
+    detected_energy_totals,
     ion_energy_totals,
     ion_ledger_closure,
     mass_spectrum,
@@ -167,6 +169,8 @@ __all__ = [
     "ion_energy_totals",
     "LedgerClosure",
     "ion_ledger_closure",
+    "DetectedEnergyTotals",
+    "detected_energy_totals",
     "PhiHistogram",
     "phi_histogram",
     "MassSpectrum",
