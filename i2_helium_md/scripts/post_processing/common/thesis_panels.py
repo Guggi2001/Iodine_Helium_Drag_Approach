@@ -87,8 +87,10 @@ KED_SHAPES_STYLE: dict = {
     "n_values": (0, 1, 2, 3, 4, 5, 6, 7),
     "figsize": (TEXTWIDTH_IN, 9.0),
     # n = 0: the 3-D columns end at the 6.1 eV edge of the speed window
-    # (legacy_ked_shapes_figure); n = 1-6 as B2-3; n = 7 as n = 6
-    "e_xlim_by_n": {0: (0.0, 6.0), **FIG_B2_3["e_xlim_by_n"], 7: (0.0, 1.0)},
+    # (legacy_ked_shapes_figure); n = 3 to 2.0 eV as there, so the legacy
+    # tail (to ~1.8 eV) is not cut; n = 1, 2, 4-6 as B2-3; n = 7 as n = 6
+    "e_xlim_by_n": {**FIG_B2_3["e_xlim_by_n"],
+                    0: (0.0, 6.0), 3: (0.0, 2.0), 7: (0.0, 1.0)},
 }
 KED_SHAPES_NOTE: str = "n = 5-7 curve exports not verified"
 

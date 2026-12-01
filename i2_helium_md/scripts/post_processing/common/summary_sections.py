@@ -99,6 +99,11 @@ IHE_KED_EXP_SMOOTHING_WINDOW = 10
 # its own linear scale -- log-y compressed the low-n comparison where
 # the reference is strongest.
 IHE_KED_MEAN_ENERGY_SPLIT_N = 5
+# The ion counts N per simulated point form one row at this height (axes
+# fraction, text top); the data fill the lower MEAN_KE_DATA_TOP_FRACTION of
+# the axes so the row never touches a point or band.
+MEAN_KE_COUNT_ROW_Y = 0.97
+MEAN_KE_DATA_TOP_FRACTION = 0.88
 
 # Detection-stage sections (Tier-2 confirmation runs only; adjudication D4
 # option (a), log entry "PRODUCTION POINT ADJUDICATED" 2026-07-21): scorer
@@ -279,14 +284,23 @@ def _section_ihe_ked_mean_energy(ion, ked_ref) -> plt.Figure:
                 [p.mean_KE_eV for p in panel_sim],
                 yerr=[p.stat_err_mean_KE_eV for p in panel_sim],
                 fmt="s", linestyle="none", color=SIM_COLOR, markersize=4,
-                capsize=2, label=r"Simulation $\bar{E}$",
+                capsize=2, label=r"Simulation $\bar{E}$ (top row: ions $N$)",
             )
+            # one row of counts at the top, aligned with n, above the data
+            # (per-point labels overlapped at n = 10-17 and hit n = 1's point)
             for p in panel_sim:
-                ax.annotate(f"$N$ = {p.num_atoms_used}",
-                            (p.n, p.mean_KE_eV),
-                            textcoords="offset points", xytext=(0, 7),
-                            fontsize=FONT["annot_fontsize"] - 1.5,
-                            color=SIM_COLOR, ha="center")
+                ax.text(p.n, MEAN_KE_COUNT_ROW_Y, str(p.num_atoms_used),
+                        transform=ax.get_xaxis_transform(),
+                        fontsize=FONT["annot_fontsize"] - 1.5,
+                        color=SIM_COLOR, ha="center", va="top")
+            data_top = max(
+                np.max(mean[subset] * (1.0 + np.maximum(
+                    ked_ref.calib_syst_frac[subset],
+                    ked_ref.condition_syst_frac[subset]))),
+                np.max(mean[subset] + ked_ref.point_err_eV[subset]),
+                max(p.mean_KE_eV + p.stat_err_mean_KE_eV for p in panel_sim),
+            )
+            ax.set_ylim(top=data_top / MEAN_KE_DATA_TOP_FRACTION)
 
         ax.set_ylim(bottom=0.0)
         ax.set(xlabel=r"Shell size $n$", ylabel="Mean kinetic energy / eV")

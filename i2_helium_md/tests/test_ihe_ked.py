@@ -389,6 +389,41 @@ class TestRunSummaryIHeKedSections:
         assert all(a.get_ylim()[0] == 0.0 for a in fig.axes)
         plt.close("all")
 
+    def test_mean_energy_counts_form_one_row_above_the_data(self):
+        # the ion counts N are one row of plain numbers at a fixed axes
+        # height, one per simulated point in that panel, and every plotted
+        # point and error bar stays below the row (per-point labels used to
+        # overlap at n = 10-17)
+        import matplotlib.pyplot as plt
+        mod = _load_run_summary_module()
+        ked_ref = load_ihe_ked_reference(REFERENCE_CSV)
+        from scripts.post_processing.common.summary_sections import (
+            MEAN_KE_COUNT_ROW_Y,
+            MEAN_KE_DATA_TOP_FRACTION,
+        )
+        fig = mod._section_ihe_ked_mean_energy(_smoke_ion(), ked_ref)
+        try:
+            ax = fig.axes[0]                     # n = 0-4: the smoke ion fills n = 0-2
+            texts = ax.texts
+            assert [t.get_text() for t in texts] == ["2", "2", "2"]
+            assert {t.get_position()[1] for t in texts} == {MEAN_KE_COUNT_ROW_Y}
+            data_top = max(line.get_ydata().max() for line in ax.lines
+                           if len(line.get_ydata()))
+            row_bottom_data = ax.get_ylim()[1] * MEAN_KE_DATA_TOP_FRACTION
+            assert data_top <= row_bottom_data * (1 + 1e-12)   # float round-off only
+        finally:
+            plt.close("all")
+
+    def test_ked_shapes_n3_range_keeps_the_legacy_tail(self):
+        # n = 3 to 2.0 eV as legacy_ked_shapes_figure (B2-3's 1.5 eV cut the
+        # legacy tail at ~1.8 eV); the other n as B2-3, n = 0 and 7 own values
+        _load_run_summary_module()               # puts the repo on sys.path for scripts.*
+        from scripts.post_processing.common.thesis_panels import KED_SHAPES_STYLE
+        from scripts.post_processing.thesis.legacy_ked_shapes_figure import FIG_LEGACY_KED
+        xlim = KED_SHAPES_STYLE["e_xlim_by_n"]
+        assert xlim[3] == FIG_LEGACY_KED["e_xlim_by_n"][3] == (0.0, 2.0)
+        assert sorted(xlim) == list(range(8))
+
     def test_ked_shapes_page_builds_n0_to_n7(self):
         # the run summary draws the B2-3 KED shapes (3-D P(E)) for n = 0-7,
         # legend named after the run; the smoke ion fills the n = 0-2 gates
