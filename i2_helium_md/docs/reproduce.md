@@ -169,8 +169,8 @@ model lets you vary. The full guide, every setting and examples:
    calibration page of the run's own law.
 
 A law with changed coefficients is stored as `drag_bundle = "custom"`, without
-calibration stamps, and the binding and gate pairing checks warn rather than
-refuse. A fixed-mass run has no detection stage, so it has no summary.
+calibration stamps, and the binding and gate pairing checks accept it instead
+of refusing. A fixed-mass run has no detection stage, so it has no summary.
 
 ## Run directories
 

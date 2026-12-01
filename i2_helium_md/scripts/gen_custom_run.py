@@ -15,7 +15,7 @@ The drag law is the base law, optionally with single coefficients replaced
 (``COEFF_OVERRIDES``), or, with ``DRAG_FORM`` set, one of your own (``DRAG_FORM`` and
 ``DRAG_COEFFS``). A law whose coefficients you set is stored as
 ``drag_bundle = "custom"`` with no calibration stamps, and the binding and gate
-pairing checks warn instead of refusing: such a law was never calibrated against
+pairing checks accept it instead of refusing: such a law was never calibrated against
 TDDFT. The calibration page of the summary shows how it does.
 
 The run goes to ``data/runs/custom/<RUN_NAME>`` (smoke runs to
@@ -47,7 +47,6 @@ from scripts.common.custom_law import (  # noqa: E402
     accepted_pairings,
     check_run_name,
     custom_law,
-    hidden_pairing_warnings,
     with_custom_law,
 )
 
@@ -226,7 +225,7 @@ def build_custom_cfg(
     Order: the base preset (member ``s1``), ``field_values``, ``overrides``; under
     ``mass_scenario = "fixed"`` the run mass ``m_eff_amu`` is ``mass_initial_amu``;
     then the birth energy and the drag law. Not validated here (the runner
-    validates; a custom law warns there).
+    validates; it accepts a custom law's pairings).
 
     Parameters
     ----------
@@ -300,7 +299,7 @@ def build_custom_cfg(
     if law is not None:
         return with_custom_law(cfg, *law)
     # A thesis law keeps its calibration stamps; a changed binding or gate width
-    # breaks that pairing, so the guard warns instead of refusing.
+    # breaks that pairing, so the guard accepts it instead of refusing.
     if cfg.binding_energy_I_ion_eV != base.binding_energy_I_ion_eV:
         cfg = dataclasses.replace(cfg, allow_unvalidated_binding_pairing=True)
     if drag_gate_steepness(cfg) != drag_gate_steepness(base):
@@ -392,22 +391,21 @@ def main() -> int:
         run_dir = run_dir_for(RUN_NAME, smoke=smoke)
     except ValueError as exc:
         raise SystemExit(f"[custom] settings not accepted: {exc}") from None
+    try:
+        cfg.validate()
+        check_runnable(cfg, smoke=smoke)
+    except ValueError as exc:
+        raise SystemExit(f"[custom] settings not accepted: {exc}") from None
     accepted = accepted_pairings(cfg)
-    with hidden_pairing_warnings(accepted):
-        try:
-            cfg.validate()
-            check_runnable(cfg, smoke=smoke)
-        except ValueError as exc:
-            raise SystemExit(f"[custom] settings not accepted: {exc}") from None
-        if accepted:
-            print(f"[custom] {', '.join(accepted)} pairing not calibrated for this run "
-                  "and accepted; their warnings are hidden (docs/custom_run.md)")
-        _print_changes(cfg, run_dir)
-        try:
-            return _run(cfg, run_dir, smoke=smoke)
-        except RunDirectoryMismatch as exc:
-            raise SystemExit(f"[custom] {exc}\n[custom] pick a new RUN_NAME, or move "
-                             "that directory away.") from None
+    if accepted:
+        print(f"[custom] {', '.join(accepted)} pairing not calibrated for this run "
+              "and accepted (docs/custom_run.md)")
+    _print_changes(cfg, run_dir)
+    try:
+        return _run(cfg, run_dir, smoke=smoke)
+    except RunDirectoryMismatch as exc:
+        raise SystemExit(f"[custom] {exc}\n[custom] pick a new RUN_NAME, or move "
+                         "that directory away.") from None
 
 
 def _print_changes(cfg: SimConfig, run_dir: Path) -> None:

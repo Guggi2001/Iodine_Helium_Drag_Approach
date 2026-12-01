@@ -32,7 +32,6 @@ Invocation::
 from __future__ import annotations
 
 import sys
-import warnings
 from pathlib import Path
 from typing import Any
 
@@ -151,7 +150,6 @@ def build_tables() -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
 
 
 def main() -> int:
-    warnings.simplefilter("ignore", RuntimeWarning)   # documented pairing warning
     per_n, extra = build_tables()
     for r in per_n:
         print(" ".join(f"{k}={v:.4f}" if isinstance(v, float) else f"{k}={v}"

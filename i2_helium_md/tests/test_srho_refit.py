@@ -20,6 +20,7 @@ import pytest
 from i2_helium_md import SimConfig, single_pulse_N2000_drag
 from i2_helium_md import config as config_mod
 from i2_helium_md import presets as presets_mod
+from tests.test_drag_config import validate_silently
 from tests.test_drag_defaults import drag_cfg as _legacy_drag_cfg
 from i2_helium_md.config import drag_gate_steepness
 from i2_helium_md.extraction.trajectory_matching import (
@@ -198,12 +199,11 @@ class TestGateGuard:
         with pytest.raises(ValueError, match="6.5.2"):
             cfg.validate()
 
-    def test_hatch_downgrades_to_warning(self):
+    def test_hatch_accepts_silently(self):
         cfg = single_pulse_N2000_drag(
             num_molecules=2, allow_inconsistent_gate_pairing=True, **_GATE_3P5,
         )
-        with pytest.warns(RuntimeWarning, match="6.5.2"):
-            cfg.validate()
+        validate_silently(cfg)
 
     def test_matching_stamp_passes_and_mismatch_refused(self):
         coeffs = _stamped_coeffs(extraction_gate_steepness_angstrom=3.5)

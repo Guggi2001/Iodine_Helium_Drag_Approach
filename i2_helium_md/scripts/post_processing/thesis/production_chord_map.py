@@ -54,7 +54,6 @@ from __future__ import annotations
 import csv
 from pathlib import Path
 import sys
-import warnings
 
 import numpy as np
 
@@ -214,7 +213,6 @@ def _width_rows(d: dict[str, np.ndarray], ked) -> list[dict[str, float]]:
 
 
 def main() -> int:
-    warnings.simplefilter("ignore", RuntimeWarning)   # documented pairing warning
     ked = load_ihe_ked_reference(IHE_KED_REFERENCE_CSV)
     lq, CC = _decoupled_read("LQ"), _decoupled_read("CC")
     binned = {"LQ": _binned_from_ions(lq), "CC": _binned_from_ions(CC)}

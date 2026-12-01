@@ -121,7 +121,9 @@ new run can select only a current id.
     only with `mass_scenario = "fixed"` and an `m_eff_amu` within 8 amu
     (2 He) of the stamp.
   - **Where it trips.** The biphasic thesis runs trip this by construction and
-    run with `allow_inconsistent_mass_pairing = True`.
+    run with `allow_inconsistent_mass_pairing = True`, which accepts the
+    pairing silently. Without the flag the run is refused, and the message
+    names the assumption below.
   - **The defence.** Every bundle keeps its stamp of 19 He (202.954 amu). LQ
     passes calibration unchanged at 21 He, which is the production n₀ at birth
     (the ridge at m = 21). From there on the defence rests on the mass-free force law, a
@@ -136,6 +138,10 @@ new run can select only a current id.
 - **Gate pairing (§6.5.2).** The resolved gate width must equal the width the
   bundle was extracted at. `CC` was extracted at 14.2 Å, and CC runs it at
   3.5 Å with `allow_inconsistent_gate_pairing = True`.
+- **Allow flags.** Each of the three pairings is refused unless its
+  `allow_*` flag is set. A set flag accepts the pairing without a warning:
+  the preset or script that sets it says why, so a warning would carry no
+  news.
 
 ## Parameter provenance
 

@@ -658,11 +658,8 @@ def case_runs(law_dir: Path) -> dict[str, RunDirectory]:
     RunDirectoryMismatch
         A thesis run is partial, being written, or holds another model.
     """
-    from scripts.common.custom_law import PAIRING_WARNINGS, hidden_pairing_warnings
-
     law_dir = Path(law_dir)
-    with hidden_pairing_warnings(PAIRING_WARNINGS):   # building only; nothing is run
-        thesis = calibration_runs()
+    thesis = calibration_runs()
     runs = {}
     for case in CASES:
         path = law_dir / case

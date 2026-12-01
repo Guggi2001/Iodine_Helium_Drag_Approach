@@ -119,11 +119,10 @@ looks wrong, the binding is the first thing to change alongside the drag.
     too.
   - *binding*: nobody has calibrated your binding with your law.
   - *gate*: your law was never calibrated at the run's gate width.
-- **One line instead of warnings.** The check would warn about each accepted
-  pairing. The script hides exactly those warnings and prints one line
-  instead, for example `[custom] mass, binding, gate pairing not calibrated
-  for this run and accepted`. Every other warning still shows in full, so a
-  warning you do see is news.
+- **One line for what is accepted.** An allow flag accepts its pairing
+  silently, so the script prints one line instead, for example
+  `[custom] mass, binding, gate pairing not calibrated for this run and
+  accepted`. Every warning that does show is news.
 
 ## The settings, group by group
 
@@ -210,7 +209,7 @@ above).
   stops with the config's error message.
 - **Changed binding or gate on a thesis law.** If you change `ION_BINDING_EV`
   or the gate width without changing the law, the matching allow flag is set,
-  and the check warns instead of refusing.
+  and the check accepts the pairing instead of refusing.
 - **Any ensemble size.** `NUM_MOLECULES` can be any whole number N ≥ 1. The
   ion stage stores 3126 time columns at every N (every 16th step of the 500 ps
   window), so the detection stage starts from the state at exactly 500 ps.

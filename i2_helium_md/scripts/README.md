@@ -25,4 +25,4 @@ The first four, in that order, regenerate everything the thesis shows.
 | Folder | What it is for |
 |---|---|
 | `post_processing/` | the figure and table scripts; see its [README](post_processing/README.md) |
-| `common/` | modules the scripts import, not run on their own: `calibration_runs.py` (calibration configs, the stored calibration runs and their reader, a law calibrated on the spot) and `custom_law.py` (a drag law of your own and its pairing warnings). The exception is `method_b_ridge.py`, the calibration ridge fit ([calibration.md](../docs/calibration.md)): imported for its ridge constants, and also run on its own |
+| `common/` | modules the scripts import, not run on their own: `calibration_runs.py` (calibration configs, the stored calibration runs and their reader, a law calibrated on the spot) and `custom_law.py` (a drag law of your own and the pairings it accepts). The exception is `method_b_ridge.py`, the calibration ridge fit ([calibration.md](../docs/calibration.md)): imported for its ridge constants, and also run on its own |

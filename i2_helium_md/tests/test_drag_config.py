@@ -60,6 +60,25 @@ def _constant_coeffs(*, a=13.86, b=2.58, m_eff=_M_EFF, binding=0.3) -> DragCoeff
     )
 
 
+def _check_silently(cfg) -> None:
+    """``check_drag_config(cfg)`` passes and emits no warning at all.
+
+    An ``allow_*`` flag accepts its pairing silently: the preset or script that
+    sets it documents why, so a warning would carry no news.
+    """
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        check_drag_config(cfg)
+
+
+def validate_silently(cfg) -> None:
+    """``cfg.validate()`` passes and emits no warning at all (shared with the
+    other test files that build configs with an ``allow_*`` flag set)."""
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        cfg.validate()
+
+
 def _form_coeffs(form: str, coefficients: dict, *, binding=0.3) -> DragCoefficients:
     """A constant-mass bundle of an arbitrary realised form (docs/calibration.md (Calibration ridge))."""
     return DragCoefficients(
@@ -302,32 +321,33 @@ class TestMassConsistencyGuard:
         with pytest.raises(ValueError, match="inconsistent mass"):
             check_drag_config(cfg)
 
-    def test_allow_inconsistent_downgrades_to_warning(self):
+    def test_allow_inconsistent_accepts_silently(self):
         cfg = _drag_cfg(
             mass_scenario="fixed",
             m_eff_amu=_M_EFF,
             drag_coefficients=_constant_coeffs(m_eff=_M_EFF + 10.0),
             allow_inconsistent_mass_pairing=True,
         )
-        with pytest.warns(RuntimeWarning, match="inconsistent mass"):
-            check_drag_config(cfg)
+        _check_silently(cfg)
 
     def test_evolving_scenario_with_constant_coeffs_refused(self):
         cfg = _drag_cfg(
             mass_scenario="biphasic",
             drag_coefficients=_constant_coeffs(),  # constant, not time_resolved
         )
-        with pytest.raises(ValueError, match="time_resolved"):
+        # The message names the assumption, not coefficients that do not exist.
+        with pytest.raises(ValueError, match="mass-free force law") as err:
             check_drag_config(cfg)
+        assert "time_resolved" not in str(err.value)
+        assert "allow_inconsistent_mass_pairing=True to accept" in str(err.value)
 
-    def test_evolving_scenario_inconsistency_can_be_overridden(self):
+    def test_evolving_scenario_inconsistency_is_accepted_silently(self):
         cfg = _drag_cfg(
             mass_scenario="biphasic",
             drag_coefficients=_constant_coeffs(),
             allow_inconsistent_mass_pairing=True,
         )
-        with pytest.warns(RuntimeWarning):
-            check_drag_config(cfg)
+        _check_silently(cfg)
 
 
 # ---------------------------------------------------------------------------
@@ -355,22 +375,20 @@ class TestBindingPairingGuard:
         with pytest.raises(ValueError, match="not jointly validated"):
             check_drag_config(cfg)
 
-    def test_escape_hatch_downgrades_to_warning(self):
+    def test_escape_hatch_accepts_silently(self):
         cfg = _drag_cfg(
             drag_coefficients=_constant_coeffs(binding=None),
             allow_unvalidated_binding_pairing=True,
         )
-        with pytest.warns(RuntimeWarning, match="6.5.1"):
-            check_drag_config(cfg)
+        _check_silently(cfg)
 
-    def test_escape_hatch_downgrades_mismatch_too(self):
+    def test_escape_hatch_accepts_a_mismatch_too(self):
         cfg = _drag_cfg(
             binding_energy_I_ion_eV=0.30,
             drag_coefficients=_constant_coeffs(binding=0.21),
             allow_unvalidated_binding_pairing=True,
         )
-        with pytest.warns(RuntimeWarning, match="mismatch"):
-            check_drag_config(cfg)
+        _check_silently(cfg)
 
     def test_no_coefficients_means_no_binding_check(self):
         # Inert default: no drag -> the binding field is the collision-era
@@ -665,3 +683,13 @@ class TestEnumCompleteness:
         assert set(typing.get_args(MassScenario)) == {
             "fixed", "biphasic"
         }
+
+
+@pytest.mark.parametrize("preset", ["drag_LQ", "drag_LQ_eff", "drag_CC"])
+def test_thesis_laws_validate_without_a_warning(preset):
+    """The thesis presets accept their pairings (mass; CC also the gate) through
+    their allow flags, so a production member prints nothing (docs/calibration.md)."""
+    from i2_helium_md import presets
+    cfg = getattr(presets, preset)("s1")
+    assert cfg.allow_inconsistent_mass_pairing
+    validate_silently(cfg)

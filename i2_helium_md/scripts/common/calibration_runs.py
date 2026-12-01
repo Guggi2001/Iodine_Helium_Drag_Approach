@@ -482,18 +482,13 @@ def build_custom_calibration_cfg(
     ValueError
         On an unknown case, law, form or coefficient, or an invalid config.
     """
-    from scripts.common.custom_law import (
-        PAIRING_WARNINGS, accepted_pairings, custom_law, hidden_pairing_warnings,
-        with_custom_law)
+    from scripts.common.custom_law import custom_law, with_custom_law
 
-    # The base config validates on the way; the final validate below re-checks
-    # every pairing, so its accepted warnings are not shown twice.
-    with hidden_pairing_warnings(PAIRING_WARNINGS):
-        cfg = build_calibration_cfg(
-            case, base_law, num_molecules=num_molecules, ion_time_ps=ion_time_ps,
-            dt_ion_ps=dt_ion_ps, seed=seed,
-            m_eff_amu=CALIBRATION_M_EFF_AMU if mass_amu is None else mass_amu,
-            e_bind_override=e_bind_eV, ridge_c=ridge_c)
+    cfg = build_calibration_cfg(
+        case, base_law, num_molecules=num_molecules, ion_time_ps=ion_time_ps,
+        dt_ion_ps=dt_ion_ps, seed=seed,
+        m_eff_amu=CALIBRATION_M_EFF_AMU if mass_amu is None else mass_amu,
+        e_bind_override=e_bind_eV, ridge_c=ridge_c)
     if gate_A is not None and gate_A != cfg.drag_gate_steepness:
         cfg = replace(cfg, drag_spatial_gate="erf_independent", drag_gate_steepness=gate_A,
                       allow_inconsistent_gate_pairing=True)
@@ -501,8 +496,7 @@ def build_custom_calibration_cfg(
                      drag_coeffs=drag_coeffs)
     if law is not None:
         cfg = with_custom_law(cfg, *law)
-    with hidden_pairing_warnings(accepted_pairings(cfg)):
-        cfg.validate()
+    cfg.validate()
     return cfg
 
 

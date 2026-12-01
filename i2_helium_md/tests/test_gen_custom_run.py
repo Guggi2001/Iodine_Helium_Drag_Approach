@@ -12,13 +12,13 @@ patched to those defaults.
 from __future__ import annotations
 
 import dataclasses
-import re
 
 import pytest
 
 from i2_helium_md.config import CUSTOM_DRAG_BUNDLE, SimConfig
 from i2_helium_md.presets import RUNS_ROOT, drag_CC, drag_LQ
 from scripts.common import custom_law
+from tests.test_drag_config import validate_silently
 from scripts import gen_custom_run as gcr
 
 _FIELDS = {f.name for f in dataclasses.fields(SimConfig)}
@@ -91,8 +91,7 @@ class TestCustomLaw:
         assert c.extraction_gate_steepness_angstrom is None
         assert cfg.allow_unvalidated_binding_pairing
         assert cfg.allow_inconsistent_gate_pairing
-        with pytest.warns(RuntimeWarning):
-            cfg.validate()
+        validate_silently(cfg)
 
     def test_rest_of_the_model_is_the_base_law(self):
         cfg = _build(drag_form="linear_cubic",
@@ -151,16 +150,14 @@ class TestNamedSettings:
                       "self_bound_gate_release", "detection_stage_enabled",
                       "detection_coulomb_closure"):
             assert getattr(cfg, field) == getattr(defaults, field), field
-        with pytest.warns(RuntimeWarning, match="mass"):
-            cfg.validate()
+        validate_silently(cfg)
 
     def test_detection_off_resets_the_coulomb_closure(self):
         cfg = _build(field_values={**_defaults()["field_values"],
                                    "detection_stage_enabled": False})
         assert cfg.detection_coulomb_closure == SimConfig().detection_coulomb_closure
         assert cfg.mass_scenario == "biphasic"
-        with pytest.warns(RuntimeWarning, match="mass"):
-            cfg.validate()
+        validate_silently(cfg)
 
     def test_an_explicit_contradiction_still_fails(self):
         cfg = _build(field_values={**_defaults()["field_values"],
@@ -168,22 +165,20 @@ class TestNamedSettings:
         with pytest.raises(ValueError, match="detection_stage_enabled"):
             cfg.validate()
 
-    def test_changed_gate_on_a_thesis_law_warns_instead_of_refusing(self):
+    def test_changed_gate_on_a_thesis_law_is_accepted(self):
         cfg = _build(field_values={**_defaults()["field_values"],
                                    "drag_gate_steepness": 5.0})
         assert cfg.drag_bundle == "LQ"
         assert cfg.allow_inconsistent_gate_pairing
         assert not cfg.allow_unvalidated_binding_pairing
-        with pytest.warns(RuntimeWarning, match="drag-gate"):
-            cfg.validate()
+        validate_silently(cfg)
 
-    def test_changed_binding_on_a_thesis_law_warns_instead_of_refusing(self):
+    def test_changed_binding_on_a_thesis_law_is_accepted(self):
         cfg = _build(field_values={**_defaults()["field_values"],
                                    "binding_energy_I_ion_eV": 0.2})
         assert cfg.allow_unvalidated_binding_pairing
         assert not cfg.allow_inconsistent_gate_pairing
-        with pytest.warns(RuntimeWarning, match="binding"):
-            cfg.validate()
+        validate_silently(cfg)
 
 
 class TestOverrides:
@@ -212,15 +207,7 @@ class TestRunDir:
 
 
 class TestAcceptedPairings:
-    """The pairing warnings the script hides are exactly those the run accepts."""
-
-    @staticmethod
-    def _caught(cfg):
-        import warnings
-        with warnings.catch_warnings(record=True) as rec:
-            warnings.simplefilter("always")
-            cfg.validate()
-        return [str(w.message) for w in rec]
+    """The pairings a run accepts: listed in the script's one line, and silent."""
 
     def test_default_lq_accepts_only_the_mass_pairing(self):
         cfg = _build()
@@ -236,17 +223,10 @@ class TestAcceptedPairings:
              drag_coeffs={"b": 2.0, "v_c": 5.0, "p_tail": -1.0}),
         dict(base_law="CC"),
     ])
-    def test_every_warning_of_the_run_matches_an_accepted_pattern(self, kw):
+    def test_an_accepted_pairing_validates_without_a_warning(self, kw):
         cfg = _build(**kw)
-        messages = self._caught(cfg)
-        assert messages
-        patterns = [custom_law.PAIRING_WARNINGS[label] for label in custom_law.accepted_pairings(cfg)]
-        for message in messages:
-            assert any(re.match(p, message) for p in patterns), message
-
-    def test_patterns_do_not_hide_an_unrelated_warning(self):
-        for pattern in custom_law.PAIRING_WARNINGS.values():
-            assert not re.match(pattern, "something else went wrong")
+        assert custom_law.accepted_pairings(cfg)
+        validate_silently(cfg)
 
 
 class TestRunnable:

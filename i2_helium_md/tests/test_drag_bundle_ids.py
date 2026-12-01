@@ -18,6 +18,7 @@ from i2_helium_md import (
     load_capped_cc,
     load_drag_bundle,
 )
+from tests.test_drag_config import validate_silently
 from tests.test_drag_defaults import drag_cfg as _drag_cfg
 from i2_helium_md.config import (
     CUSTOM_DRAG_BUNDLE,
@@ -194,25 +195,23 @@ class TestCustomDragBundle:
         assert CUSTOM_DRAG_BUNDLE not in DRAG_BUNDLE_CATALOG
 
     def test_an_unstamped_law_validates_as_custom(self):
-        with pytest.warns(RuntimeWarning, match="not jointly validated"):
-            self._custom_cfg().validate()
+        validate_silently(self._custom_cfg())
 
-    @pytest.mark.filterwarnings("ignore:drag<->binding pairing not jointly validated")
     def test_a_stamped_bundle_is_never_custom(self):
         cfg = self._custom_cfg(bundle_id="LQ")
         with pytest.raises(ValueError, match="stamped bundle_id='LQ'"):
             cfg.validate()
 
-    @pytest.mark.filterwarnings("ignore:drag<->binding pairing not jointly validated")
-    def test_gate_warning_names_a_custom_law_not_a_legacy_bundle(self):
+    def test_gate_refusal_names_a_custom_law_not_a_legacy_bundle(self):
         cfg = dataclasses.replace(
             self._custom_cfg(), drag_spatial_gate="erf_independent",
-            drag_gate_steepness=3.5, allow_inconsistent_gate_pairing=True)
-        with pytest.warns(RuntimeWarning, match="drag-gate") as record:
+            drag_gate_steepness=3.5, allow_inconsistent_gate_pairing=False)
+        with pytest.raises(ValueError, match="drag-gate") as err:
             cfg.validate()
-        text = " ".join(str(w.message) for w in record if "drag-gate" in str(w.message))
+        text = str(err.value)
         assert "hand-made law" in text and "3.5 A" in text
         assert "legacy" not in text and "14.2" not in text
+        validate_silently(dataclasses.replace(cfg, allow_inconsistent_gate_pairing=True))
 
     def test_custom_round_trips_through_cfg_json(self, tmp_path):
         cfg = self._custom_cfg()
@@ -221,5 +220,4 @@ class TestCustomDragBundle:
         loaded = RunDirectory(tmp_path).load_cfg()
         assert loaded.drag_bundle == "custom"
         assert loaded.drag_coefficients == cfg.drag_coefficients
-        with pytest.warns(RuntimeWarning, match="not jointly validated"):
-            loaded.validate()
+        validate_silently(loaded)

@@ -95,7 +95,6 @@ Usage::
 from __future__ import annotations
 
 import sys
-import warnings
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -763,7 +762,6 @@ def plot_exit(r: LawRead, law: str, *, name: str | None = None) -> plt.Figure:
 
 
 def main() -> int:
-    warnings.simplefilter("ignore", RuntimeWarning)   # documented pairing warning
     timing, exits, hist, chords, kes = [], [], [], [], []
     reads: dict[str, LawRead] = {}
     for law in LAWS:

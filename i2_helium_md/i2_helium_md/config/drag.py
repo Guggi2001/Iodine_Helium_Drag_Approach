@@ -7,7 +7,6 @@ historical), the gate-steepness resolver and the drag config-load guard
 
 from __future__ import annotations
 
-import warnings
 from dataclasses import replace
 from typing import TYPE_CHECKING, Literal, Optional
 
@@ -189,17 +188,18 @@ def check_drag_config(cfg: "SimConfig") -> None:
        self-consistent only with ``constant``-mass coefficients whose
        ``extraction_mass_amu`` matches ``m_eff_amu`` within
        :data:`_MASS_COEFFICIENT_CONSISTENCY_TOL_AMU` (~2 He); the evolving
-       scenarios require ``time_resolved`` coefficients. An inconsistent pairing
-       is a hard error unless ``allow_inconsistent_mass_pairing`` downgrades it
-       to a warning.
+       scenarios require ``time_resolved`` coefficients (none exist yet: running
+       constant-mass coefficients at an evolving mass assumes a mass-free force
+       law, docs/calibration.md). An inconsistent pairing is a hard error unless
+       ``allow_inconsistent_mass_pairing`` accepts it, silently.
     3. **Drag <-> binding consistency (§6.5.1)** -- the coefficients and the
        effective droplet binding are a jointly-calibrated coupled pair. A
        bundle stamped with ``effective_binding_energy_I_ion_eV`` requires
        ``cfg.binding_energy_I_ion_eV`` to equal the stamp exactly (1e-9 eV --
        a wiring identity, not a physics band); an unstamped (legacy /
        Method-A) bundle is refused outright because its pairing was never
-       jointly validated. Either refusal downgrades to a ``RuntimeWarning``
-       under ``allow_unvalidated_binding_pairing`` (used deliberately by the
+       jointly validated. ``allow_unvalidated_binding_pairing`` accepts either,
+       silently (used deliberately by the
        Method-B fit loop, which by construction evaluates not-yet-validated
        pairings).
     4. **Gate <-> bundle consistency (§6.5.2, docs/calibration.md)** --
@@ -207,8 +207,8 @@ def check_drag_config(cfg: "SimConfig") -> None:
        the run's resolved :func:`drag_gate_steepness` must equal the bundle's
        ``extraction_gate_steepness_angstrom`` stamp (1e-9 A, a wiring
        identity); an unstamped bundle reads as
-       :data:`_LEGACY_EXTRACTION_GATE_STEEPNESS_ANGSTROM`. Downgrades to a
-       ``RuntimeWarning`` under ``allow_inconsistent_gate_pairing``. Then the
+       :data:`_LEGACY_EXTRACTION_GATE_STEEPNESS_ANGSTROM`.
+       ``allow_inconsistent_gate_pairing`` accepts a mismatch, silently. Then the
        **bundle id** (no hatch -- pure wiring): a stamped ``bundle_id`` must
        equal ``cfg.drag_bundle``; an unstamped bundle requires
        ``cfg.drag_bundle`` to be an unstamped legacy id or
@@ -225,8 +225,10 @@ def check_drag_config(cfg: "SimConfig") -> None:
     ------
     ValueError
         On a half-set drag surface, an unrecognised ``drag_form``, a ``drag_form``/coefficient-form
-        mismatch, a non-dissipative form, or an inconsistent mass<->coefficient
-        pairing when ``allow_inconsistent_mass_pairing`` is ``False``.
+        mismatch, a non-dissipative form, or a mass, binding or gate pairing
+        that is not calibrated and whose ``allow_*`` flag is ``False``. A flag
+        set to ``True`` accepts its pairing without a warning: the preset that
+        sets it documents why.
     """
     coeffs = cfg.drag_coefficients
     if coeffs is None:
@@ -343,21 +345,19 @@ def check_drag_config(cfg: "SimConfig") -> None:
     elif cfg.mass_scenario in _EVOLVING_MASS_SCENARIOS:
         consistent = coeffs.extraction_mass_model == "time_resolved"
         detail = (
-            f"mass_scenario={cfg.mass_scenario!r} requires time_resolved "
-            f"coefficients; got extraction_mass_model="
-            f"{coeffs.extraction_mass_model!r}"
+            f"mass_scenario={cfg.mass_scenario!r} evolves the ion mass, but the "
+            f"coefficients were calibrated at {coeffs.extraction_mass_model} mass "
+            f"(extraction_mass_amu={coeffs.extraction_mass_amu}); running them "
+            "assumes a mass-free force law (docs/calibration.md, Mass pairing)"
         )
     else:  # pragma: no cover -- Literal type forbids other members
         raise ValueError(f"unknown mass_scenario {cfg.mass_scenario!r}")
 
-    if not consistent:
-        msg = f"inconsistent mass<->coefficient pairing: {detail}"
-        if cfg.allow_inconsistent_mass_pairing:
-            warnings.warn(msg, RuntimeWarning)
-        else:
-            raise ValueError(
-                msg + " (set allow_inconsistent_mass_pairing=True to override)"
-            )
+    if not consistent and not cfg.allow_inconsistent_mass_pairing:
+        raise ValueError(
+            f"inconsistent mass<->coefficient pairing: {detail} "
+            "(set allow_inconsistent_mass_pairing=True to accept)"
+        )
 
     # --- 3. Drag <-> binding consistency (§6.5.1) ---
     # The drag coefficients and the effective droplet binding are a
@@ -385,14 +385,10 @@ def check_drag_config(cfg: "SimConfig") -> None:
     else:
         binding_msg = None
 
-    if binding_msg is not None:
-        if cfg.allow_unvalidated_binding_pairing:
-            warnings.warn(binding_msg, RuntimeWarning)
-        else:
-            raise ValueError(
-                binding_msg
-                + " (set allow_unvalidated_binding_pairing=True to override)"
-            )
+    if binding_msg is not None and not cfg.allow_unvalidated_binding_pairing:
+        raise ValueError(
+            binding_msg + " (set allow_unvalidated_binding_pairing=True to accept)"
+        )
 
     # --- 4. Gate <-> bundle consistency (§6.5.2) + bundle id ---
     stamped_gate = coeffs.extraction_gate_steepness_angstrom
@@ -421,13 +417,10 @@ def check_drag_config(cfg: "SimConfig") -> None:
         )
     else:
         gate_msg = None
-    if gate_msg is not None:
-        if cfg.allow_inconsistent_gate_pairing:
-            warnings.warn(gate_msg, RuntimeWarning)
-        else:
-            raise ValueError(
-                gate_msg + " (set allow_inconsistent_gate_pairing=True to override)"
-            )
+    if gate_msg is not None and not cfg.allow_inconsistent_gate_pairing:
+        raise ValueError(
+            gate_msg + " (set allow_inconsistent_gate_pairing=True to accept)"
+        )
 
     if coeffs.bundle_id is not None:
         if coeffs.bundle_id != cfg.drag_bundle:

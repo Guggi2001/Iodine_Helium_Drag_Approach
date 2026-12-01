@@ -143,12 +143,12 @@ class SimConfig:
     mass_scenario: MassScenario = "fixed"                # inert member (guard)
     m_eff_amu: float = 202.953908         # amu; drag-law reference mass (§2.2)
     mass_initial_amu: float = 202.953908  # amu; = m_eff_amu under `fixed` (A-ii)
-    allow_inconsistent_mass_pairing: bool = False        # refuse -> warn downgrade
-    allow_unvalidated_binding_pairing: bool = False      # §6.5.1 refuse -> warn downgrade
+    allow_inconsistent_mass_pairing: bool = False        # §6.5 refuse -> accept (silent)
+    allow_unvalidated_binding_pairing: bool = False      # §6.5.1 refuse -> accept (silent)
     # Bundle selector (the stamp refit): the catalog id the drag_coefficients came
     # from; resolved to a directory in presets.
     drag_bundle: Optional[str] = None
-    allow_inconsistent_gate_pairing: bool = False        # §6.5.2 refuse -> warn downgrade
+    allow_inconsistent_gate_pairing: bool = False        # §6.5.2 refuse -> accept (silent)
 
     # -- Coulomb energy available per ion (birth internal-energy normalisation) --
     coulomb_available_eV: float = 0.80    # eV; provenance stamp (d=9A); NO hard refuse (plan §8)

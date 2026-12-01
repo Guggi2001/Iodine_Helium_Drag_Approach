@@ -1,13 +1,13 @@
 """A drag law of your own, shared by ``gen_custom_run.py`` and ``gen_calibration_runs.py``.
 
-Also the pairing warnings such a law brings (hidden when accepted) and the check
+Also the pairings such a law accepts (:func:`accepted_pairings`) and the check
 of a run script's ``RUN_NAME``.
 
 A law is either a thesis law's bundle unchanged, the bundle with single coefficients
 replaced, or a form with coefficients of your own. A law whose coefficients were set
 here did not come from a bundle, so it is stored as ``drag_bundle = "custom"``
 (``config.CUSTOM_DRAG_BUNDLE``) with no calibration stamps, and the binding and gate
-pairing checks warn instead of refusing (docs/custom_run.md).
+pairing checks accept it instead of refusing (docs/custom_run.md).
 
 Forms and units (``physics.drag``): gamma(v) = |F_drag(v)| / v [amu/ps];
 ``linear_quadratic`` {a [amu/ps], c [amu/A]}, ``linear_cubic`` {a [amu/ps],
@@ -16,10 +16,8 @@ b [amu*ps/A^2]}, ``capped_cubic`` {b [amu*ps/A^2], v_c [A/ps], p_tail}.
 
 from __future__ import annotations
 
-import contextlib
 import dataclasses
-import warnings
-from collections.abc import Iterable, Iterator, Mapping
+from collections.abc import Mapping
 
 from i2_helium_md.config import CUSTOM_DRAG_BUNDLE, SimConfig
 from i2_helium_md.physics.drag import DragCoefficients
@@ -124,15 +122,6 @@ def with_custom_law(cfg: SimConfig, form: str, coefficients: Mapping[str, float]
         allow_unvalidated_binding_pairing=True, allow_inconsistent_gate_pairing=True)
 
 
-#: Start of each pairing warning of ``config.drag.check_drag_config`` (regex). A
-#: pairing check warns instead of refusing only when the run allows it, so these
-#: warnings carry no news; the run scripts hide them (:func:`hidden_pairing_warnings`)
-#: and name them in one line.
-PAIRING_WARNINGS: dict[str, str] = {
-    "mass": r"inconsistent mass<->coefficient pairing",
-    "binding": r"drag<->binding pairing",
-    "gate": r"drag-gate <-> (bundle|law) pairing",
-}
 _PAIRING_FLAGS = {
     "mass": "allow_inconsistent_mass_pairing",
     "binding": "allow_unvalidated_binding_pairing",
@@ -147,19 +136,6 @@ def accepted_pairings(cfg: SimConfig) -> tuple[str, ...]:
     a changed binding or a changed gate width.
     """
     return tuple(label for label, flag in _PAIRING_FLAGS.items() if getattr(cfg, flag))
-
-
-@contextlib.contextmanager
-def hidden_pairing_warnings(labels: Iterable[str]) -> Iterator[None]:
-    """Hide the pairing warnings of ``labels`` (keys of :data:`PAIRING_WARNINGS`).
-
-    Every other warning still shows.
-    """
-    with warnings.catch_warnings():
-        for label in labels:
-            warnings.filterwarnings("ignore", message=PAIRING_WARNINGS[label],
-                                    category=RuntimeWarning)
-        yield
 
 
 def check_run_name(run_name: str) -> str:

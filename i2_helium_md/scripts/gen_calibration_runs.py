@@ -83,10 +83,8 @@ from scripts.common.calibration_runs import (  # noqa: E402
     calibration_runs,
 )
 from scripts.common.custom_law import (  # noqa: E402
-    PAIRING_WARNINGS,
     accepted_pairings,
     check_run_name,
-    hidden_pairing_warnings,
 )
 
 OUTPUT_ROOT = CALIBRATION_ROOT
@@ -123,11 +121,8 @@ def main() -> int:
     if RUN_SET not in ("thesis", "custom"):
         raise SystemExit(f"RUN_SET must be 'thesis' or 'custom', got {RUN_SET!r}")
     if RUN_SET == "thesis":
-        with hidden_pairing_warnings(PAIRING_WARNINGS):   # re-checked by each run
-            runs = calibration_runs()
-        for name, cfg in runs.items():
-            with hidden_pairing_warnings(accepted_pairings(cfg)):
-                run_neutral_and_ion(cfg, OUTPUT_ROOT / name)
+        for name, cfg in calibration_runs().items():
+            run_neutral_and_ion(cfg, OUTPUT_ROOT / name)
         for folder in LAW_FOLDERS:
             write_figures(OUTPUT_ROOT / folder)
         return 0
@@ -144,11 +139,10 @@ def main() -> int:
     accepted = accepted_pairings(cfg)
     if accepted:
         print(f"[calibration] {', '.join(accepted)} pairing not calibrated for this law "
-              "and accepted; their warnings are hidden (docs/custom_run.md)")
+              "and accepted (docs/custom_run.md)")
     try:
         for case, case_cfg in cfgs.items():
-            with hidden_pairing_warnings(accepted_pairings(case_cfg)):
-                run_neutral_and_ion(case_cfg, law_dir / case)
+            run_neutral_and_ion(case_cfg, law_dir / case)
     except RunDirectoryMismatch as exc:
         raise SystemExit(f"[calibration] {exc}\n[calibration] pick a new RUN_NAME, or move "
                          "that folder away.") from None
