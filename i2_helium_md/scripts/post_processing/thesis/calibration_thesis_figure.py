@@ -59,11 +59,9 @@ GATE_A = 3.5                # density-gate width of every law here [A]
 from i2_helium_md import load_capped_cc, tddft_reference_path  # noqa: E402
 from i2_helium_md.extraction.trajectory_matching import (  # noqa: E402
     build_case_setup,
-    evaluate_form_objective,
 )
 from i2_helium_md.physics.drag import CAPPED_CUBIC, LINEAR_QUADRATIC  # noqa: E402
 from i2_helium_md.postprocess import load_hedft_trajectory  # noqa: E402
-from i2_helium_md.simulation.ion import run_ion_propagation  # noqa: E402
 from scripts.extraction.method_b_ridge import (  # noqa: E402
     DT_ION_PS, ION_TIME_PS, N, SEED, EXIT_BOUND_DIR, RIDGE_M_EFF_AMU, RIDGE_DIR,
     GATE_OVERRIDES, HEDFT_9A_PATH, REFERENCE_FILENAME, _window_9a, load_json, score_run,
@@ -75,23 +73,12 @@ from scripts.calibration_runs import (  # noqa: E402
     LINEAR_QUADRATIC_LAWS,
     bound_run_name,
     finished_calibration_run,
+    scored_run,
 )
 
 
 HEDFT_18A_PATH = tddft_reference_path("18A")
 STEM = "calibration_LQ_LQ_eff_CC"
-
-
-def _scored_run(form, coefficients, e_bind, setup):
-    """Engine objective + the ion checkpoint it scored (one integration)."""
-    captured = []
-
-    def run_fn(cfg, neutral):
-        captured.append((run_ion_propagation(cfg, neutral), cfg.drag_coefficients))
-        return captured[-1][0]
-
-    r = evaluate_form_objective(form, coefficients, e_bind, setup, run_fn=run_fn)
-    return r, *captured[0]
 
 
 def run_18a() -> dict:
@@ -104,7 +91,7 @@ def run_18a() -> dict:
     )
     out = {}
     for label, (a, c, e_bind) in LINEAR_QUADRATIC_LAWS.items():
-        r, ion, coeffs = _scored_run(LINEAR_QUADRATIC, {"a": a, "c": c}, e_bind, setup21)
+        r, ion, coeffs = scored_run(LINEAR_QUADRATIC, {"a": a, "c": c}, e_bind, setup21)
         out[label] = dict(ion=ion, coeffs=coeffs, rmse=r.rmse_Aps, escape=r.escape_fraction,
                           m_amu=RIDGE_M_EFF_AMU, gate_A=GATE_A, e_bind=e_bind,
                           law=f"a {a:.2f}, c {c}, E {e_bind:.3f}")
@@ -114,7 +101,7 @@ def run_18a() -> dict:
     # the same m = 21 / 3.5 A setup (no committed anchor at 3.5 A).
     h = load_capped_cc(expected_m_eff_amu=BUNDLE_M_EFF_AMU)
     e_bind = h.effective_binding_energy_I_ion_eV
-    r, ion, coeffs = _scored_run(CAPPED_CUBIC, h.coefficients, e_bind, setup21)
+    r, ion, coeffs = scored_run(CAPPED_CUBIC, h.coefficients, e_bind, setup21)
     out["CC"] = dict(ion=ion, coeffs=coeffs, rmse=r.rmse_Aps, escape=r.escape_fraction,
                        m_amu=RIDGE_M_EFF_AMU, gate_A=GATE_A, e_bind=e_bind,
                        law=f"b {h.coefficients['b']:.3f}, v_c {h.coefficients['v_c']:.2f}")

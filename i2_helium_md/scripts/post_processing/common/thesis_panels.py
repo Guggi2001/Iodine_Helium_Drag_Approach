@@ -16,7 +16,7 @@ as pages of their own; this module is the one implementation both import
   of simulated to experimental mean KE on the detected read, with the
   profiled chi^2 annotated.
 
-Four more pages are whole thesis figures, drawn for the summarised run
+Five more pages are whole thesis figures, drawn for the summarised run
 instead of the thesis law (no contrast-law overlay, no anchor checks
 against the committed thesis tables; those belong to the thesis scripts):
 
@@ -31,6 +31,9 @@ against the committed thesis tables; those belong to the thesis scripts):
   check skips both pages with its message.
 * ``section_anisotropy`` -- ``lq_5_anisotropy``
   (``thesis/production_anisotropy_figure``): beta per fragment vs experiment.
+* ``section_calibration_law`` -- ``production_LQ_CC`` with the run's own drag
+  law alone (``thesis/calibration_law_figure``), calibrated on the spot from
+  the run's ``cfg.json``, so it works for a custom law too.
 
 The chord map and the shed pages need the MD artifacts (``neutral.npz``,
 and for the shed pages ``ion.npz`` + ``stage1_events.npz``), which every member and
@@ -66,6 +69,7 @@ from scripts.post_processing.common.summary_sections import (  # noqa: E402
 )
 from scripts.post_processing.common.thesis_style import (  # noqa: E402
     FONT,
+    SIM_COLOR,
     TEXTWIDTH_IN,
     THESIS_NAMES,
 )
@@ -175,6 +179,48 @@ def run_name(run_dir: Path) -> str:
     thesis member or pool, else the directory name."""
     law = thesis_law_of(Path(run_dir))
     return THESIS_NAMES[law] if law is not None else Path(run_dir).name
+
+
+#: Banner of the calibration page; filled with the gate width.
+CALIBRATION_NOTE: str = ("Calibration of this run's drag law, computed now: single ion vs "
+                         "TDDFT, fixed m = I+ + 21 He, gate {gate:g} Å, N = 50 "
+                         "(not data of this run)")
+
+
+def section_calibration_law(run_dir: Path) -> plt.Figure:
+    """``production_LQ_CC`` with this run's drag law alone, calibrated on the spot.
+
+    The run's law (``cfg.json``: drag form, coefficients, binding, gate and its
+    width) goes through the thesis calibration recipe
+    (``scripts/calibration_runs.calibrate_drag_law``, about a second; the 9 A run
+    lands in a temporary directory), so a custom law needs no calibration run.
+    Drawn by ``calibration_law_figure.build_calibration``: (a) 18 Å trace vs TDDFT
+    with its RMSE, (b) 9 Å trace with the exit bound and margin, (c) the bulk F(v).
+
+    Raises ``_SectionSkipped`` for a run without ``cfg.json`` or without a drag
+    law (hard-sphere legacy).
+    """
+    import tempfile
+
+    from scripts.post_processing.thesis import calibration_law_figure as calib_fig
+    from scripts.calibration_runs import calibrate_drag_law
+
+    run = RunDirectory(run_dir)
+    if not run.has_cfg():
+        raise _SectionSkipped(f"{Path(run_dir).name} has no cfg.json")
+    cfg = run.load_cfg()
+    if cfg.drag_coefficients is None:
+        raise _SectionSkipped(f"{Path(run_dir).name} has no drag law")
+    key, name = "run", run_name(run_dir)
+    with tempfile.TemporaryDirectory() as work:
+        series, scores = calibrate_drag_law(
+            cfg.drag_coefficients, cfg.binding_energy_I_ion_eV, drag_bundle=cfg.drag_bundle,
+            drag_spatial_gate=cfg.drag_spatial_gate, gate_A=cfg.drag_gate_steepness,
+            work_dir=Path(work), key=key)
+    fig = calib_fig.build_calibration(
+        (key,), series, {key: scores}, {key: cfg.drag_coefficients}, *calib_fig.references(),
+        law_styles={key: (name, SIM_COLOR, "-")})
+    return _apply_stage_note(fig, CALIBRATION_NOTE.format(gate=cfg.drag_gate_steepness))
 
 
 def require_artifacts(run_dir: Path, artifacts: tuple[str, ...]) -> Path:

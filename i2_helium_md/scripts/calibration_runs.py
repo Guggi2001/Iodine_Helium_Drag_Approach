@@ -10,9 +10,12 @@ This module holds
 - :func:`run_dir_name`, the directory name of a custom run, and
   :data:`CALIBRATION_WINDOWS_PS`, the scoring window per droplet case;
 - the five runs the thesis figures read (:func:`calibration_runs`) and the reader that
-  refuses a missing, partial or other-model run (:func:`finished_calibration_run`).
+  refuses a missing, partial or other-model run (:func:`finished_calibration_run`);
+- :func:`calibrate_drag_law`, the same calibration for any law on the spot (the
+  detection summary's calibration page; its 9 A run goes to a scratch directory).
 
-Runs are made by ``scripts/gen_calibration_runs.py``; the figure scripts only read them.
+Stored runs are made by ``scripts/gen_calibration_runs.py``; the figure scripts only
+read them.
 Two masses appear: :data:`BUNDLE_M_EFF_AMU` (I+ + 19 He) is the mass every bundle
 was fitted at and stamps, and the loader checks it; the thesis runs use
 :data:`CALIBRATION_M_EFF_AMU` (I+ + 21 He). Drag laws: force a*v + c*v^2 with a
@@ -404,3 +407,106 @@ def finished_calibration_run(name: str, *, root: Path = RUNS_ROOT) -> RunDirecto
     if not is_finished(path, runs[name], TWO_STAGE_ARTIFACTS):
         raise FileNotFoundError(f"{path} holds no run; make it with scripts/{DRIVER}")
     return RunDirectory(path)
+
+
+# =============================================================================
+# Calibrating any law on the spot
+# =============================================================================
+
+def scored_run(form, coefficients, e_bind, setup):
+    """One 18 A engine integration: ``(objective result, ion checkpoint, coefficients)``.
+
+    ``evaluate_form_objective`` with the ion checkpoint it scored kept (the
+    thesis figure draws its ensemble-mean trace)."""
+    from i2_helium_md.extraction.trajectory_matching import evaluate_form_objective
+    from i2_helium_md.simulation.ion import run_ion_propagation
+
+    captured = []
+
+    def run_fn(cfg, neutral):
+        captured.append((run_ion_propagation(cfg, neutral), cfg.drag_coefficients))
+        return captured[-1][0]
+
+    r = evaluate_form_objective(form, coefficients, e_bind, setup, run_fn=run_fn)
+    return r, *captured[0]
+
+
+def calibrate_drag_law(coeffs, e_bind_eV: float, *, drag_bundle: str | None,
+                       drag_spatial_gate: str, gate_A: float, work_dir: Path,
+                       key: str = "law") -> tuple[dict, dict[str, str]]:
+    """Calibrate one drag law the way the thesis laws are calibrated.
+
+    The recipe of ``calibration_thesis_figure`` (18 A) and of the 9 A exit-bound
+    runs, for any law: fixed mass m = I+ + 21 He, the given gate, N = 50, seeded;
+    18 A integrated in memory and scored against the smoothed TDDFT trace, 9 A run
+    radially into ``work_dir`` and scored against the HeDFT exit bound. About a
+    second. For a thesis law it reproduces the committed series and scores exactly.
+
+    Parameters
+    ----------
+    coeffs : DragCoefficients
+        The law (form + coefficients), e.g. ``cfg.drag_coefficients`` of a run.
+    e_bind_eV : float
+        Effective I+ binding [eV] (``cfg.binding_energy_I_ion_eV``).
+    drag_bundle : str or None
+        The bundle id the coefficients came from (``cfg.drag_bundle``).
+    drag_spatial_gate : str
+        The drag gate (``cfg.drag_spatial_gate``).
+    gate_A : float
+        Drag-gate width [A] (``cfg.drag_gate_steepness``): the run's own width.
+    work_dir : Path
+        A scratch directory for the 9 A run (the caller removes it); never a
+        stored run directory.
+    key : str
+        The law key of the returned records.
+
+    Returns
+    -------
+    series : dict
+        ``{("18A", key): (t_ps, v_Aps), ("9A", key): (t_ps, v_Aps)}``, as
+        ``calibration_law_figure.read_series`` returns them.
+    scores : dict[str, str]
+        One row of the scores CSV, values as written (``rmse_18A_Aps``,
+        ``v_exit_atom1_Aps``, ``margin_9A_Aps``, ``pass_9A``, ...).
+    """
+    from i2_helium_md.extraction.trajectory_matching import build_case_setup
+    from i2_helium_md.postprocess import load_hedft_trajectory
+    from i2_helium_md.simulation.battery import run_neutral_and_ion
+    from scripts.extraction.method_b_ridge import (
+        BOUND_VARIANT, DT_ION_PS, HEDFT_9A_PATH, ION_TIME_PS, N, REFERENCE_FILENAME,
+        _window_9a, score_run)
+    from scripts.post_processing.diagnostics.plot_hedft_comparison import ensemble_mean_series
+
+    setup = build_case_setup(
+        "18A", num_molecules=N, seed=SEED, ion_time_ps=ION_TIME_PS, dt_ion_ps=DT_ION_PS,
+        reference_filename=REFERENCE_FILENAME,
+        cfg_overrides={"drag_spatial_gate": drag_spatial_gate, "drag_gate_steepness": gate_A,
+                       "m_eff_amu": CALIBRATION_M_EFF_AMU,
+                       "mass_initial_amu": CALIBRATION_M_EFF_AMU},
+    )
+    r, ion18, _ = scored_run(coeffs.form, dict(coeffs.coefficients), e_bind_eV, setup)
+    t18, _, _, v18 = ensemble_mean_series(ion18)
+
+    base = build_drag_cfg("9A", BOUND_VARIANT, num_molecules=BOUND_N,
+                          ion_time_ps=BOUND_ION_TIME_PS, dt_ion_ps=BOUND_DT_ION_PS, seed=SEED,
+                          e_bind_override=e_bind_eV, m_eff_amu=CALIBRATION_M_EFF_AMU)
+    cfg9 = replace(
+        base, drag_form=coeffs.form, drag_bundle=drag_bundle,
+        drag_coefficients=replace(coeffs, extraction_mass_amu=CALIBRATION_M_EFF_AMU,
+                                  effective_binding_energy_I_ion_eV=e_bind_eV),
+        drag_spatial_gate=drag_spatial_gate, drag_gate_steepness=gate_A,
+        allow_inconsistent_gate_pairing=True,
+    )
+    cfg9.validate()
+    run9 = Path(work_dir) / "9A"
+    run_neutral_and_ion(cfg9, run9)
+    row = score_run(run9, load_hedft_trajectory(HEDFT_9A_PATH), _window_9a())
+    t9, _, v1, v2 = ensemble_mean_series(RunDirectory(run9).load_ion())
+
+    series = {("18A", key): (t18, v18), ("9A", key): (t9, 0.5 * (v1 + v2))}
+    scores = {"law": key, "e_bind_eV": str(e_bind_eV), "m_amu": str(CALIBRATION_M_EFF_AMU),
+              "gate_A": str(gate_A), "rmse_18A_Aps": str(r.rmse_Aps),
+              "escape_18A": str(r.escape_fraction), "v_exit_9A_Aps": str(row["v_exit_md_Aps"]),
+              "v_exit_atom1_Aps": str(row["v_exit_atom1_Aps"]),
+              "margin_9A_Aps": str(row["margin_Aps"]), "pass_9A": str(row["pass"])}
+    return series, scores

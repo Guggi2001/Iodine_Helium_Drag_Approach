@@ -65,7 +65,7 @@ FIG_T0: dict = {
     "figsize": (TEXTWIDTH_IN, 3.4),      # default; see height_by_nlaws
     # height [in] by number of laws: just tall enough for the score boxes
     # (one line per law) to sit below the traces
-    "height_by_nlaws": {2: 2.9, 3: 3.2},
+    "height_by_nlaws": {1: 2.9, 2: 2.9, 3: 3.2},
     "dash": {"LQ": "-", "LQ_eff": "--", "CC": "-."},
     "linewidth": 1.4,
     "t_xlim": (0.0, 16.0),
@@ -155,6 +155,12 @@ def read_scores(path: Path = SCORES_CSV) -> dict[str, dict[str, str]]:
         return {r["law"]: r for r in csv.DictReader(fh)}
 
 
+def references():
+    """The TDDFT references of the panels: ``(smoothed 18 Å |v1|, 18 Å HeDFT, 9 Å HeDFT)``."""
+    return (load_smoothed_speed_reference(tddft_reference_path("18A", REFERENCE_FILENAME)),
+            load_hedft_trajectory(HEDFT_18A_PATH), load_hedft_trajectory(HEDFT_9A_PATH))
+
+
 def law_coefficients() -> dict[str, object]:
     """The bulk drag coefficients per law, built as ``calibration_thesis_figure`` scores
     them: LQ / LQ_eff = the lq bundle with their (a, c); CC = its bundle capped."""
@@ -218,13 +224,20 @@ def exit_bound_Aps(scores: dict[str, dict[str, str]], keys: tuple[str, ...]) -> 
 # Figure builder
 # =============================================================================
 def build_calibration(keys: tuple[str, ...], series, scores, coeffs, ref18, hedft18, hedft9,
-                style: dict | None = None) -> plt.Figure:
-    """(a) 18 Å trace, (b) 9 Å exit bound, (c) bulk F(v) for the laws ``keys``."""
+                style: dict | None = None,
+                law_styles: dict[str, tuple[str, str, str]] | None = None) -> plt.Figure:
+    """(a) 18 Å trace, (b) 9 Å exit bound, (c) bulk F(v) for the laws ``keys``.
+
+    ``law_styles`` maps a key to ``(legend name, colour, dash)``; ``None`` takes
+    the thesis laws' own (``production_law_comparison_figure.LAWS``, ``FIG_T0``),
+    so a key outside LQ / LQ_eff / CC needs it."""
     st = merged_style(FIG_T0 if style is None else style)
+    if law_styles is None:
+        law_styles = {k: (LAWS[k][1], LAWS[k][2], st["dash"][k]) for k in keys}
     figsize = (st["figsize"][0], st["height_by_nlaws"].get(len(keys), st["figsize"][1]))
     fig, (ax18, ax9, axF) = plt.subplots(1, 3, figsize=figsize, constrained_layout=True)
-    names = {k: LAWS[k][1] for k in keys}
-    line = {k: dict(color=LAWS[k][2], ls=st["dash"][k], lw=st["linewidth"]) for k in keys}
+    names = {k: law_styles[k][0] for k in keys}
+    line = {k: dict(color=law_styles[k][1], ls=law_styles[k][2], lw=st["linewidth"]) for k in keys}
 
     # (a) 18 Å
     window = (float(ref18.time_ps[0]), float(ref18.time_ps[-1]))
@@ -334,8 +347,7 @@ def main() -> int:
     report(anchor_differences(scores, series),
            "[calibration_law] anchor OK: LQ RMSE / 9 Å margin vs committed ridge JSONs")
     coeffs = law_coefficients()
-    ref18 = load_smoothed_speed_reference(tddft_reference_path("18A", REFERENCE_FILENAME))
-    hedft18, hedft9 = load_hedft_trajectory(HEDFT_18A_PATH), load_hedft_trajectory(HEDFT_9A_PATH)
+    ref18, hedft18, hedft9 = references()
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     with plt.rc_context(FIG_RC):                  # thesis_style font (Palatino)

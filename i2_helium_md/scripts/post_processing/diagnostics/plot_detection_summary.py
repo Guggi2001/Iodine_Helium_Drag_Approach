@@ -42,7 +42,11 @@ pages stay as diagnostics.
 The one MD-window section is the ion energy budget: the 5-term ledger over
 the MD window (from the run's ``ion.npz``: a member or a merged pool) and
 the same five terms at detection (every run), with the stage-boundary
-and total residuals. The other
+and total residuals. Right after it, the calibration page shows the run's
+own drag law as ``production_LQ_CC`` shows the thesis laws: 18 Å trace vs
+TDDFT, 9 Å exit bound, bulk F(v). It is calibrated on the spot from
+``cfg.json`` (about a second, the run's own gate width), so a custom law needs
+no calibration run; a run without a drag law skips the page. The other
 panels of the legacy run summary are left out on purpose: the temperature
 diagnostic and the neutral balance are empty in drag runs (no collisions,
 a 0.01 ps neutral stage), the radial heatmap and final pair distances
@@ -112,6 +116,7 @@ from scripts.post_processing.common.summary_sections import (  # noqa: E402
 from scripts.post_processing.common.thesis_panels import (  # noqa: E402
     once,
     section_anisotropy,
+    section_calibration_law,
     section_chord_map,
     section_exit_vs_detection,
     section_ke_ratio,
@@ -386,6 +391,8 @@ def _sections(*, run_dir, cfg, det, read, view, ked_dir, ked_ref,
         ("ion_energy_budget",
          lambda: _section_ion_energy_budget(
              det, _md_totals(run_dir), dt_ion_ps=(cfg or {}).get("dt_ion"))),
+        ("calibration_law",
+         lambda: section_calibration_law(run_dir)),
         ("detected_size_distribution",
          lambda: _section_detected_size_distribution(read, abundance)),
         ("detected_ihe_ked_mean_energy",

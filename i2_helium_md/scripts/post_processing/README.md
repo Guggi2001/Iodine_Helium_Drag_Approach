@@ -71,6 +71,13 @@ skips them. The shed pages also skip, with the reason printed, for sheds other
 than `co_moving` and when an identity check of `read_run_arrays` fails. The VMI,
 polar and cov pages stay as diagnostics for further work.
 
+Right after the ion energy budget, the calibration page (`calibration_law`) shows
+the run's own drag law as `production_LQ_CC` shows the thesis laws: the 18 Å
+trace against TDDFT, the 9 Å exit bound and the bulk F(v). It is calibrated on
+the spot from `cfg.json` (fixed m = I⁺ + 21 He, the run's own gate width, about
+a second), so a custom law needs no calibration run; a run without a drag law
+skips the page.
+
 The one MD-window section of `plot_detection_summary` is the **ion energy
 budget** (`ion_energy_budget`): the five ledger terms of
 [docs/physics.md](../../docs/physics.md) §4 over the MD window (stored samples marked, with the
@@ -120,4 +127,4 @@ angular-covariance recipes on the detected ensemble
 |---|---|---|
 | `thesis_style` | one palette, font and size for every thesis figure | `thesis/`, `diagnostics/plot_hedft_comparison` |
 | `summary_sections` | the detector-facing section builders and their constants, the ledger palette, the PDF colour-map rasterizer | `legacy_diagnostics/plot_run_summary`, `diagnostics/plot_detection_summary`, several `thesis/` scripts |
-| `thesis_panels` | the LQ thesis panels as summary pages: KED shapes for n = 0–7, per-bin mean-KE ratio; the chord map, the two shed figures and the anisotropy for the summarised run | `legacy_diagnostics/plot_run_summary`, `diagnostics/plot_detection_summary` |
+| `thesis_panels` | the LQ thesis panels as summary pages: KED shapes for n = 0–7, per-bin mean-KE ratio; the chord map, the two shed figures, the anisotropy and the calibration of the drag law for the summarised run | `legacy_diagnostics/plot_run_summary`, `diagnostics/plot_detection_summary` |

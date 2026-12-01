@@ -75,6 +75,7 @@ def _detection():
 ROSTER = (
     "detection_metadata",
     "ion_energy_budget",
+    "calibration_law",
     "detected_size_distribution",
     "detected_ihe_ked_mean_energy",
     "detected_ke_ratio",
@@ -464,3 +465,63 @@ class TestArtifactRoundTrip:
         assert read.num_ions == 8
         assert np.isnan(view.mass_final_kg[5])  # retained forced out
         assert cfg == {}
+
+
+# ---------------------------------------------------------------------------
+# The calibration page: the run's own drag law, calibrated on the spot
+# ---------------------------------------------------------------------------
+LQ_FIXTURE = PROJECT_ROOT / "tests" / "fixtures" / "thesis_laws" / "LQ"
+
+
+class TestCalibrationPage:
+    def test_a_run_without_cfg_skips(self, tmp_path):
+        with pytest.raises(thesis_panels._SectionSkipped, match="no cfg.json"):
+            thesis_panels.section_calibration_law(tmp_path)
+
+    def test_a_run_without_a_drag_law_skips(self, tmp_path):
+        from i2_helium_md.presets import single_pulse_N2000
+        from i2_helium_md.simulation.run_directory import RunDirectory
+
+        RunDirectory(tmp_path).save_cfg(single_pulse_N2000())
+        with pytest.raises(thesis_panels._SectionSkipped, match="no drag law"):
+            thesis_panels.section_calibration_law(tmp_path)
+
+    def test_the_lq_law_reproduces_the_committed_calibration(self, tmp_path):
+        """Exact: the LQ cfg goes through the thesis recipe (same seed, same
+        runs), so it gives the committed series and scores to the last bit."""
+        from i2_helium_md.simulation.run_directory import RunDirectory
+        from scripts.post_processing.thesis import calibration_law_figure as calib_fig
+        from scripts.calibration_runs import calibrate_drag_law
+
+        cfg = RunDirectory(LQ_FIXTURE).load_cfg()
+        series, scores = calibrate_drag_law(
+            cfg.drag_coefficients, cfg.binding_energy_I_ion_eV, drag_bundle=cfg.drag_bundle,
+            drag_spatial_gate=cfg.drag_spatial_gate, gate_A=cfg.drag_gate_steepness,
+            work_dir=tmp_path, key="LQ")
+        committed, committed_scores = calib_fig.read_series(), calib_fig.read_scores()["LQ"]
+        for case in ("18A", "9A"):
+            for got, want in zip(series[(case, "LQ")], committed[(case, "LQ")]):
+                np.testing.assert_array_equal(got, want)
+        for column in ("rmse_18A_Aps", "v_exit_atom1_Aps", "margin_9A_Aps", "pass_9A"):
+            assert scores[column] == committed_scores[column]
+
+    def test_a_custom_law_is_calibrated_at_its_own_gate_width(self, tmp_path):
+        from dataclasses import replace
+
+        from i2_helium_md.simulation.run_directory import RunDirectory
+
+        cfg = RunDirectory(LQ_FIXTURE).load_cfg()
+        custom = replace(cfg, drag_gate_steepness=5.0, drag_coefficients=replace(
+            cfg.drag_coefficients, coefficients={"a": 25.0, "c": 1.6}),
+            allow_inconsistent_gate_pairing=True)
+        run_dir = tmp_path / "my_custom_run"
+        RunDirectory(run_dir).save_cfg(custom)
+        fig = thesis_panels.section_calibration_law(run_dir)
+        try:
+            assert len(fig.axes) == 3
+            texts = [t.get_text() for t in fig.texts]
+            assert any("gate 5 Å" in t for t in texts)
+            legend = [t.get_text() for leg in fig.legends for t in leg.get_texts()]
+            assert "my_custom_run" in legend
+        finally:
+            plt.close(fig)
