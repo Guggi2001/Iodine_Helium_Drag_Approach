@@ -201,6 +201,14 @@ above).
 - **Changed binding or gate on a thesis law.** If you change `ION_BINDING_EV`
   or the gate width without changing the law, the matching allow flag is set,
   and the check warns instead of refusing.
+- **Any ensemble size.** `NUM_MOLECULES` can be any N. The ion stage stores
+  3126 time columns at every N (every 16th step of the 500 ps window), so the
+  detection stage starts from the state at exactly 500 ps.
+- **Settings are checked before anything is written.** A setting that cannot
+  run (a wrong coefficient, a contradiction, an ion window that misses the
+  500 ps handover while detection is on, a `RUN_NAME` that holds another run)
+  stops the script with one line starting `[custom]`. The line says what is
+  wrong and which setting to change.
 
 ## Where the run goes
 

@@ -402,26 +402,67 @@ def accepted_pairings(cfg: SimConfig) -> tuple[str, ...]:
     return tuple(label for label, flag in _PAIRING_FLAGS.items() if getattr(cfg, flag))
 
 
+def check_runnable(cfg: SimConfig, *, smoke: bool) -> None:
+    """Refuse a run the runner would refuse, naming the setting to change.
+
+    With the detection stage on, the ion window has to end at the handover
+    (``battery.verify_handover_alignment``); smoke runs and runs without the
+    detection stage take any window.
+
+    Raises
+    ------
+    ValueError
+        If the ion window misses the handover.
+    """
+    from i2_helium_md.simulation.battery import T_HANDOVER_PS, verify_handover_alignment
+
+    if smoke or not cfg.detection_stage_enabled:
+        return
+    try:
+        verify_handover_alignment(cfg)
+    except ValueError as exc:
+        raise ValueError(
+            f"with the detection stage on, the ion window must end at the "
+            f"{T_HANDOVER_PS:g} ps handover ({exc}). Set ION_TIME_PS = None, or "
+            "DETECTION_ENABLED = False for another window.") from None
+
+
 def main() -> int:
-    """Build the config, show what changed, run it, write the detection summary."""
+    """Build the config, show what changed, run it, write the detection summary.
+
+    A setting that cannot run stops the script with one line naming it, before
+    anything is written.
+    """
+    from i2_helium_md.simulation.battery import RunDirectoryMismatch
+
     smoke = RUN_SIZE == "smoke"
-    cfg = build_custom_cfg(**settings_from_module())
-    run_dir = run_dir_for(RUN_NAME, smoke=smoke)
+    try:
+        cfg = build_custom_cfg(**settings_from_module())
+        run_dir = run_dir_for(RUN_NAME, smoke=smoke)
+    except ValueError as exc:
+        raise SystemExit(f"[custom] settings not accepted: {exc}") from None
     accepted = accepted_pairings(cfg)
     with warnings.catch_warnings():
         for label in accepted:
             warnings.filterwarnings("ignore", message=PAIRING_WARNINGS[label],
                                     category=RuntimeWarning)
+        try:
+            cfg.validate()
+            check_runnable(cfg, smoke=smoke)
+        except ValueError as exc:
+            raise SystemExit(f"[custom] settings not accepted: {exc}") from None
         if accepted:
             print(f"[custom] {', '.join(accepted)} pairing not calibrated for this run "
                   "and accepted; their warnings are hidden (docs/custom_run.md)")
-        return _run(cfg, run_dir, smoke=smoke)
+        _print_changes(cfg, run_dir)
+        try:
+            return _run(cfg, run_dir, smoke=smoke)
+        except RunDirectoryMismatch as exc:
+            raise SystemExit(f"[custom] {exc}\n[custom] pick a new RUN_NAME, or move "
+                             "that directory away.") from None
 
 
-def _run(cfg: SimConfig, run_dir: Path, *, smoke: bool) -> int:
-    from i2_helium_md.simulation.battery import run_member, run_neutral_and_ion
-
-    cfg.validate()
+def _print_changes(cfg: SimConfig, run_dir: Path) -> None:
     base = THESIS_PRESETS[BASE_LAW]("s1")
     print(f"[custom] base law {BASE_LAW} (member s1); run dir {run_dir}")
     rows = changed_fields(base, cfg)
@@ -430,6 +471,10 @@ def _run(cfg: SimConfig, run_dir: Path, *, smoke: bool) -> int:
     width = max((len(name) for name, _, _ in rows), default=0)
     for name, before, after in rows:
         print(f"  {name:<{width}}  {before!r}  ->  {after!r}")
+
+
+def _run(cfg: SimConfig, run_dir: Path, *, smoke: bool) -> int:
+    from i2_helium_md.simulation.battery import run_member, run_neutral_and_ion
 
     if not cfg.detection_stage_enabled:
         run_neutral_and_ion(cfg, run_dir)

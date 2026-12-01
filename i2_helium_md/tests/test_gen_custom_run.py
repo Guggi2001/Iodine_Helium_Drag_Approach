@@ -210,3 +210,24 @@ class TestAcceptedPairings:
     def test_patterns_do_not_hide_an_unrelated_warning(self):
         for pattern in gcr.PAIRING_WARNINGS.values():
             assert not re.match(pattern, "something else went wrong")
+
+
+class TestRunnable:
+    """The checks ``main`` makes before a run, with a message naming the setting."""
+
+    def test_default_size_runs_with_detection(self):
+        gcr.check_runnable(_build(), smoke=False)
+
+    def test_another_window_with_detection_names_the_setting(self):
+        values = {**gcr.settings_from_module()["field_values"], "ion_simulation_time": 300.0}
+        with pytest.raises(ValueError, match="ION_TIME_PS.*DETECTION_ENABLED"):
+            gcr.check_runnable(_build(field_values=values), smoke=False)
+
+    def test_another_window_without_detection_runs(self):
+        values = {**gcr.settings_from_module()["field_values"],
+                  "ion_simulation_time": 300.0, "detection_stage_enabled": False}
+        gcr.check_runnable(_build(field_values=values), smoke=False)
+
+    def test_smoke_skips_the_window_check(self):
+        cfg = _build(field_values=gcr.settings_from_module(run_size="smoke")["field_values"])
+        gcr.check_runnable(cfg, smoke=True)
