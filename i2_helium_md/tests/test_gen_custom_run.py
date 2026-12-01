@@ -217,6 +217,26 @@ class TestAcceptedPairings:
         cfg = _build(coeff_overrides={"c": 2.0})
         assert custom_law.accepted_pairings(cfg) == ("mass", "binding", "gate")
 
+    def test_a_consistent_pairing_is_not_listed_although_its_flag_is_set(self):
+        # A custom law under fixed mass is extracted at the run's own mass, so the
+        # mass pairing holds; the preset's mass flag stays set but is not needed.
+        field_values = {**_defaults()["field_values"], "mass_scenario": "fixed"}
+        cfg = _build(coeff_overrides={"c": 2.0}, field_values=field_values)
+        assert cfg.allow_inconsistent_mass_pairing
+        assert custom_law.accepted_pairings(cfg) == ("binding", "gate")
+
+    @pytest.mark.parametrize("kw", [
+        dict(coeff_overrides={"c": 2.0}),
+        dict(base_law="CC"),
+        dict(),
+    ])
+    def test_each_listed_pairing_is_refused_with_its_flag_off(self, kw):
+        cfg = _build(**kw)
+        for label in custom_law.accepted_pairings(cfg):
+            flag = custom_law._PAIRING_FLAGS[label]
+            with pytest.raises(ValueError, match=flag):
+                dataclasses.replace(cfg, **{flag: False}).validate()
+
     @pytest.mark.parametrize("kw", [
         dict(coeff_overrides={"c": 2.0}),
         dict(drag_form="capped_cubic",

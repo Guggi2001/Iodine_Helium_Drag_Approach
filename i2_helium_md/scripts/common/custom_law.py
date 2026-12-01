@@ -19,7 +19,7 @@ from __future__ import annotations
 import dataclasses
 from collections.abc import Mapping
 
-from i2_helium_md.config import CUSTOM_DRAG_BUNDLE, SimConfig
+from i2_helium_md.config import CUSTOM_DRAG_BUNDLE, SimConfig, check_drag_config
 from i2_helium_md.physics.drag import DragCoefficients
 
 #: The drag forms a custom law can take.
@@ -130,12 +130,24 @@ _PAIRING_FLAGS = {
 
 
 def accepted_pairings(cfg: SimConfig) -> tuple[str, ...]:
-    """Labels of the pairing checks ``cfg`` allows (``"mass"``, ``"binding"``, ``"gate"``).
+    """Labels of the pairings ``cfg`` accepts although they fail their check.
 
-    Each is allowed by the base law's preset, or by the run script for a custom law,
-    a changed binding or a changed gate width.
+    A label (``"mass"``, ``"binding"``, ``"gate"``) is listed when its ``allow_*``
+    flag is set and ``config.check_drag_config`` refuses ``cfg`` with that flag
+    cleared. A flag that is set but not needed (a consistent pairing) is not
+    listed. The flags come from the base law's preset, or from the run script for
+    a custom law, a changed binding or a changed gate width.
     """
-    return tuple(label for label, flag in _PAIRING_FLAGS.items() if getattr(cfg, flag))
+    accepted = []
+    for label, flag in _PAIRING_FLAGS.items():
+        if not getattr(cfg, flag):
+            continue
+        try:
+            check_drag_config(dataclasses.replace(cfg, **{flag: False}))
+        except ValueError as exc:
+            if flag in str(exc):
+                accepted.append(label)
+    return tuple(accepted)
 
 
 def check_run_name(run_name: str) -> str:

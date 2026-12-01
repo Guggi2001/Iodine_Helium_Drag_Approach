@@ -122,7 +122,10 @@ looks wrong, the binding is the first thing to change alongside the drag.
 - **One line for what is accepted.** An allow flag accepts its pairing
   silently, so the script prints one line instead, for example
   `[custom] mass, binding, gate pairing not calibrated for this run and
-  accepted`. Every warning that does show is news.
+  accepted`. The line names only the pairings that the checks would refuse
+  without their flag: under `MASS_SCENARIO = "fixed"` your law runs at the mass
+  it is stored with, so *mass* is not named. Every warning that does show is
+  news.
 
 ## The settings, group by group
 
