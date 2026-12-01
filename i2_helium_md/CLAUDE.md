@@ -12,7 +12,8 @@ The physics, calibration, reproduction, limits and reference data are in
 - [docs/reference_data.md](docs/reference_data.md)
 
 The module walkthroughs are under `docs/physics/`, `docs/simulation/` and
-`docs/sampling/`. History is in the git tags named in README §History.
+`docs/sampling/`; the post-processing package is described in
+[docs/postprocess/README.md](docs/postprocess/README.md). History is in the git tags named in README §History.
 
 ## Project Quality Principles
 

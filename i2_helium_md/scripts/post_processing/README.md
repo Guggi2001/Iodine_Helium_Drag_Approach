@@ -3,7 +3,7 @@
 These are the **entry points**: each picks a run, lays out a figure or table
 and writes it. The numeric recipes they call (binning, smoothing, fits,
 scorers, reference loaders) live in the package
-[`i2_helium_md/postprocess/`](../../i2_helium_md/postprocess/README.md).
+[`i2_helium_md/postprocess/`](../../docs/postprocess/README.md).
 
 Every script is configured by the constants at its top (`RUN_DIR`, `OUT_DIR`,
 ...) and run from the project root, for example

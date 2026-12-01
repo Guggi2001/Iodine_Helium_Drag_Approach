@@ -2,7 +2,7 @@
 
 This package holds the **recipes**: binning, smoothing, fits, scorers and
 reference loaders. They are importable, tested and draw nothing on their own
-(except the two `*_plotting` builders of `legacy_diagnostics/`). The **entry
+(except the two `*_plotting` builders of `postprocess/legacy_diagnostics/`). The **entry
 points**, which pick a run, lay out a figure and write it, are the scripts in
 [`scripts/post_processing/`](../../scripts/post_processing/README.md).
 
@@ -10,9 +10,9 @@ Everything public is re-exported here, so `from i2_helium_md.postprocess import 
 works for any group. Import from the submodule (`postprocess.scoring.battery_score`)
 when you need a name that is not re-exported.
 
-## `references/`: reading the reference data
+## `postprocess/references/`: reading the reference data
 
-Readers for the frozen data under `data/reference/` ([docs/reference_data.md](../../docs/reference_data.md)).
+Readers for the frozen data under `data/reference/` ([docs/reference_data.md](../reference_data.md)).
 
 | Module | What it reads |
 |---|---|
@@ -21,7 +21,7 @@ Readers for the frozen data under `data/reference/` ([docs/reference_data.md](..
 | `ihe_ked` | the I⁺Heₙ kinetic-energy reference (`data/reference/ihe_ked/`), plus the simulation-side helpers that put a run on the same axes |
 | `csv_contract` | the column check shared by the CSV loaders |
 
-## `scoring/`: the thesis observables
+## `postprocess/scoring/`: the thesis observables
 
 The detected ensemble of a biphasic run and its scores against experiment.
 
@@ -34,7 +34,7 @@ The detected ensemble of a biphasic run and its scores against experiment.
 | `battery_score` | one score row per pooled battery (size, mean KE per n, joint score, high-n tail) |
 | `emission_chord` | path length from birth point to droplet surface along the explosion axis |
 
-## `diagnostics/`: looking at one run
+## `postprocess/diagnostics/`: looking at one run
 
 General recipes. Most port one panel of the legacy MATLAB post-processing.
 
@@ -49,7 +49,7 @@ General recipes. Most port one panel of the legacy MATLAB post-processing.
 | `energy_balance` | the energy-balance and live-debug panels |
 | `boltzmann_overlay` | analytic Boltzmann curve over the droplet potential |
 
-## `legacy_diagnostics/`: literal ports of the MATLAB paper figures
+## `postprocess/legacy_diagnostics/`: literal ports of the MATLAB paper figures
 
 | Module | MATLAB source |
 |---|---|

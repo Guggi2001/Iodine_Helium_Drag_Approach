@@ -2,5 +2,5 @@
 
 HeDFT/TDDFT trajectories, the I+He_n abundance and the I+He_n
 kinetic-energy reference, with the shared CSV column contract. See
-``postprocess/README.md``.
+``docs/postprocess/README.md``.
 """

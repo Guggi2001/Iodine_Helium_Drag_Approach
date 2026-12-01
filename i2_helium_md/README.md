@@ -54,7 +54,7 @@ To regenerate every thesis run and figure, follow [docs/reproduce.md](docs/repro
 
 | folder | content |
 |---|---|
-| `i2_helium_md/` | the package: `config/` (`SimConfig`), `physics/`, `sampling/`, `simulation/` (drivers, checkpoints, battery), `postprocess/` (references, scoring, diagnostics, legacy MATLAB ports; see its [README](i2_helium_md/postprocess/README.md)), `extraction/`, `presets.py` |
+| `i2_helium_md/` | the package: `config/` (`SimConfig`), `physics/`, `sampling/`, `simulation/` (drivers, checkpoints, battery), `postprocess/` (references, scoring, diagnostics, legacy MATLAB ports; see [docs/postprocess/README.md](docs/postprocess/README.md)), `extraction/`, `presets.py` |
 | `scripts/` | the four regeneration scripts, `scripts/post_processing/` (thesis figures and tables, run diagnostics, legacy MATLAB ports; see its [README](scripts/post_processing/README.md)), `scripts/extraction/` (the Tier-0 ridge fit) |
 | `tests/` | the test suite, `python -m pytest -q` |
 | `data/reference/` | TDDFT traces, experimental references, drag bundles; see [docs/reference_data.md](docs/reference_data.md) |
@@ -72,6 +72,7 @@ Documentation:
 - [docs/limits_and_open_questions.md](docs/limits_and_open_questions.md): known misfits and open questions.
 - [docs/reference_data.md](docs/reference_data.md): what is in `data/reference/` and where it came from.
 - `docs/physics/`, `docs/simulation/`, `docs/sampling/`: one walkthrough per module.
+- [docs/postprocess/README.md](docs/postprocess/README.md): the post-processing package `i2_helium_md/postprocess/`, group by group.
 - [CLAUDE.md](CLAUDE.md): working rules for code changes.
 
 ## History

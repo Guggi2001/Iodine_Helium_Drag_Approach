@@ -284,7 +284,7 @@ only in the Tier-0 traces.
 |---|---|
 | equations, units, stages, options | [docs/physics.md](docs/physics.md) |
 | how a run is configured: `SimConfig`, guards, presets | [docs/config_and_presets.md](docs/config_and_presets.md) |
-| one module in depth | the walkthroughs under `docs/physics/`, `docs/simulation/`, `docs/sampling/` |
+| one module in depth | the walkthroughs under `docs/physics/`, `docs/simulation/`, `docs/sampling/`; the post-processing package in [docs/postprocess/README.md](docs/postprocess/README.md) |
 | the Tier-0 ridge, the laws, parameter provenance, scores | [docs/calibration.md](docs/calibration.md) |
 | misfits, research questions, mass scenarios, Tier 3 | [docs/limits_and_open_questions.md](docs/limits_and_open_questions.md) |
 | regenerating every run and figure | [docs/reproduce.md](docs/reproduce.md) |
