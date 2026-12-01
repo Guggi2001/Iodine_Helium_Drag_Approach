@@ -33,6 +33,7 @@ from __future__ import annotations
 
 import dataclasses
 import sys
+import warnings
 from collections.abc import Mapping
 from pathlib import Path
 
@@ -377,16 +378,50 @@ def run_dir_for(run_name: str, *, smoke: bool) -> Path:
     return root / "custom" / run_name
 
 
+#: Start of each pairing warning of ``config.drag.check_drag_config`` (regex). A
+#: pairing check warns instead of refusing only when the run allows it, so these
+#: warnings carry no news; :func:`main` hides them and names them in one line.
+PAIRING_WARNINGS: dict[str, str] = {
+    "mass": r"inconsistent mass<->coefficient pairing",
+    "binding": r"drag<->binding pairing",
+    "gate": r"drag-gate <-> (bundle|law) pairing",
+}
+_PAIRING_FLAGS = {
+    "mass": "allow_inconsistent_mass_pairing",
+    "binding": "allow_unvalidated_binding_pairing",
+    "gate": "allow_inconsistent_gate_pairing",
+}
+
+
+def accepted_pairings(cfg: SimConfig) -> tuple[str, ...]:
+    """Labels of the pairing checks ``cfg`` allows (``"mass"``, ``"binding"``, ``"gate"``).
+
+    Each is allowed by the base law's preset or by the script for a custom law, a
+    changed binding or a changed gate width.
+    """
+    return tuple(label for label, flag in _PAIRING_FLAGS.items() if getattr(cfg, flag))
+
+
 def main() -> int:
     """Build the config, show what changed, run it, write the detection summary."""
+    smoke = RUN_SIZE == "smoke"
+    cfg = build_custom_cfg(**settings_from_module())
+    run_dir = run_dir_for(RUN_NAME, smoke=smoke)
+    accepted = accepted_pairings(cfg)
+    with warnings.catch_warnings():
+        for label in accepted:
+            warnings.filterwarnings("ignore", message=PAIRING_WARNINGS[label],
+                                    category=RuntimeWarning)
+        if accepted:
+            print(f"[custom] {', '.join(accepted)} pairing not calibrated for this run "
+                  "and accepted; their warnings are hidden (docs/custom_run.md)")
+        return _run(cfg, run_dir, smoke=smoke)
+
+
+def _run(cfg: SimConfig, run_dir: Path, *, smoke: bool) -> int:
     from i2_helium_md.simulation.battery import run_member, run_neutral_and_ion
 
-    smoke = RUN_SIZE == "smoke"
-    settings = settings_from_module()
-    cfg = build_custom_cfg(**settings)
-    run_dir = run_dir_for(RUN_NAME, smoke=smoke)
     cfg.validate()
-
     base = THESIS_PRESETS[BASE_LAW]("s1")
     print(f"[custom] base law {BASE_LAW} (member s1); run dir {run_dir}")
     rows = changed_fields(base, cfg)

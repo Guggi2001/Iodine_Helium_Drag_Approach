@@ -101,18 +101,19 @@ looks wrong, the binding is the first thing to change alongside the drag.
 - **Label.** A custom law is stored in `cfg.json` as `drag_bundle = "custom"`
   (`config.CUSTOM_DRAG_BUNDLE`), with its coefficients and no calibration
   stamps.
-- **Warnings instead of refusals.** The script turns on
+- **Accepted, not checked.** The script turns on
   `allow_unvalidated_binding_pairing` and `allow_inconsistent_gate_pairing`,
-  so the config checks warn instead of refusing.
-- **Three warnings are expected:**
-  - *mass pairing*: the law runs at a changing ion mass. The thesis laws give
-    this warning too.
-  - *binding not jointly validated*: nobody has calibrated your binding with
-    your law.
-  - *gate pairing not calibrated*: your law was never calibrated at the
-    run's gate width. It appears when the gate width differs from 14.2 Å,
-    the check's reference width for a law without a gate stamp, so at the
-    thesis 3.5 Å.
+  so the config checks accept the law instead of refusing it. Three pairings
+  are then not calibrated:
+  - *mass*: the law runs at a changing ion mass. The thesis laws accept this
+    too.
+  - *binding*: nobody has calibrated your binding with your law.
+  - *gate*: your law was never calibrated at the run's gate width.
+- **One line instead of warnings.** The check would warn about each accepted
+  pairing. The script hides exactly those warnings and prints one line
+  instead, for example `[custom] mass, binding, gate pairing not calibrated
+  for this run and accepted`. Every other warning still shows in full, so a
+  warning you do see is news.
 
 ## The settings, group by group
 
@@ -242,7 +243,7 @@ COEFF_OVERRIDES = {"c": 1.2}
 A pure cubic law with a lower binding:
 
 ```python
-RUN_NAME = "cubic_b2_bind010"
+RUN_NAME = "pure_cubic_bind010"
 LAW_SOURCE = "custom"
 DRAG_FORM = "linear_cubic"
 DRAG_COEFFS = {"a": 0.0, "b": 2.0}

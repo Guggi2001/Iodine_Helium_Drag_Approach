@@ -7,6 +7,7 @@ copied from a preset or a setting, nothing is integrated.
 from __future__ import annotations
 
 import dataclasses
+import re
 
 import pytest
 
@@ -96,7 +97,7 @@ class TestCustomLaw:
         with pytest.raises(ValueError, match="LAW_SOURCE"):
             _build(law_source="bundle")
         with pytest.raises(ValueError, match="BASE_LAW"):
-            _build(base_law="B2")
+            _build(base_law="not_a_law")
 
 
 class TestNamedSettings:
@@ -171,3 +172,41 @@ class TestRunDir:
     def test_bad_names_are_refused(self, name):
         with pytest.raises(ValueError, match="RUN_NAME"):
             gcr.run_dir_for(name, smoke=False)
+
+
+class TestAcceptedPairings:
+    """The pairing warnings the script hides are exactly those the run accepts."""
+
+    @staticmethod
+    def _caught(cfg):
+        import warnings
+        with warnings.catch_warnings(record=True) as rec:
+            warnings.simplefilter("always")
+            cfg.validate()
+        return [str(w.message) for w in rec]
+
+    def test_default_lq_accepts_only_the_mass_pairing(self):
+        cfg = _build()
+        assert gcr.accepted_pairings(cfg) == ("mass",)
+
+    def test_custom_law_accepts_all_three(self):
+        cfg = _build(coeff_overrides={"c": 2.0})
+        assert gcr.accepted_pairings(cfg) == ("mass", "binding", "gate")
+
+    @pytest.mark.parametrize("kw", [
+        dict(coeff_overrides={"c": 2.0}),
+        dict(law_source="custom", drag_form="capped_cubic",
+             drag_coeffs={"b": 2.0, "v_c": 5.0, "p_tail": -1.0}),
+        dict(base_law="CC"),
+    ])
+    def test_every_warning_of_the_run_matches_an_accepted_pattern(self, kw):
+        cfg = _build(**kw)
+        messages = self._caught(cfg)
+        assert messages
+        patterns = [gcr.PAIRING_WARNINGS[label] for label in gcr.accepted_pairings(cfg)]
+        for message in messages:
+            assert any(re.match(p, message) for p in patterns), message
+
+    def test_patterns_do_not_hide_an_unrelated_warning(self):
+        for pattern in gcr.PAIRING_WARNINGS.values():
+            assert not re.match(pattern, "something else went wrong")
