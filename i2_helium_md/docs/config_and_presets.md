@@ -135,7 +135,8 @@ the binding pairing holds by construction.
 | `THESIS_PRESETS` | law name → preset: `"LQ"`, `"LQ_eff"`, `"CC"` |
 | `THESIS_MEMBER_SEEDS` | member → seed, shared by the three laws |
 | `LEGACY_THESIS_RUNS` | run name → seeded legacy builder (the legacy figures) |
-| `member_dir`, `pool_dir`, `RUNS_ROOT`, `TABLES_ROOT`, `PRODUCTION_N` | the thesis run-directory names under `data/runs/` |
+| `member_dir`, `pool_dir`, `RUNS_ROOT`, `PRODUCTION_N` | the thesis run-directory names under `data/runs/` |
+| `TABLES_ROOT` | `data/tables/`, the committed tables of the thesis numbers |
 | `thesis_law_of` | the inverse: the law of a member or pool directory, by name |
 | `require_run(path, driver)` | the path, or an error naming the script that makes it |
 | `load_drag_bundle(bundle_id, *, expected_m_eff_amu)`, `load_capped_cc()` | a `DragCoefficients` from `data/reference/drag/<id>/` |

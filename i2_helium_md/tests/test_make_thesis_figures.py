@@ -22,17 +22,17 @@ SOURCES = {
     "missing": "raise FileNotFoundError('runs/gone is missing; make it with scripts/run_x.py')",
     "anchor": ("open('data/figures/ch/e.csv', 'wb').write(b'old\\n')\n"
                f"print('{PREFIX}LQ nbar_det: 1 vs 2')"),
-    "table": "open('data/runs/h2b_forward_model/t.csv', 'wb').write(b'changed')",
+    "table": "open('data/tables/t.csv', 'wb').write(b'changed')",
     # sees the committed table, not the one another script has just written
-    "reader": "print(open('data/runs/h2b_forward_model/t.csv').read())\n"
-              "assert open('data/runs/h2b_forward_model/t.csv').read() == 'old\\n'",
+    "reader": "print(open('data/tables/t.csv').read())\n"
+              "assert open('data/tables/t.csv').read() == 'old\\n'",
 }
 
 
 @pytest.fixture
 def project(tmp_path, monkeypatch):
     root = tmp_path / "project"
-    figures, tables = root / "data/figures/ch", root / "data/runs/h2b_forward_model"
+    figures, tables = root / "data/figures/ch", root / "data/tables"
     for folder in (figures, tables, root / "scripts"):
         folder.mkdir(parents=True)
     for name in (*FIGURES.values(), "input.csv"):
@@ -126,7 +126,7 @@ def test_tables_are_copied_apart_and_restored_after_each_script(project, monkeyp
                         (Path("scripts/table.py"), Path("scripts/reader.py")))
     assert run(monkeypatch, "table", "reader") == 0
     assert (project / "data/figures_regenerated/tables/t.csv").read_bytes() == b"changed"
-    assert (project / "data/runs/h2b_forward_model/t.csv").read_bytes() == b"old\n"
+    assert (project / "data/tables/t.csv").read_bytes() == b"old\n"
     assert "t.csv" in capsys.readouterr().out
 
 

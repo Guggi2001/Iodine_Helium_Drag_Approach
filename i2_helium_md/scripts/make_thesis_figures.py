@@ -41,7 +41,7 @@ OUTPUT_ROOT = PROJECT_ROOT / "data" / "figures_regenerated"
 README = PROJECT_ROOT / "data" / "figures" / "README.md"
 #: Scripts that write only tables; they run after the figure scripts.
 TABLE_SCRIPTS = (Path("scripts/post_processing/thesis/production_thesis_observable_table.py"),)
-TABLES_DIR = Path("data/runs/h2b_forward_model")
+TABLES_DIR = Path("data/tables")
 SCRIPT_TIMEOUT_S = 3600
 
 _ROW = re.compile(r"^\|\s*\[`[^`]+`\]\(([^)]+)\)\s*\|\s*\[`[^`]+`\]\(([^)]+)\)\s*\|\s*(.*?)\s*\|$")

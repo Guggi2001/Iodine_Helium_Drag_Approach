@@ -31,7 +31,7 @@ edge). "Scored" = the detection stage's ``detected_mask``.
 Runs no MD.
 
 Also writes the KE1 width numbers (from the decoupled LQ read: n = 1 window, KE1
-spread, KE slope along the chord) to ``data/runs/h2b_forward_model/chord_stats.csv`` and the KE
+spread, KE slope along the chord) to ``data/tables/chord_stats.csv`` and the KE
 width at fixed n = 1-6 (model vs experiment, IQR / median; the LQ-3 KED
 panels) to ``ke_width.csv``. Experimental quantiles come from the
 unsmoothed 3-D P(E) of the corrected (v2) ``IHe_KED_curves_n{n}.csv``

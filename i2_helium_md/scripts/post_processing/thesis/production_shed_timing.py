@@ -62,7 +62,7 @@ bare share against its row of ``thesis_observables_extra.csv`` (4 dp, THESIS_DIS
 
 Outputs (commit with ``git add -f``):
 
-* ``data/runs/h2b_forward_model/shed_timing.csv`` -- law x class:
+* ``data/tables/shed_timing.csv`` -- law x class:
   shed-time quantiles, late-shed shares (per shed and per ion), shares
   before exit / beyond the gate width / in the detection stage;
 * ``exit_vs_detection.csv`` -- law x class: n at birth, exit and

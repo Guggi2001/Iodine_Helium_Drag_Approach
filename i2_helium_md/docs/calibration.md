@@ -187,7 +187,7 @@ there is given.
 
 The scores below are those of the pooled N = 6000 runs (members s1–s6) against
 the v2 experimental references, with the `decoupled` release. They are rounded
-from `data/runs/h2b_forward_model/decoupled_release_scores.csv`; a test checks the
+from `data/tables/decoupled_release_scores.csv`; a test checks the
 two against each other. Columns:
 
 - `n1_solv`: the n = 1 share of n ≥ 1.

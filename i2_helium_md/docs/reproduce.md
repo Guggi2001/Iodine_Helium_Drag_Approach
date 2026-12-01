@@ -59,7 +59,7 @@ A pool of the layout before 2026-12-01 (`cfg.json`, `detection.npz` and
 `README_POOLED.txt` only) under a thesis name is refused as incomplete
 before any member runs; move it away to build the pool again.
 - Scores: `data/runs/thesis_scores.csv`. Its decoupled rows equal
-  `data/runs/h2b_forward_model/decoupled_release_scores.csv` (see
+  `data/tables/decoupled_release_scores.csv` (see
   [calibration.md](calibration.md#scores)).
 
 ### `scripts/gen_legacy_runs.py`: hard-sphere runs
@@ -127,7 +127,7 @@ anything is written.
 `scripts/post_processing/thesis/production_thesis_observable_table.py`.
 
 - The scripts write in place under `data/figures/` and
-  `data/runs/h2b_forward_model/`, so `data/` must be clean before you start.
+  `data/tables/`, so `data/` must be clean before you start.
 - The driver copies each output to `OUTPUT_ROOT` and puts every tracked file
   back.
 - It compares each new file with the committed one.
@@ -194,8 +194,9 @@ Loading its config drops the retired fields of [physics.md](physics.md) §6
 current defaults. `SimConfig.validate` accepts the historical bundle ids.
 The stored file is never rewritten.
 
-`data/runs/` is git-ignored. The exception is `data/runs/h2b_forward_model/`,
-which holds the committed tables that the figures and the docs quote.
+`data/runs/` is git-ignored and holds only generated runs, so it can be
+moved or deleted. The committed tables that the figures and the docs quote
+are in `data/tables/`.
 
 ## Which figures are bit-identical
 

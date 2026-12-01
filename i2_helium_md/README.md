@@ -63,7 +63,8 @@ To try a drag law or parameters of your own, edit and run
 | `tests/` | the test suite, `python -m pytest -q` |
 | `data/reference/` | TDDFT traces, experimental references, drag bundles; see [docs/reference_data.md](docs/reference_data.md) |
 | `data/figures/` | the submitted thesis figures and the table of their scripts ([data/figures/README.md](data/figures/README.md)) |
-| `data/runs/` | run directories, git-ignored except the committed tables in `data/runs/h2b_forward_model/` |
+| `data/tables/` | the committed tables of the thesis numbers, read by the figures and the docs |
+| `data/runs/` | run directories, git-ignored; free to move or delete |
 | `docs/` | the documentation below |
 
 Documentation:

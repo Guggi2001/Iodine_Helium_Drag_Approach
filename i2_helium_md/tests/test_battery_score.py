@@ -22,12 +22,12 @@ from i2_helium_md.postprocess.scoring.battery_score import (
     tail_columns,
     write_rows_csv,
 )
-from i2_helium_md.presets import drag_LQ
+from i2_helium_md.presets import TABLES_ROOT, drag_LQ
 
 pytestmark = pytest.mark.filterwarnings("ignore::RuntimeWarning")
 
 RUNS = Path(__file__).resolve().parents[1] / "data" / "runs"
-TABLE = RUNS / "h2b_forward_model" / "decoupled_release_scores.csv"
+TABLE = TABLES_ROOT / "decoupled_release_scores.csv"
 
 
 def decoupled_row(label):

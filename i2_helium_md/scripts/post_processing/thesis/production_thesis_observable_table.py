@@ -21,8 +21,8 @@ Reported: where a law's f(1), KE(1) or KE1 / KE2 median differ from the
 from the two output files on disk (4 dp).
 
 Output (commit with ``git add -f``):
-``data/runs/h2b_forward_model/thesis_observables_per_n.csv`` and
-``data/runs/h2b_forward_model/thesis_observables_extra.csv``.
+``data/tables/thesis_observables_per_n.csv`` and
+``data/tables/thesis_observables_extra.csv``.
 
 Invocation::
 

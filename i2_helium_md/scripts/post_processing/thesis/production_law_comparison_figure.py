@@ -50,7 +50,7 @@ own colour / marker / dash. Nothing is re-derived.
 
 Anchor guard: per law, the quoted scalars (``anchor_values``) are compared
 with that law's decoupled row of
-``data/runs/h2b_forward_model/decoupled_release_scores.csv`` to 4 dp (row label
+``data/tables/decoupled_release_scores.csv`` to 4 dp (row label
 = law, container = pool name), plus KE1 / KE2 mean and median there; the
 bare share, the n = 0 mean / median KE and the KE1 / KE2 medians against
 ``thesis_observables_extra.csv``; a difference is reported, another pool raises.
@@ -77,6 +77,7 @@ from scripts.post_processing.common.thesis_style import (  # noqa: E402  (shared
     LQ_EFF_COLOR, CONTRAST_COLOR, EXP_COLOR, FIG_RC, LIT_COLOR, SIM_COLOR, TEXTWIDTH_IN,
     THESIS_NAMES,
 )
+from i2_helium_md.presets import TABLES_ROOT  # noqa: E402
 
 # =============================================================================
 # USER SETTINGS
@@ -105,9 +106,9 @@ FIGURE_VARIANTS: dict[str, tuple[str, ...]] = {
     "l_4": ("lq",),                       # n = 0 discussion: production law only
     "l_5": ("lq",),
 }
-WINNERS_CSV: Path = RUNS_DIR / "h2b_forward_model" / "decoupled_release_scores.csv"
+WINNERS_CSV: Path = TABLES_ROOT / "decoupled_release_scores.csv"
 # bare share and the n = 0 / median KE columns (not in the decoupled-release score table)
-EXTRA_CSV: Path = RUNS_DIR / "h2b_forward_model" / "thesis_observables_extra.csv"
+EXTRA_CSV: Path = TABLES_ROOT / "thesis_observables_extra.csv"
 ANCHOR_CHECK: bool = True
 IHE_KED_REFERENCE_DIR: Path = PROJECT_ROOT / "data" / "reference" / "ihe_ked"
 ABUNDANCE_REF_PATH: Path = PROJECT_ROOT / "data" / "reference" / "integrated_i_he_abundance.csv"

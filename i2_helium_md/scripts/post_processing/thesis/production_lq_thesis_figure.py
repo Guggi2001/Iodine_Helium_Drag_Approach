@@ -42,7 +42,7 @@ Anchor guard: before drawing, every quoted scalar (n̄, suppressed, n₁,
 W₁, n >= 15 mass, midHot, deepKE, chi^2_med, KE₁, number of chi^2 bins,
 scored count) is
 compared with the decoupled LQ row of
-``data/runs/h2b_forward_model/decoupled_release_scores.csv`` (v2 scorer, the
+``data/tables/decoupled_release_scores.csv`` (v2 scorer, the
 corrected ihe_ked reference) to 4 dp; a difference is reported, a row of another pool raises.
 
 Edit the ``USER SETTINGS`` block and run::
@@ -63,12 +63,14 @@ PROJECT_ROOT = Path(__file__).resolve().parents[3]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
+from i2_helium_md.presets import TABLES_ROOT  # noqa: E402
+
 # =============================================================================
 # USER SETTINGS
 # =============================================================================
 RUN_DIR: Path = PROJECT_ROOT / "data" / "runs" / "LQ_N6000"
 # Decoupled-release rows, v2 scorer (corrected ihe_ked reference)
-WINNERS_CSV: Path = PROJECT_ROOT / "data" / "runs" / "h2b_forward_model" / "decoupled_release_scores.csv"
+WINNERS_CSV: Path = TABLES_ROOT / "decoupled_release_scores.csv"
 WINNERS_LABEL: str = "LQ"
 ANCHOR_CHECK: bool = True
 IHE_KED_REFERENCE_DIR: Path = PROJECT_ROOT / "data" / "reference" / "ihe_ked"

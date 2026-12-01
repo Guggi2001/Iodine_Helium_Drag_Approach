@@ -647,12 +647,12 @@ THESIS_PRESETS: dict[str, Callable[..., SimConfig]] = {
 }
 
 
-# --- thesis run directories (git-ignored, under data/runs) ------------------
+# --- thesis run directories (git-ignored, under data/runs) and tables -------
 
 #: Run directories (git-ignored) of the source tree.
 RUNS_ROOT = PROJECT_ROOT / "data" / "runs"
-#: Committed tables of the thesis numbers.
-TABLES_ROOT = RUNS_ROOT / "h2b_forward_model"
+#: Committed tables of the thesis numbers (tracked; not a run directory).
+TABLES_ROOT = PROJECT_ROOT / "data" / "tables"
 #: Molecules per thesis member.
 PRODUCTION_N = 1000
 

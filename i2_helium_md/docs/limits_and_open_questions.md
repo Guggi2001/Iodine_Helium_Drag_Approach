@@ -39,7 +39,7 @@ size n̄ ≈ 3.9 holds by construction, because E₀ was placed on it.
     None gives the shape. Measured at an earlier law (A5 / CC); source:
     `THESIS_DISCUSSION.md §7` (tag thesis-final).
 - **KE width at fixed n.** The model is 5–8× too narrow, as IQR / median from
-  `data/runs/h2b_forward_model/ke_width.csv`, LQ pool:
+  `data/tables/ke_width.csv`, LQ pool:
 
   | n | 1 | 2 | 3 | 4 | 5 | 6 |
   |---|---|---|---|---|---|---|
@@ -97,7 +97,7 @@ How the table reads:
 **KE₁ width caveat.** "KE₁ is geometry-invariant" holds inside the deterministic
 model. Within the n = 1 window the KE₁ spread is 0.038 eV, of which the KE
 slope along the chord (−0.021 eV/Å) accounts for 0.036 eV
-(`data/runs/h2b_forward_model/chord_stats.csv`).
+(`data/tables/chord_stats.csv`).
 
 With the scatter the experiment shows, a chord-window selection could bias
 KE₁. Projected (not measured), the bias is at most about 0.06 eV, small

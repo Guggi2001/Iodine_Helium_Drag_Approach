@@ -13,7 +13,6 @@ from i2_helium_md.presets import (
     LEGACY_THESIS_RUNS,
     THESIS_MEMBER_SEEDS,
     THESIS_PRESETS,
-    TABLES_ROOT,
     member_dir,
     pool_dir,
 )
@@ -65,7 +64,7 @@ def made_by_a_driver():
     # gen_custom_run writes every run of its own under this folder.
     names.add(gen_custom_run.run_dir_for("x", smoke=False).parent.name)
     # gen_calibration_runs writes every law folder under data/runs/calibration.
-    return names | set(LEGACY_THESIS_RUNS) | {CALIBRATION_ROOT.name, TABLES_ROOT.name}
+    return names | set(LEGACY_THESIS_RUNS) | {CALIBRATION_ROOT.name}
 
 
 def named_runs(path):

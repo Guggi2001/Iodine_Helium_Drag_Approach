@@ -111,7 +111,7 @@ HISTORY_TAGS = ("thesis-final", "pre-docs-cleanup")
 #: directories and regenerated figures are git-ignored outputs of the scripts;
 #: the MATLAB source is outside the repo (spec D5).
 UNTRACKED_PREFIXES = ("data/runs/", "data/figures_regenerated/", "legacy_matlab_repository/")
-SCORES_CSV = "data/runs/h2b_forward_model/decoupled_release_scores.csv"
+SCORES_CSV = "data/tables/decoupled_release_scores.csv"
 SCORE_COLUMNS = ("n1_solv", "w1_solv", "KE1_mean", "chi2_med", "S")
 SCORE_LAWS = ("LQ", "LQ_eff", "CC")
 
