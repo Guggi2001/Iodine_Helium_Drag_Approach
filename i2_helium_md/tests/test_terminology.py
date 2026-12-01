@@ -4,6 +4,12 @@ The thesis laws are LQ, LQ_eff and CC (formerly B2, B3 and h405), and the two
 stages are calibration and production (formerly Tier 0 and Tier 2). An old name
 survives only inside a historical name (a document at a tag, a stored run
 directory, a script of an earlier era) or in the record of the rename itself.
+
+Goal numbers of ``THESIS_FINAL_GOALS.md`` (tag thesis-final; g6, g13, ...) are gone from
+live names too (goal-number rename, 2026-12-01). They survive only in a citation
+that names that document at its tag, and in the provenance strings of
+``data/reference/`` (stored with the data).
+
 ``docs/superpowers/`` holds historical specs and plans and is not checked.
 """
 
@@ -24,6 +30,10 @@ OLD_NAME = re.compile(
     r"(?<![A-Za-z0-9])(B2|B3|b2|b3|h405|H405|tier0|tier1a|tier1|tier2|tier3"
     r"|TIER0|TIER1A|TIER2|TIER3)(?![A-Za-z0-9])|\bTier[- ]?(0|1a|1|2|3)\b")
 
+#: A goal number (G1-G13, optionally .k); "g11m21" and "g412" inside historical
+#: run and directory names never match.
+GOAL = re.compile(r"(?<![A-Za-z0-9])[Gg](1[0-3]|[1-9])(\.[0-9]+)?(?![A-Za-z0-9])")
+
 #: Whole tokens that are historical names and keep the old wording.
 HISTORICAL = re.compile(
     r"TIER0_FINDINGS|TIER0_COMPARISON_spec|TIER1A_[A-Z_]+|TIER2_[A-Za-z0-9_]+"
@@ -35,10 +45,11 @@ HISTORICAL = re.compile(
 RECORD = (
     ("docs/calibration.md", "(B2 → LQ, B3 → LQ_eff, h405 → CC; the"),
     ("docs/calibration.md", "stages Tier 0 → calibration, Tier 2 → production)"),
-    ("scripts/extraction/method_b_g412_ridge.py", "made under its old name B2"),
-    ("scripts/extraction/method_b_g412_ridge.py", "renamed B2 -> LQ on 2026-12-01"),
-    ("scripts/extraction/method_b_g412_ridge.py", 'G11_BOUND_RUN_LABELS = {"LQ": "B2"}'),
+    ("scripts/extraction/method_b_ridge.py", "made under its old name B2"),
+    ("scripts/extraction/method_b_ridge.py", "renamed B2 -> LQ on 2026-12-01"),
+    ("scripts/extraction/method_b_ridge.py", 'BOUND_RUN_LABELS = {"LQ": "B2"}'),
     ("data/reference/drag/LQ_eff/fit_parameters.json", "gen_tier2_detfix_postpickup.py B3_A"),
+    ("docs/limits_and_open_questions.md", "deleted `g5_postpickup_chord.csv`"),
 )
 
 
@@ -68,6 +79,9 @@ def old_names(path: str, text: str) -> list[str]:
             token = token_at(line, m.start(), m.end())
             if not HISTORICAL.fullmatch(token):
                 found.append(f"{path}:{n}: {token or m.group(0)}")
+        if "THESIS_FINAL_GOALS" in line or path.startswith("data/reference/"):
+            continue                       # named citation at the tag; stored provenance
+        found += [f"{path}:{n}: {m.group(0)}" for m in GOAL.finditer(line)]
     return found
 
 
@@ -100,3 +114,11 @@ def test_the_check_finds_old_names_and_spares_historical_ones():
             "TIER0_FINDINGS, 9A_drag_tier0_N50, 9A_x_N50_tier1a_fixed\n"
             "run ..._g11m21B2 and h405pp35 stay\n")
     assert old_names("x.txt", text) == ["x.txt:1: B2", "x.txt:1: Tier-0"]
+
+
+def test_the_check_finds_goal_numbers_and_spares_named_citations():
+    text = ("the g13 pages (G11.2)\n"
+            "THESIS_FINAL_GOALS.md G8 (tag thesis-final)\n"
+            "run ..._g11m21c1p600, g412_ridge/c1p600.json\n")
+    assert old_names("x.txt", text) == ["x.txt:1: g13", "x.txt:1: G11.2"]
+    assert old_names("data/reference/x.json", '"goal": "G4.11"') == []
