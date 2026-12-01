@@ -34,7 +34,7 @@ droplet binding `E_bind`.
   transversely still leaves faster than the TDDFT exit speed.
 
 The ridge is mapped at the shell mass of the 18 Å case,
-m = I⁺ + 21 He = 210.955 amu, by `scripts/extraction/method_b_g412_ridge.py`
+m = I⁺ + 21 He = 210.955 amu, by `scripts/extraction/method_b_ridge.py`
 (files in `data/reference/drag/calibration_ridge/`):
 
 - `data/reference/drag/calibration_ridge/ridge/ridge_m21.csv`: one row per ridge point `c`, with `a`, `E_bind`, the
@@ -71,10 +71,10 @@ They differ only in the drag law, the binding, E₀ and τ:
 Sources: `THESIS_DISCUSSION.md §15 (tag thesis-final)` and the presets in
 `i2_helium_md/presets.py`.
 
-- **LQ.** A ridge point. The experiment selected c = 1.6 on the ridge (G5),
+- **LQ.** A ridge point. The experiment selected c = 1.6 on the ridge,
   with E₀ placed so that the scored mean size is n̄ ≈ 3.9.
 - **LQ_eff.** Keeps c = 1.6 but leaves the ridge: its shallow well, 0.0482 eV,
-  fails 18 Å (RMSE 0.580 Å/ps, G10.5). It is kept because it fills the large-n
+  fails 18 Å (RMSE 0.580 Å/ps). It is kept because it fills the large-n
   tail best.
 - **CC.** The calibration law of an earlier era: a pure cubic fitted at the
   14.2 Å gate and m = 19 He, then capped. It was re-landed at the production
@@ -124,8 +124,8 @@ new run can select only a current id.
     run with `allow_inconsistent_mass_pairing = True`.
   - **The defence.** Every bundle keeps its stamp of 19 He (202.954 amu). LQ
     passes calibration unchanged at 21 He, which is the production n₀ at birth
-    (G11.4). From there on the defence rests on the mass-free force law, a
-    stated assumption (G11.5).
+    (the ridge at m = 21). From there on the defence rests on the mass-free force law, a
+    stated assumption.
 - **Loader provenance check.** `presets.load_drag_bundle(bundle_id,
   expected_m_eff_amu=…)` requires the bundle's stamped mass to equal the
   expected one exactly. This is a wiring identity (the same number reaching
@@ -154,18 +154,18 @@ there is given.
 
 | quantity (field) | LQ value | class | source |
 |---|---|---|---|
-| ridge position c (`drag_coefficients`) | 1.6 amu/Å | Selected | experiment, G5; row 1 |
+| ridge position c (`drag_coefficients`) | 1.6 amu/Å | Selected | experiment; row 1 |
 | linear drag a | 18.007 amu/ps | Ridge | 18 Å fit at fixed c; row 2 |
 | effective binding (`binding_energy_I_ion_eV`) | 0.11727 eV | Ridge | co-fitted with a; row 3 |
 | gate width (`drag_gate_steepness`) | 3.5 Å | Sourced | 10–90 % width 6.3 Å vs the ⁴He droplet surface (Harms et al., PRB 58, 3341 (1998)); row 5 |
 | solvation-potential width (`potential_steepness`) | 14.2 Å | Sourced | legacy MATLAB / DFT fit |
-| birth internal energy E₀ (`internal_energy_partition_fraction` × `coulomb_available_eV`) | 0.3297 eV | Selected | experiment, G5, inside the sourced band 0.2–0.5 eV; row 16 |
+| birth internal energy E₀ (`internal_energy_partition_fraction` × `coulomb_available_eV`) | 0.3297 eV | Selected | experiment, inside the sourced band 0.2–0.5 eV; row 16 |
 | Coulomb budget (`coulomb_available_eV`) | 2.70 eV | Sourced | ½ · 14.40 eV·Å / 2.666 Å; row 15 |
 | pickup rate λ₀ (`pickup_rate_coefficient`) | 0.9 ps⁻¹ | Prescribed | within 0.5–1.1 ps⁻¹ of García-Alfonso et al., J. Chem. Phys. 163, 144309 (2025), Table II (Rb⁺, Cs⁺); row 7 |
 | occupancy exponent p (`pickup_occupancy_exponent`) | 1 | Prescribed | Langmuir cap; row 7p |
 | RRK prefactor ν (`evap_rate_prefactor_per_ps`) | 2.42 ps⁻¹ | Sourced | I⁺–He stretch, ω_e 80.6 cm⁻¹ (Buchachenko / Viehland, JCP 122 (2005), EPAPS); row 9 |
 | RRK effective modes s (`evap_rrk_dof`) | 8 | Prescribed | explored at s 5–30; ≥ 20 excluded by the size distribution; row 10 |
-| cooling time τ (`internal_energy_cooling_tau_ps`) | 6.4 ps | Selected | preliminary calibration (G4.14), not re-scanned at LQ; Na⁺ band 2.6–16.5 ps; row 11 |
+| cooling time τ (`internal_energy_cooling_tau_ps`) | 6.4 ps | Selected | preliminary calibration (the mean-n landing scan), not re-scanned at LQ; Na⁺ band 2.6–16.5 ps; row 11 |
 | retained pickup fraction f_ret (`internal_energy_retained_fraction`) | 0.1 | Prescribed | never swept; row 13 |
 | first rung D₀(1) (`tabulated_ladder_rungs_eV`) | 163.7 cm⁻¹ | Sourced × taper | base 74.4 cm⁻¹ (IHe05 statistical mixture) × 2.2; rungs 2, 3 × 1.5, 1.3; rows 18, 21 |
 | bulk floor D_floor | 4.97 cm⁻¹ | Sourced | bulk He chemical potential; row 23 |
@@ -175,13 +175,13 @@ there is given.
 | birth well (`binding_energy_molecule_K`) | 313.2 K | Sourced | DFT fit, 26.99 meV; row 25 |
 | shell at birth (`initial_shell_model` = `density_tied`) | n₀ = 21 for every ion | Inert | the shallowest birth (≈ 20 Å) lies where the 3.5 Å density is saturated; row 27 |
 | birth E_int law (`internal_energy_partition_law` = `sigma_proportional`) | E_int(0) = E₀ | Inert | Σ(n₀)/Σ(n*) = 1; row 28 |
-| droplet sizes (`use_single_droplet_size` = False) | ⟨N⟩ ≈ 16.7k, R̄ ≈ 54 Å | Selected (arm) | post-pickup chain at 40 bar / 14 K (G1); row 30 |
+| droplet sizes (`use_single_droplet_size` = False) | ⟨N⟩ ≈ 16.7k, R̄ ≈ 54 Å | Selected (arm) | post-pickup chain at 40 bar / 14 K; row 30 |
 
 ## Scores
 
 The scores below are those of the pooled N = 6000 runs (members s1–s6) against
 the v2 experimental references, with the `decoupled` release. They are rounded
-from `data/runs/h2b_forward_model/g13_decoupled_table.csv`; a test checks the
+from `data/runs/h2b_forward_model/decoupled_release_scores.csv`; a test checks the
 two against each other. Columns:
 
 - `n1_solv`: the n = 1 share of n ≥ 1.

@@ -28,7 +28,7 @@ simulation/stage1_events.py      ← THIS MODULE
    ↓
 simulation/ion.py                Stage1EventRecorder inside the step loop (record_events=True)
 simulation/battery.py            every thesis member runs with record_events=True
-scripts/post_processing/thesis/production_g13_shed_timing.py   load_stage1_events, replay_n_shell
+scripts/post_processing/thesis/production_shed_timing.py   load_stage1_events, replay_n_shell
 ```
 
 ## Layout of `stage1_events.npz`

@@ -59,7 +59,7 @@ A pool of the layout before 2026-12-01 (`cfg.json`, `detection.npz` and
 `README_POOLED.txt` only) under a thesis name is refused as incomplete
 before any member runs; move it away to build the pool again.
 - Scores: `data/runs/thesis_scores.csv`. Its decoupled rows equal
-  `data/runs/h2b_forward_model/g13_decoupled_table.csv` (see
+  `data/runs/h2b_forward_model/decoupled_release_scores.csv` (see
   [calibration.md](calibration.md#scores)).
 
 ### `scripts/gen_legacy_runs.py`: hard-sphere runs

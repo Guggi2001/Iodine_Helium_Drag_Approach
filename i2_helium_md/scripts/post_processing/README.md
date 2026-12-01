@@ -29,7 +29,7 @@ the committed ones.
 | Script | Thesis part |
 |---|---|
 | `calibration_thesis_figure`, `calibration_law_figure`, `calibration_figures` | microscopic calibration (Calibration, the drag law against TDDFT) |
-| `production_lq_thesis_figure`, `production_anisotropy_figure`, `production_g13_shed_timing`, `production_g6_chord_map` | results for the production law LQ |
+| `production_lq_thesis_figure`, `production_anisotropy_figure`, `production_shed_timing`, `production_chord_map` | results for the production law LQ |
 | `production_law_comparison_figure` | LQ against the contrast laws LQ_eff and CC |
 | `production_thesis_observable_table` | the final observable tables (CSV) |
 | `legacy_continuum_drag_figure`, `legacy_ke_size_figure`, `legacy_ked_shapes_figure` | the legacy hard-sphere collision model (these are thesis figures *about* the legacy runs, not MATLAB ports) |
@@ -60,14 +60,14 @@ are anisotropic, so the 2-D detector projections do not compare shapes.
 
 Four whole thesis figures follow the KED shapes, drawn for the summarised run
 (its printed law name, no contrast-law overlay, no anchor checks against the
-thesis tables): the chord map (`detected_chord_map`, `g6_chord_map_lq_only`),
+thesis tables): the chord map (`detected_chord_map`, `chord_map_lq_only`),
 exit vs detection and shed timing (`exit_vs_detection`, `shed_timing`, the two
-g13 figures) and the anisotropy beta per fragment (`detected_anisotropy`,
+shed figures) and the anisotropy beta per fragment (`detected_anisotropy`,
 `lq_5_anisotropy`), the last before the angular VMI pages. The chord map
-needs `neutral.npz` and the g13 pages also `ion.npz` and `stage1_events.npz`,
+needs `neutral.npz` and the shed pages also `ion.npz` and `stage1_events.npz`,
 which every member and every merged pool holds; for `LQ_N6000` these
 pages are the thesis figures. A run without them (a detection-only pool)
-skips them. The g13 pages also skip, with the reason printed, for sheds other
+skips them. The shed pages also skip, with the reason printed, for sheds other
 than `co_moving` and when an identity check of `read_run_arrays` fails. The VMI,
 polar and cov pages stay as diagnostics for further work.
 
@@ -84,7 +84,7 @@ of `plot_run_summary` are left out on purpose:
 - neutral energy balance: the neutral stage of a biphasic run is 0.01 ps;
 - radial evolution, final pair distances: the ions leave the droplet within
   ~10 ps of a 500 ps window; the budget (E_pot → 0) and the detected panels
-  carry the result, and `thesis/production_g13_shed_timing` the exit timing;
+  carry the result, and `thesis/production_shed_timing` the exit timing;
 - HeDFT comparison: one fixed-mass TDDFT trajectory does not match a sampled
   ensemble; the drag laws are compared in `plot_hedft_comparison`;
 - Boltzmann overlay: assumes one droplet radius, the members sample 27–102 Å.
@@ -120,4 +120,4 @@ angular-covariance recipes on the detected ensemble
 |---|---|---|
 | `thesis_style` | one palette, font and size for every thesis figure | `thesis/`, `diagnostics/plot_hedft_comparison` |
 | `summary_sections` | the detector-facing section builders and their constants, the ledger palette, the PDF colour-map rasterizer | `legacy_diagnostics/plot_run_summary`, `diagnostics/plot_detection_summary`, several `thesis/` scripts |
-| `thesis_panels` | the LQ thesis panels as summary pages: KED shapes for n = 0–7, per-bin mean-KE ratio; the chord map, the two g13 figures and the anisotropy for the summarised run | `legacy_diagnostics/plot_run_summary`, `diagnostics/plot_detection_summary` |
+| `thesis_panels` | the LQ thesis panels as summary pages: KED shapes for n = 0–7, per-bin mean-KE ratio; the chord map, the two shed figures and the anisotropy for the summarised run | `legacy_diagnostics/plot_run_summary`, `diagnostics/plot_detection_summary` |

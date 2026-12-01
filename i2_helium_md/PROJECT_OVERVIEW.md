@@ -231,7 +231,7 @@ obeys the five-term invariant
 
 **The self-bound gate.** While E_int exceeds the integrated ladder Σ(n), the
 complex is net unbound and only the droplet holds it, so shedding is
-suppressed. Since the last model change (G13), the gate is lifted wherever the
+suppressed. Since the last model change (decoupled release), the gate is lifted wherever the
 ion is outside the droplet surface (`self_bound_gate_release = "decoupled"`):
 the confinement argument that justifies the gate ends there, and an unbound
 complex boils off to bare I⁺.

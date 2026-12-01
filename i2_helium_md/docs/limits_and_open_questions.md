@@ -39,7 +39,7 @@ size n̄ ≈ 3.9 holds by construction, because E₀ was placed on it.
     None gives the shape. Measured at an earlier law (A5 / CC); source:
     `THESIS_DISCUSSION.md §7` (tag thesis-final).
 - **KE width at fixed n.** The model is 5–8× too narrow, as IQR / median from
-  `data/runs/h2b_forward_model/g7_ke_width.csv`, LQ pool:
+  `data/runs/h2b_forward_model/ke_width.csv`, LQ pool:
 
   | n | 1 | 2 | 3 | 4 | 5 | 6 |
   |---|---|---|---|---|---|---|
@@ -94,10 +94,10 @@ How the table reads:
 - **Beyond 40 Å.** n rises again, by re-pickup after stripping.
 - **Beyond 80 Å.** Most ions stay in the droplet.
 
-**G7 caveat.** "KE₁ is geometry-invariant" holds inside the deterministic
+**KE₁ width caveat.** "KE₁ is geometry-invariant" holds inside the deterministic
 model. Within the n = 1 window the KE₁ spread is 0.038 eV, of which the KE
 slope along the chord (−0.021 eV/Å) accounts for 0.036 eV
-(`data/runs/h2b_forward_model/g6_chord_stats.csv`).
+(`data/runs/h2b_forward_model/chord_stats.csv`).
 
 With the scatter the experiment shows, a chord-window selection could bias
 KE₁. Projected (not measured), the bias is at most about 0.06 eV, small
@@ -164,7 +164,7 @@ removed) with no new MD.
 **Scope.** The claim "the KE₁ deficit is the flight mass" holds under the
 capped law (CC) only. Under the uncapped `linear_quadratic` law (LQ) a
 lighter flight loses more energy: a bare start gave KE₁ 0.491 eV against
-0.621 eV intact (G8, measured 2026-10-06).
+0.621 eV intact (bare-start screen, measured 2026-10-06).
 
 | # | question | gate |
 |---|---|---|
