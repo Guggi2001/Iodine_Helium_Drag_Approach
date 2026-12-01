@@ -98,7 +98,7 @@ def current_drag_bundle_id(bundle_id: Optional[str]) -> Optional[str]:
 # without an ``extraction_gate_steepness_angstrom`` stamp reads as this value.
 _LEGACY_EXTRACTION_GATE_STEEPNESS_ANGSTROM = 14.2
 
-#: The drag surface set together with ``drag_coefficients`` (C5.3).
+#: The drag surface set together with ``drag_coefficients``.
 DRAG_SURFACE_FIELDS = ("drag_form", "drag_bundle", "drag_spatial_gate", "drag_gate_steepness")
 
 
@@ -112,10 +112,10 @@ def drag_gate_steepness(cfg: "SimConfig") -> float:
     (The production helium-density gate is the *pickup* occupancy gate, a
     separate erf-complement surface-density quantity -- **not** a promotion of
     the drag gate to ``density_proportional``; the
-    Slice-rho density gate reuses this resolver's steepness so the two share one
+    the helium-density gate reuses this resolver's steepness so the two share one
     surface.) The discarded ``sharp`` boolean gate has no
     continuous implementation in ``physics/drag.py`` and is rejected here; so is
-    a config without a drag law (``drag_spatial_gate=None``, the C5.3 default).
+    a config without a drag law (``drag_spatial_gate=None``, the config defaults default).
 
     Lives in the config layer (pure cfg logic) so the §6.5.2 gate-pairing guard
     can use it; ``simulation.ion`` re-exports it for the existing importers.
@@ -133,7 +133,7 @@ def drag_gate_steepness(cfg: "SimConfig") -> float:
     gate = cfg.drag_spatial_gate
     if gate is None:
         raise NotImplementedError(
-            "drag_spatial_gate is None: the config has no drag law (C5.3), so "
+            "drag_spatial_gate is None: the config has no drag law, so "
             "there is no drag gate to resolve; set the drag surface with "
             "drag_coefficients."
         )
@@ -157,14 +157,14 @@ def check_drag_config(cfg: "SimConfig") -> None:
 
     A separate, unit-testable function called from :meth:`SimConfig.validate`.
 
-    First the C5.3 all-or-nothing rule: without coefficients every field of
+    First the config defaults all-or-nothing rule: without coefficients every field of
     :data:`DRAG_SURFACE_FIELDS` must be ``None`` (the default -- no default
     implies a drag law); with coefficients all four must be set. Then an
     unrecognised ``drag_form`` / ``drag_bundle`` is rejected (``Literal`` is not
     runtime-enforced).
 
     When coefficients are present, ``coeffs.form`` must equal ``cfg.drag_form`` (the
-    Slice 4 stepper builds from ``cfg.drag_form`` while consuming ``coeffs``, so
+    The ion stepper builds from ``cfg.drag_form`` while consuming ``coeffs``, so
     they must name the same form), then:
 
     1. **Per-form dissipativity (§3.3, relaxed per docs/calibration.md (Calibration ridge))** -- the
@@ -177,7 +177,7 @@ def check_drag_config(cfg: "SimConfig") -> None:
        (true whenever ``b > 0``, which both extracted cases satisfy; the
        max-trajectory-speed ceiling that a ``b < 0`` re-extraction would need
        is unsourced and recorded as a §7 open item, not invented here). The
-       ``capped_cubic`` arm (Production §I.10 Slice T1) requires ``b > 0``,
+       ``capped_cubic`` arm requires ``b > 0``,
        ``v_c > 0``, and ``-4 <= p_tail <= 0`` (the tail force must not grow
        with v).
     2. **Mass <-> coefficient consistency (§6.5)** -- ``fixed`` is
@@ -228,20 +228,20 @@ def check_drag_config(cfg: "SimConfig") -> None:
         if stray:
             raise ValueError(
                 f"{', '.join(stray)} set without drag_coefficients: the drag "
-                "surface is all or nothing (C5.3)"
+                "surface is all or nothing"
             )
         return  # no drag law: nothing further to validate.
     missing = [f for f in DRAG_SURFACE_FIELDS if getattr(cfg, f) is None]
     if missing:
         raise ValueError(
             f"drag_coefficients set but {', '.join(missing)} is None: the drag "
-            "surface is all or nothing (C5.3)"
+            "surface is all or nothing"
         )
     # Typo-recovery arm: Literal is not runtime-enforced.
     _reject_unknown_enum(cfg.drag_form, _KNOWN_DRAG_FORMS, field="drag_form")
     _reject_unknown_enum(cfg.drag_bundle, _KNOWN_DRAG_BUNDLES, field="drag_bundle")
 
-    # The stepper (Slice 4) builds from cfg.drag_form while consuming coeffs, so
+    # The stepper (ion-driver rewiring) builds from cfg.drag_form while consuming coeffs, so
     # the two must name the same form.
     if coeffs.form != cfg.drag_form:
         raise ValueError(
@@ -290,7 +290,7 @@ def check_drag_config(cfg: "SimConfig") -> None:
                 f"is not a drag law), got a={a!r}, c={cc!r}"
             )
     elif form == CAPPED_CUBIC:
-        # Production Addendum I §I.10 Slice T1: locked pure cubic in-band, tail
+        # The capped_cubic drag arm: locked pure cubic in-band, tail
         # gamma = b*v_c^2*(v/v_c)^p_tail above the cap. gamma >= 0 everywhere
         # with no turnover for b > 0, so dissipativity reduces to b > 0 plus a
         # positive cap speed.

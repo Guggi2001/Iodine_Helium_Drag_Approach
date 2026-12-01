@@ -1,4 +1,4 @@
-"""Tests for postprocess/references/abundance_loader.py (Production Phase E, Slice E3).
+"""Tests for postprocess/references/abundance_loader.py.
 
 The E3 loader reads the experimental I+He_n abundance reference
 (``data/reference/integrated_i_he_abundance.csv`` -- the production arbiter) under

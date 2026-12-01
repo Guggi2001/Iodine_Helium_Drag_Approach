@@ -53,7 +53,7 @@ def setup_ion_state():
 
 
 class TestCheckpointColumnSeamsEint:
-    """The v7 E_int_eV read/write column seams (Slice X).
+    """The v7 E_int_eV read/write column seams (five-term energy ledger).
 
     The seam lines are exercised all-zero by the driver smoke tests; these
     lock the nonzero round-trip and the read-side copy independence.

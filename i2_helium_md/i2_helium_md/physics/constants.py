@@ -111,7 +111,7 @@ MASS_I_ION_AMU: float = 126.90              # u           -- I+ mass (Anchored-s
 
 
 # ---------------------------------------------------------------------------
-# Production Phase-A dissociation ladder (Slice L)
+# Dissociation ladder
 #
 # The Form-U single-rung dissociation cost D_0(n) for I+He_n interpolates a
 # picture-keyed first rung D_0(1) down to the bulk-He floor across a sigmoid
@@ -127,16 +127,16 @@ N_STAR: int = 21                            # count -- first-shell I+ cation occ
 D0_1_X2_WAVENUMBER: float = 106.9           # cm^-1 -- IHe05 EPAPS exact J=0 ZPE (MASS R3, +/-3 cm^-1)
 D0_1_MIX_WAVENUMBER: float = 74.4           # cm^-1 -- statistical SO mixture (X2+I1+I0)/3 (MASS A10)
 # Provisional cooling_relaxed first rung -- a live arm whose *value* is the
-# rule-2 carry (the concrete relaxation-weighted blend is pinned at Phase F).
+# rule-2 carry (the concrete relaxation-weighted blend is pinned at the parameter campaign).
 # The source leaves it unpinned ("e.g. a relaxation-weighted blend", strictly
-# between mix and X2; MASS rev-2026-06-21 #3); Phase A ships the arithmetic mean
+# between mix and X2; MASS rev-2026-06-21 #3); the internal-energy primitives ships the arithmetic mean
 # of the two pinned pictures so the ordering mix < cooling_relaxed < X2 holds.
 # Do NOT treat as a 4-figure oracle.
 D0_1_COOLING_RELAXED_WAVENUMBER: float = 0.5 * (D0_1_X2_WAVENUMBER + D0_1_MIX_WAVENUMBER)  # 90.65 cm^-1
 D_FLOOR_WAVENUMBER: float = 4.97            # cm^-1 -- bulk-He chemical potential |mu_He^bulk| (MASS R3)
 
-# Collective first-shell solvation magnitude |S| for the I+ cation (Production Phase-A
-# Slice K). The cooling asymptote is E_inf(N) = -|S(N)| with the occupancy-resolved
+# Collective first-shell solvation magnitude |S| for the I+ cation (solvation
+# cooling). The cooling asymptote is E_inf(N) = -|S(N)| with the occupancy-resolved
 # |S(N)| = |S| * Sigma(N)/Sigma(n*). Sourced eV-primary (the DFT source is native eV);
 # = 2484 cm^-1 total, 118 cm^-1/atom (170 K) at n* = 21. A *sourced* anchor (CALIBRATION
 # row 12, never tuned); the config field ``solv_struct_asymptote_eV`` defaults to it.
@@ -145,7 +145,7 @@ S_ABS_EV: float = 0.308                     # eV -- |S|, DFT first-shell solvati
 
 
 # ---------------------------------------------------------------------------
-# Production Phase-B evaporation channel (Slice Q)
+# Evaporation channel
 #
 # The RRK unimolecular shed prefactor nu for the energy-gated evaporation
 # channel: k(E_int, n) = nu * (1 - D_0(n)/E_int)^(s-1) for n >= 2 (saturating,
@@ -153,7 +153,7 @@ S_ABS_EV: float = 0.308                     # eV -- |S|, DFT first-shell solvati
 # ladder anchors (sourced in cm^-1 and converted to eV), nu is a *rate*, sourced
 # and pinned directly in ps^-1 -- a rate-primary float, NOT wavenumber-converted.
 # The config field ``evap_rate_prefactor_per_ps`` defaults to this anchor (the
-# Slice-K |S| single-source precedent). Sourced/pinned ([IHe05] curvature, MASS
+# solvation-cooling |S| single-source precedent). Sourced/pinned ([IHe05] curvature, MASS
 # A11); never tuned. Provenance: docs/calibration.md (parameter provenance);
 # docs/calibration.md (parameter provenance).
 # ---------------------------------------------------------------------------

@@ -453,7 +453,7 @@ def load_capped_cc(*, expected_m_eff_amu: float = _DRAG_M_EFF_AMU) -> DragCoeffi
 _SHARED_DRAG_BUNDLE_ID = "CC"
 
 # The unstamped CC bundle runs at the legacy gate it was extracted under (the
-# erf complement at the 14.2 A potential width). Set explicitly since C5.3.
+# erf complement at the 14.2 A potential width). Set explicitly since the config defaults.
 _LEGACY_GATE_CC = {
     "drag_bundle": _SHARED_DRAG_BUNDLE_ID,
     "drag_spatial_gate": "density_proportional",

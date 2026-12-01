@@ -89,7 +89,7 @@ from ..physics.constants import MASS_HE_AMU, MASS_I_ION_AMU, U
 #        Back-compat: load_ion_checkpoint migrates legacy v5 files (maps the
 #        renamed field, synthesizes n_shell from mass_history_kg, defaults
 #        mass_scenario='fixed') so existing v5 ion.npz run dirs still load.
-#   7 -- production internal-energy reservoir (Phase C Slice X):
+#   7 -- production internal-energy reservoir (five-term energy ledger):
 #          * ADD E_int_eV (2N, T) -- per-atom internal energy [eV]; all-zero
 #            under fixed / anchored_discrete, evolved by the biphasic
 #            generative driver via the S1/S2/K1/K2 budget.

@@ -6,7 +6,7 @@ He leaves at rest and the remaining complex receives the telescoping speed kick.
 
 Units are mechanical amu throughout: ``m`` in amu, ``v`` in A/ps, energy in
 ``amu*A^2/ps^2`` (matching ``baoab.py``'s ``dE_dissip``);
-no eV conversion lives in Slice M.
+no eV conversion lives in the mass-jump primitive.
 """
 
 from __future__ import annotations
@@ -169,7 +169,7 @@ class TestColdShedBound:
 
 
 # ---------------------------------------------------------------------------
-# Kick factor vs the Sec.10 oracle AND the delivered Slice S
+# Kick factor vs the Sec.10 oracle AND the delivered the kick factor
 # ---------------------------------------------------------------------------
 class TestKickFactor:
     def test_kick_matches_section10_oracle_4_figures(self):
@@ -264,7 +264,7 @@ class TestGuards:
 
 
 # ---------------------------------------------------------------------------
-# Production Slice P -- momentum-conserving He capture (the +He counterpart of cold_shed)
+# Production pickup channel -- momentum-conserving He capture (the +He counterpart of cold_shed)
 # ---------------------------------------------------------------------------
 class TestCapture:
     def test_capture_reset_exact(self):

@@ -1,4 +1,4 @@
-"""production Phase-A Slice L -- SimConfig ladder surface + config-load guard.
+"""production dissociation ladder -- SimConfig ladder surface + config-load guard.
 
 Config-construction + guard tests only (no run, no trajectory), mirroring
 ``test_drag_config.py``. The ladder guard is a load-time fail-loud check (it does
@@ -55,7 +55,7 @@ def test_nonpositive_kappa_rejected_via_validate():
         SimConfig(ladder_steepness=-2.0).validate()
 
 
-# --- Slice T2 (§I.10): tabulated_ladder_rungs_eV config surface -------------
+# --- ladder config surface: tabulated_ladder_rungs_eV config surface -------------
 # The config-load validation is single-sourced in
 # physics.dissociation_ladder.resolve_ladder (called from check_ladder_config);
 # these tests exercise it through the config guard.

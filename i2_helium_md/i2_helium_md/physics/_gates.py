@@ -1,4 +1,4 @@
-"""Shared spatial-gate primitive (Production Phase-B Slice rho).
+"""Shared spatial-gate primitive (helium-density gate).
 
 The single source of the erf-complement gate ``0.5 * (1 - erf(depth/steepness))``,
 extracted here so the two callers with legitimately-distinct *roles* share **one
@@ -7,11 +7,11 @@ formula in one place** (CLAUDE.md rule 1):
 * :func:`i2_helium_md.physics.drag.spatial_gate` -- the drag force-coefficient gate
   ``g(depth)`` (calibration, erf complement; turns drag off outside the droplet);
 * :func:`i2_helium_md.physics.helium_density.rho_he_ratio` -- the ``rho_He/rho_bulk``
-  occupancy gate that governs pickup (Production Phase-B, Slice rho).
+  occupancy gate that governs pickup (helium-density gate).
 
 This is a **neutral** home on purpose: ``helium_density`` must **not** import the
 drag law (it is a density/occupancy quantity, independent of ``gamma``), and the
-drag module must not import a Phase-B module. Both import this leaf instead. The
+drag module must not import a stochastic-channel module. Both import this leaf instead. The
 module is mass-agnostic and config-agnostic (``depth`` + ``steepness`` only; no
 ``n``, no mass, no ``gamma``).
 

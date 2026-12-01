@@ -6,7 +6,7 @@ deviates from the reference linearly in the two coefficients and E, so the
 objective has a unique known minimum. One wiring test runs a single real
 objective evaluation on a tiny (N=2, 0.2 ps) drag run with a synthetic neutral
 checkpoint. The force-balance, shared-fit and form-discrimination tests went
-with that code in handover P5 (C6.3).
+with that code in handover P5.
 """
 
 from pathlib import Path
@@ -25,7 +25,7 @@ from i2_helium_md.extraction.trajectory_matching import (
     fit_form_trajectory_matching,
 )
 
-# Reuse the Slice 4 synthetic neutral end-state (same cross-test reuse
+# Reuse the ion-driver rewiring synthetic neutral end-state (same cross-test reuse
 # precedent as test_run_directory -> test_checkpoint).
 from .test_drag_defaults import drag_cfg  # type: ignore
 from .test_ion_drag_smoke import _synthetic_neutral  # type: ignore

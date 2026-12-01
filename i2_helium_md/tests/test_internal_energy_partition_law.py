@@ -1,20 +1,20 @@
-"""Slice T6 (Production plan §I.11; the D2 p-law): the E_int(0)-dressing coupling.
+"""The E0-dressing p-law (the D2 p-law): the E_int(0)-dressing coupling.
 
 Config enum ``internal_energy_partition_law ∈ {"constant" (byte-inert default,
 p = 0), "sigma_proportional" (p = 1)}``. Under ``sigma_proportional`` the S2
-Coulomb onset rides the T5 initial-shell dressing through the ladder-resolved
+Coulomb onset rides initial-shell dressing through the ladder-resolved
 ratio:
 
     E_int(0)_i = f_int · E_avail · (Σ(n_0i) / Σ(n*))^p ,
 
 with Σ = ``dissociation_ladder.ladder_cumsum`` at the cfg picture/kappa/ladder
 and n* = ``N_STAR`` = 21. Structurally inert at n_0 = n* (ratio = 1) regardless
-of law, so the arm is a no-op without the T5 position/dressing axis; the default
+of law, so the arm is a no-op without the shell-dressing position/dressing axis; the default
 ``constant`` arm is byte-inert (factor ≡ 1.0). Under-dressed births (n_0 < n*)
 get *less* onset — the §4j p = 1 direction (p = 0 over-suppresses).
 
-Boundary: T6 touches the E_int(0) onset **only**. The per-ion t0 mass, n_shell,
-and the E_pot binding fold are Slice T5's and are unchanged by the law.
+Boundary: the E0-dressing p-law touches the E_int(0) onset **only**. The per-ion t0 mass, n_shell,
+and the E_pot binding fold are the initial-shell dressing arm's and are unchanged by the law.
 """
 
 from __future__ import annotations
@@ -53,7 +53,7 @@ def small_neutral_run():
 
 
 def _biphasic_cfg(neutral_cfg, **extra):
-    """A valid production biphasic config on the calibration drag bundle (T5 idiom)."""
+    """A valid production biphasic config on the calibration drag bundle (shell-dressing idiom)."""
     drag_cfg = single_pulse_N2000_drag(
         num_molecules=neutral_cfg.num_molecules,
         t_max_neutral=neutral_cfg.t_max_neutral,
@@ -71,7 +71,7 @@ def _biphasic_cfg(neutral_cfg, **extra):
 
 
 def _deep_copy_neutral(neutral):
-    """NeutralCheckpoint with all numpy arrays deep-copied (T5 idiom)."""
+    """NeutralCheckpoint with all numpy arrays deep-copied (shell-dressing idiom)."""
     kwargs = {}
     for f in fields(NeutralCheckpoint):
         v = getattr(neutral, f.name)
@@ -131,7 +131,7 @@ class TestSigmaPartitionFactor:
         assert np.ndim(got) == 0
 
     def test_sigma_proportional_inert_at_nstar(self):
-        # ratio = Σ(n*)/Σ(n*) = 1 exactly — inert without the T5 dressing axis.
+        # ratio = Σ(n*)/Σ(n*) = 1 exactly — inert without the shell-dressing dressing axis.
         f = sigma_partition_factor(N_STAR, law="sigma_proportional", **self._KW)
         assert f == 1.0
 
@@ -175,7 +175,7 @@ class TestConfigSurface:
     def test_sigma_proportional_requires_biphasic(self):
         # mass_scenario defaults to "fixed": the p-law would be silently inert
         # there (the onset seed only runs under biphasic) — refused loudly
-        # instead (the T5/T7 no-silent-inert convention).
+        # instead (shell-dressing and birth-position-law no-silent-inert convention).
         cfg = SimConfig(internal_energy_partition_law="sigma_proportional")
         with pytest.raises(ValueError, match="biphasic"):
             check_internal_energy_partition_config(cfg)
@@ -187,7 +187,7 @@ class TestConfigSurface:
         ).validate()
 
     def test_pre_slice_cfg_json_loads_with_default(self, tmp_path):
-        # Slice-DS/T5/T7 precedent: a cfg.json written before the field existed
+        # The detection stage/shell-dressing and birth-position-law precedent: a cfg.json written before the field existed
         # must load with the byte-inert default.
         run = RunDirectory(tmp_path / "9A_drag_probe_backcompat_plaw")
         run.save_cfg(SimConfig())
@@ -213,7 +213,7 @@ class TestConfigSurface:
 class TestCoupledOnsetSeed:
     def test_constant_arm_onset_is_delivered_value(self, small_neutral_run):
         # Byte-inert default: E_int(0) = f_int * E_avail per ion, even when the
-        # T5 dressing is live (the p = 0 boundary preserved).
+        # Shell dressing is live (the p = 0 boundary preserved).
         cfg, neutral = small_neutral_run
         two_N = 2 * cfg.num_molecules
         ckpt = _neutral_with_radii(neutral, np.linspace(0.0, 26.0, two_N))
@@ -244,7 +244,7 @@ class TestCoupledOnsetSeed:
             internal_energy_partition_law="sigma_proportional",
         )
         ion = build_initial_ion_state(bip, ckpt, num_steps_ion=5)
-        n0 = ion.n_shell[:, 0]  # the T5 dressed shell (already covered by T5 tests)
+        n0 = ion.n_shell[:, 0]  # the dressed shell (already covered by the shell-dressing tests)
         onset0 = (
             bip.internal_energy_partition_fraction * bip.coulomb_available_eV
         )
@@ -255,7 +255,7 @@ class TestCoupledOnsetSeed:
         assert ion.E_int_eV[:, 0].min() < onset0
 
     def test_law_touches_only_E_int_not_mass_or_fold(self, small_neutral_run):
-        # T5/T6 boundary the other way: flipping the p-law leaves the per-ion
+        # The shell-dressing / E0-dressing boundary the other way: flipping the p-law leaves the per-ion
         # mass, n_shell, and the E_pot binding fold identical — only E_int moves.
         cfg, neutral = small_neutral_run
         two_N = 2 * cfg.num_molecules

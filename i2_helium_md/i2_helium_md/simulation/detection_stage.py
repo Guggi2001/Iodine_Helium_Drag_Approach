@@ -1,4 +1,4 @@
-"""Detection-time continuation stage (Production Slice DS -- the I11 resolution).
+"""Detection-time continuation stage (Production detection stage -- the I11 resolution).
 
 Continues the post-ejection evaporation cascade from the seed checkpoint's
 final state to the detector arrival time ``cfg.detection_time_ps`` (Sourced:
@@ -177,7 +177,7 @@ EPS_DRAIN: float = 1e-6
 CLOSURE_WELL_TOL_EV: float = 1e-6
 
 #: Legal per-ion permanent/terminal state reasons (design §2.3; the fourth
-#: member is the T9 leg-A' V0-2 exclude-policy class -- review fix 2026-07-18:
+#: member is the dressed confirmation re-run leg-A' V0-2 exclude-policy class -- review fix 2026-07-18:
 #: it was emitted by the event loop but missing here, so the stage's own
 #: ``detection.npz`` failed its load-time reason check and
 #: ``reason_fractions`` silently dropped the retained class; the fifth is the
@@ -448,10 +448,10 @@ def run_detection_stage(
         )
     check_detection_config(cfg)   # fires the enabled-path checks (fail-loud)
 
-    # Ladder resolution (Slice T2, §I.10): rrk_rate / d0_of_n /
+    # Ladder resolution: rrk_rate / d0_of_n /
     # dE_int_shed_eV below thread the resolved ladder -- None rides Form-U
     # (byte-identical), a TabulatedLadder overrides it; 'tabulated' without a
-    # table fails loudly in resolve_ladder (the pre-T2 lazy refusal moved to
+    # table fails loudly in resolve_ladder (the pre-tabulated-ladder lazy refusal moved to
     # the data path).
     ladder = resolve_ladder(cfg.dissociation_ladder, cfg.tabulated_ladder_rungs_eV)
 
@@ -531,7 +531,7 @@ def run_detection_stage(
     cooling_violation = (~frozen_h) & (cooling_fraction > EPS_DRAIN)
     exposure_violation = exposure_fraction > EPS_DRAIN
     violators = cooling_violation | exposure_violation
-    # T9 leg A' (V0-2 convention, 2026-07-16): under the "exclude" policy an
+    # The dressed confirmation re-run leg A' (V0-2 convention, 2026-07-16): under the "exclude" policy an
     # energetically *bound* violator (KE + U < E_bind: turned around by the
     # droplet well -- it can never decouple at any relaxation length) is
     # classified `droplet_retained` and excluded from the free-flight event

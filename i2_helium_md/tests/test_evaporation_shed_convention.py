@@ -71,7 +71,7 @@ class TestConfigSurface:
             cfg.validate()
 
     def test_pre_enum_cfg_json_loads_with_default(self, tmp_path):
-        # Slice-DS/T7 precedent: a cfg.json written before the field existed
+        # The detection-stage and birth-position-law precedent: a cfg.json written before the field existed
         # must load with the byte-inert default.
         run = RunDirectory(tmp_path / "9A_drag_probe_backcompat_shed")
         run.save_cfg(SimConfig())

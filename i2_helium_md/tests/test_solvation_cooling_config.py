@@ -1,11 +1,11 @@
-"""production Phase-A Slice K -- SimConfig solvation-cooling surface + config guard.
+"""production solvation cooling -- SimConfig solvation-cooling surface + config guard.
 
 Config-construction + guard tests only (no run, no trajectory), mirroring
 ``test_ladder_config.py``. The guard is a load-time fail-loud check (no silent
 clamp): it refuses a non-positive Newton-cooling tau and a non-positive collective
 asymptote |S| (a non-positive |S| inverts the binding split). The cooling-time band
 [2.6, 16.5] ps is a soft R8 prior and is intentionally *not* enforced (decision
-2026-06-30) -- Phase F may probe its edges.
+2026-06-30) -- the parameter campaign may probe its edges.
 """
 
 import pytest

@@ -1,6 +1,6 @@
-"""Slice 4 focused tests: drag-branch per-step accounting + gate assembly.
+"""The ion-driver rewiring focused tests: drag-branch per-step accounting + gate assembly.
 
-Covers the pieces unique to Slice 4 (not the BAOAB physics itself, which is
+Covers the pieces unique to the ion-driver rewiring (not the BAOAB physics itself, which is
 ``test_baoab.py``):
 
 * the amu*A^2/ps^2 -> eV dissipation conversion (the §4 baseline idiom),

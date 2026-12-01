@@ -1,4 +1,4 @@
-"""Integer-support Wasserstein size-distribution comparison (Production Phase E, Slice E4).
+"""Integer-support Wasserstein size-distribution comparison (W1 comparison).
 
 Scores the E1 simulated I+He_n size distribution
 (:class:`~i2_helium_md.postprocess.scoring.size_distribution.ShellDistribution`) against

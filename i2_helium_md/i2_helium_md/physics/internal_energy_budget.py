@@ -1,17 +1,17 @@
-r"""Per-channel ``E_int`` budget bookkeeping for the I+He_n complex (Production Phase-A
-Slice U).
+r"""Per-channel ``E_int`` budget bookkeeping for the I+He_n complex
+(internal-energy budget).
 
 Pure, stateless energetics: the closed-form ``E_int`` heating/draining increments and
 the post-crossing reconstruction identity. **No reservoir state lives here** -- the
-``E_int`` *state* is the Phase-C generative driver; this module only supplies the
+``E_int`` *state* is generative driver; this module only supplies the
 per-event arithmetic that driver consumes. No RNG, no integrator, no mass and no
-velocity (Phase A is mass-agnostic; the friction/force-coefficient ``gamma`` is never
-touched here). The reduced-mass capture defect named in MASS S1 is **booked by Slice P
-at Phase B**, not computed here.
+velocity (the internal-energy primitives are mass-agnostic; the friction/force-coefficient ``gamma`` is never
+touched here). The reduced-mass capture defect named in MASS S1 is **booked by the pickup channel
+with the stochastic channels**, not computed here.
 
-This module *consumes* Slice L's rungs (``d0_of_n`` / ``ladder_cumsum``) and, for the
-reconstruction, Slice K's binding split (``e_bind_pair_eV`` / ``e_electrostriction_eV``);
-everything stateful (channels P/Q, Phase B) and composed (driver G, Phase C) lives later
+This module *consumes* the dissociation ladder's rungs (``d0_of_n`` / ``ladder_cumsum``) and, for the
+reconstruction, the solvation cooling's binding split (``e_bind_pair_eV`` / ``e_electrostriction_eV``);
+everything stateful (channels P/Q, the stochastic channels) and composed (driver G, the energy schema and generative driver) lives later
 and consumes this module.
 
 Encoded form (docs/physics.md §4)
@@ -71,25 +71,25 @@ def e_int_onset_eV(*, f_int: float, e_avail_eV: float):
 
 def sigma_partition_factor(n0, *, law: str, picture: str = "statistical_mixture",
                            kappa: float, ladder=None):
-    r"""Slice T6 E_int(0)-dressing p-law factor ``(Sigma(n0)/Sigma(n*))^p`` [dimensionless].
+    r"""E_int(0)-dressing p-law factor ``(Sigma(n0)/Sigma(n*))^p`` [dimensionless].
 
     The multiplicative coupling of the S2 Coulomb onset (:func:`e_int_onset_eV`) to
-    the Slice-T5 initial-shell dressing ``n0``::
+    initial-shell dressing ``n0``::
 
         E_int(0)_i = f_int * E_avail * (Sigma(n0_i) / Sigma(n*))^p .
 
-    ``law`` selects the exponent ``p`` (TIER2_STAIRCASE_PROBE_PLAN.md §I.11 (tag thesis-final) T6):
+    ``law`` selects the exponent ``p`` (TIER2_STAIRCASE_PROBE_PLAN.md §I.11 (tag thesis-final), the E0-dressing p-law):
 
     * ``"constant"`` (``p = 0``): returns the multiplicative identity ``1.0``
       exactly, **ignoring** ``n0`` and the ladder entirely -- the byte-inert
       default that preserves the delivered constant onset.
     * ``"sigma_proportional"`` (``p = 1``): returns ``Sigma(n0)/Sigma(n*)``, the
-      ladder-resolved ratio (Slice L's :func:`ladder_cumsum` at ``n* = N_STAR``).
+      ladder-resolved ratio (the dissociation ladder's :func:`ladder_cumsum` at ``n* = N_STAR``).
       Under-dressed births (``n0 < n*``) get *less* onset (the §4j p = 1
       direction; p = 0 over-suppresses).
 
     Structurally inert at ``n0 = n*`` (ratio ``= 1``) under either law, so the arm
-    is a no-op without the T5 position/dressing axis. Consumes Slice L's
+    is a no-op without the shell-dressing position/dressing axis. Consumes the dissociation ladder's
     :func:`ladder_cumsum`; when an explicit ``ladder`` table is injected it sets
     ``Sigma`` and ``picture``/``kappa`` are then ignored, otherwise the analytic
     ladder consumes them (the module convention, see :func:`dE_int_pickup_eV`).
@@ -118,8 +118,8 @@ def dE_int_pickup_eV(n, *, f_ret: float, picture: str = "statistical_mixture",
     The retained fraction of the bond energy released when the complex grows
     ``n -> n+1``; the remainder ``(1-f_ret)*D_0(n+1)`` goes to the bath
     (:func:`pickup_bath_release_eV`). Strictly positive for ``f_ret > 0``. Consumes
-    Slice L's ``d0_of_n``. Scalar-in -> float, array-in -> ndarray.
-    ``ladder`` (Slice T2, §I.10): when set, ``D_0`` comes from the injected
+    The dissociation ladder's ``d0_of_n``. Scalar-in -> float, array-in -> ndarray.
+    ``ladder``: when set, ``D_0`` comes from the injected
     :class:`~i2_helium_md.physics.dissociation_ladder.TabulatedLadder` and
     ``picture``/``kappa`` are ignored; ``None`` (default) is the byte-inert
     Form-U path (same convention across this module).
@@ -148,7 +148,7 @@ def dE_int_shed_eV(n, *, picture: str = "statistical_mixture", kappa: float,
     """K1 evaporation drain ``dE_int = -D_0(n)`` [eV] (``n`` = pre-shed occupancy).
 
     One rung is spent breaking the bond as the complex sheds ``n -> n-1``. Strictly
-    negative. Consumes Slice L's ``d0_of_n``. Scalar-in -> float, array-in -> ndarray.
+    negative. Consumes the dissociation ladder's ``d0_of_n``. Scalar-in -> float, array-in -> ndarray.
     ``ladder``: injected table overrides Form-U (``picture``/``kappa`` ignored
     when set; see :func:`dE_int_pickup_eV`).
     """
@@ -162,9 +162,9 @@ def reconstruct_e_int_eV(E_solv_struct_eV, N, *, picture: str = "statistical_mix
     """A9 reconstruction ``E_int = E_solv.struct - E_bind^pair(N) - E_elec(N)`` [eV].
 
     Recovers ``E_int`` from the cooled master variable ``E_solv.struct`` using the
-    *same* binding split Slice K cools toward, so ``E_int^eq = 0`` at equilibrium with
-    no spurious offset (R12 eliminated; MASS line 881). Consumes Slice L (rungs, via K)
-    and Slice K (``e_bind_pair_eV`` + ``e_electrostriction_eV``).
+    *same* binding split the solvation cooling cools toward, so ``E_int^eq = 0`` at equilibrium with
+    no spurious offset (R12 eliminated; MASS line 881). Consumes the dissociation ladder (rungs, via K)
+    and the solvation cooling (``e_bind_pair_eV`` + ``e_electrostriction_eV``).
 
     **Valid only after the gate-crossing time ``t_x`` (A9).** ``post_crossing`` is a
     required keyword: a False (or omitted) value **raises** ``ValueError`` -- the static
@@ -196,7 +196,7 @@ def f_int_floor(*, e_avail_eV: float, picture: str = "statistical_mixture",
     born net self-unbound, below it self-bound. Diagnostic only -- it is *not*
     enforced by :func:`e_int_onset_eV` (advisory). Scenario-keyed through
     ``e_avail_eV`` (0.80 eV validation / 2.70 eV production) and picture-set /
-    near-kappa-independent through ``Sigma(n*)``. Consumes Slice L's ``ladder_cumsum``
+    near-kappa-independent through ``Sigma(n*)``. Consumes the dissociation ladder's ``ladder_cumsum``
     at ``n* = N_STAR``. Raises ``ValueError`` on a non-positive ``e_avail_eV``.
     ``ladder``: injected table sets ``Sigma(n*)`` and ``picture``/``kappa``
     are ignored (see :func:`dE_int_pickup_eV`).

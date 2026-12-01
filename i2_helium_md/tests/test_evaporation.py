@@ -1,4 +1,4 @@
-"""Tests for i2_helium_md/physics/evaporation.py (Production Phase-B Slice Q).
+"""Tests for i2_helium_md/physics/evaporation.py.
 
 The energy-gated, RRK-rate-limited He-evaporation loss channel. Deterministic
 oracles: the mode-count ``effective_dof(n)``, the saturating RRK rate ``k`` with the
@@ -453,7 +453,7 @@ class TestBernoulliMoments:
 
 
 # ---------------------------------------------------------------------------
-# Review + hardening locks (Slice Q review pass)
+# Review + hardening locks (evaporation channel review pass)
 # ---------------------------------------------------------------------------
 class TestHardening:
     def test_effective_dof_array_dtype(self):
@@ -585,7 +585,7 @@ class TestReviewExtensions:
         assert res.dE_int_eV != res.dE_mass_transfer      # eV vs amu*A^2/ps^2 -- not the same
 
     def test_negative_nu_rejected(self):
-        # Post-review fix (2026-07-02, Phase-B review): nu < 0 gives k < 0 ->
+        # Post-review fix (2026-07-02, stochastic-channel review): nu < 0 gives k < 0 ->
         # P_shed < 0, so evaporation silently never fires (draws live in [0, 1)) --
         # the same silent-shut-off class as the pickup lambda0 < 0 guard. Module-level
         # defense mirroring the config-load check (config.check_biphasic_config).
@@ -616,7 +616,7 @@ class TestReviewExtensions:
 
 
 # ---------------------------------------------------------------------------
-# Slice T2 (§I.10): ladder= injection -- tabulated == form_u on the fed rungs.
+# Ladder config surface: ladder= injection -- tabulated == form_u on the fed rungs.
 # ---------------------------------------------------------------------------
 class TestLadderInjectionSliceT2:
     def _form_u_ladder(self, length=32):

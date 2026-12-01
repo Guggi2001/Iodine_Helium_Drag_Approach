@@ -37,7 +37,7 @@ IHE_KED_REFERENCE_CSV = (
     _REFERENCE_ROOT / "ihe_ked" / "IHe_KED_reference.csv"
 )
 
-# KE-curve scoring knobs — the committed §I.11.4.1 / I77 conventions.
+# KE-curve scoring knobs — the committed conventions (TIER2_STAIRCASE_PROBE_PLAN.md §I.11.4.1 (tag thesis-final)).
 KE_N_MIN = 1
 MIN_KE_BIN_COUNT = 2
 INCLUDE_SIM_SE = True

@@ -1,10 +1,10 @@
-"""production confirmation-matrix scorer (§I.11.4 Stage 0 — the T4-absorbed build).
+"""Production confirmation-matrix scorer (TIER2_STAIRCASE_PROBE_PLAN.md §I.11.4 Stage 0, tag thesis-final).
 
-Repo-ization of the T9 leg-scoring conventions (findings §4m–§4r) plus the
+Repo-ization of the dressed confirmation re-run leg-scoring conventions (findings §4m–§4r) plus the
 experimental scoring layer against the two committed references. Scope:
 pure post-processing of finished run dirs — no physics, no config surface.
 
-Conventions (frozen as scored throughout the §I.11 oracle chain):
+Conventions (frozen as scored throughout the geometry-closure oracle chain):
 
 - retained ions are **excluded from every read** (they carry the verbatim
   in-droplet handover state, not a detector arrival — the

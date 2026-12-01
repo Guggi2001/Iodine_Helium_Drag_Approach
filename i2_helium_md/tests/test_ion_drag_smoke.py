@@ -1,6 +1,6 @@
 """Deterministic mechanical-correctness smoke run for the calibration drag branch.
 
-Slice 4 §8 "thorough debug" artifact: a tiny fixed-seed drag run on a *synthetic*
+The ion-driver rewiring §8 "thorough debug" artifact: a tiny fixed-seed drag run on a *synthetic*
 neutral checkpoint (decoupled from the neutral stage). Proves the machine runs
 *correctly* -- finite trajectories, tight energy closure, monotone positive
 dissipation, a v5 checkpoint round-trip, and scope-guard rejection. It asserts
@@ -30,7 +30,7 @@ from i2_helium_md.simulation.ion import run_ion_propagation
 def _synthetic_neutral(num_molecules=2, mass_amu=202.953908, droplet_radius=30.0):
     """Tiny hand-built neutral end-state: ion pairs inside a droplet, set to repel.
 
-    Synthetic (not a neutral run), per the Slice 4 smoke-harness decision. Mass
+    Synthetic (not a neutral run), per the ion-driver rewiring smoke-harness decision. Mass
     is set to ``m_eff`` so the fixed-mass drag law is self-consistent (§6.5). The
     2N layout puts atom 1 of molecule ``i`` at index ``i`` and atom 2 at index
     ``N+i``; each molecule's two atoms sit ~2.6 A apart so the Coulomb repulsion
@@ -140,7 +140,7 @@ def test_checkpoint_v5_round_trip(tmp_path, drag_cfg, neutral):
 
 
 def test_scope_guard_rejects_wrong_realized_mass(drag_cfg):
-    """Slice 4 fix Change B: the realized-mass trip-wire fires on a ~127 amu
+    """Ion-driver rewiring fix Change B: the realized-mass trip-wire fires on a ~127 amu
     integration mass (76 amu below m_eff) even though the config is consistent.
 
     This is the direct coverage that makes the smoke harness's m_eff sidestep no
@@ -184,7 +184,7 @@ def _form_cfg(drag_cfg, form, coefficients):
 _FORM_PHASE_PARAMS = [
     (LINEAR_QUADRATIC, {"a": 4.0, "c": 11.0}),
     (LINEAR_QUADRATIC, {"a": 0.0, "c": 11.0}),   # pure-quadratic variant
-    # Production §I.10 Slice T1: both adjudicated capped_cubic tails, with the cap
+    # The capped_cubic drag arm: both adjudicated capped_cubic tails, with the cap
     # placed inside the smoke run's speed range so the tail branch is exercised.
     (CAPPED_CUBIC, {"b": 2.5153509, "v_c": 2.0, "p_tail": 0.0}),
     (CAPPED_CUBIC, {"b": 2.5153509, "v_c": 2.0, "p_tail": -1.0}),
@@ -205,7 +205,7 @@ def test_scope_guard_accepts_realised_forms(drag_cfg, form, coefficients):
 def test_capped_cubic_above_vmax_run_is_byte_identical(
     drag_cfg, neutral, p_tail
 ):
-    """§I.10 in-band invariance at driver level: with the cap above every speed
+    """In-band invariance at driver level: with the cap above every speed
     the run reaches, capped_cubic IS the preset's locked pure cubic (a = 0) --
     every trajectory/energy array must be byte-for-byte identical, because the
     in-band branch is the same arithmetic (the calibration lock rides on this)."""

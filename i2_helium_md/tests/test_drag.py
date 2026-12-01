@@ -1,4 +1,4 @@
-"""Tests for i2_helium_md/physics/drag.py (Slice 1: pure gated-drag module).
+"""Tests for i2_helium_md/physics/drag.py (the gated drag module: pure gated-drag module).
 
 Pure-physics, no stepper -- mirrors ``tests/test_collisions.py`` in spirit.
 The killer test (``TestForceBalanceReproduction``) confirms the module *is* the
@@ -275,11 +275,11 @@ class TestFormPhaseFamilies:
 
 
 # ===========================================================================
-# capped_cubic (Production Addendum I §I.10 Slice T1): locked in-band pure cubic
+# capped_cubic: locked in-band pure cubic
 # + high-v tail gamma = b*v_c^2*(v/v_c)^p_tail, p_tail in {0, -1}
 # ===========================================================================
 class TestCappedCubic:
-    """§I.3/§I.10 tail family: gamma = g*b*v^2 (v <= v_c), g*b*v_c^2*(v/v_c)^p
+    """Tail family: gamma = g*b*v^2 (v <= v_c), g*b*v_c^2*(v/v_c)^p
     (v > v_c); F = gamma*v. Continuous at v_c; exactly the locked pure cubic
     in-band. Analytical pins are tight (rtol 1e-12); byte-identity checks are
     exact (``==``, no tolerance) because the in-band branch must be the SAME
@@ -297,7 +297,7 @@ class TestCappedCubic:
             CAPPED_CUBIC, {"b": b, "v_c": v_c, "p_tail": p_tail}
         )
 
-    # --- closed-form pins per branch (§I.10 oracle 1) ---
+    # --- closed-form pins per branch (oracle 1) ---
     def test_in_band_explicit_values(self):
         # v < v_c: F = g*b*v^3, gamma = g*b*v^2 at unit gate (deep inside).
         bundle = self._capped(p_tail=0.0)
@@ -408,14 +408,14 @@ class TestCappedCubic:
             assert np.all(np.isfinite(F))
             assert np.all(np.isfinite(gam))
 
-    # --- §I.10 oracle 2: v_c = inf (or >= v_max) byte-identity with the
+    # --- oracle 2: v_c = inf (or >= v_max) byte-identity with the
     # --- locked pure cubic. Exact ``==``: same arithmetic, not "close".
     @pytest.mark.parametrize("p_tail", [0.0, -1.0, -2.0, -3.0])
     @pytest.mark.parametrize("v_c", [np.inf, 6.0])  # 6.0 == max(V) >= v_max
     def test_vc_at_or_above_vmax_is_byte_identical_to_pure_cubic(
         self, p_tail, v_c
     ):
-        b = 2.5153509  # the locked shared_pure_cubic scale (§I.3)
+        b = 2.5153509  # the locked shared_pure_cubic scale
         capped = self._capped(p_tail=p_tail, v_c=v_c, b=b)
         pure = _bundle(LINEAR_CUBIC, {"a": 0.0, "b": b})
         for d in self.DEPTHS:
@@ -518,7 +518,7 @@ class TestDragCoefficientsType:
 
 
 class TestSpatialGateSingleSource:
-    """Slice-rho single-source regression: ``spatial_gate`` routes through the
+    """The helium-density gate single-source regression: ``spatial_gate`` routes through the
     shared ``_gates._erf_complement`` helper (no re-inlined erf formula), so the
     drag gate and the production ``rho_He/rho_bulk`` density gate stay one formula in
     one place. Locks the calibration no-behaviour-change refactor from the drag side.

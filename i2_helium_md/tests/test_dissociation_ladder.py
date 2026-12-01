@@ -1,6 +1,6 @@
-"""Tests for i2_helium_md/physics/dissociation_ladder.py (Production Phase-A Slice L).
+"""Tests for i2_helium_md/physics/dissociation_ladder.py.
 
-Slice L is pure, closed-form energetics, so every test is an oracle comparison
+The dissociation ladder is pure, closed-form energetics, so every test is an oracle comparison
 against the golden values in TIER2_PHASE_A_IMPLEMENTATION_PLAN.md (git history before de7fa5f, an ancestor of tag thesis-final)
 (§2/§4) -- no reference-data files. The Form-U ladder turns the sourced first rung
 ``D_0(1)`` (picture-keyed), the bulk floor ``D_floor``, and the steepness ``kappa``
@@ -12,7 +12,7 @@ Oracle conversions (EV_PER_WAVENUMBER = 1/8065.543937 eV/cm^-1)
 * x2_only first rung           106.9 cm^-1 = 0.013254 eV
 * statistical_mixture          74.4  cm^-1 = 0.009224 eV
 * cooling_relaxed (provisional) 90.65 cm^-1 = 0.011240 eV  (average of the two;
-  a rule-2 declared-but-unread stub -- ordering only, value pinned at Phase F)
+  a rule-2 declared-but-unread stub -- ordering only, value pinned at the parameter campaign)
 * floor                        4.97  cm^-1 = 6.162e-4 eV
 * cliff centre                 n* + 1/2 = 21.5
 
@@ -294,7 +294,7 @@ def test_resolve_ladder_memoises_valid_resolutions():
 def test_tabulated_ladder_rejects_nonpositive_or_nonfinite_rungs():
     # Review fix 2026-07-16: the positive-finite invariant is a property of
     # the ladder object, not of the config path (a D_0 <= 0 rung opens the
-    # RRK bracket at zero cost) -- direct construction (tests, the Slice-T3
+    # RRK bracket at zero cost) -- direct construction (tests, the pilot runs
     # generator) must fail as loudly as resolve_ladder did.
     with pytest.raises(ValueError, match="positive finite"):
         tabulated_ladder([0.01, 0.0, 0.005])
@@ -410,7 +410,7 @@ def test_ladder_cumsum_rejects_fractional_n():
 
 
 def test_ladder_cumsum_cache_is_bit_identical_across_call_orders():
-    # Slice-G review fix regression: ladder_cumsum serves Sigma from a cached,
+    # Generative pre-step review fix regression: ladder_cumsum serves Sigma from a cached,
     # padded prefix table (_sigma_prefix_table). Prefix sums do not depend on
     # later rungs, so the same n must return the bit-identical value regardless
     # of which table height was built first (small-then-large, large-then-small)
@@ -445,7 +445,7 @@ def test_ladder_cumsum_cached_table_not_mutable_via_result():
 
 
 # ---------------------------------------------------------------------------
-# Slice T2 (§I.10): resolve_ladder -- the config -> injectable-ladder bridge.
+# Ladder config surface: resolve_ladder -- the config -> injectable-ladder bridge.
 # ---------------------------------------------------------------------------
 from tests.ladder_feeds import form_u_rungs as _form_u_rungs
 
@@ -496,7 +496,7 @@ class TestResolveLadder:
 
 
 # ---------------------------------------------------------------------------
-# Slice T2 (§I.10): ladder= injection dispatch on the module functions.
+# Ladder config surface: ladder= injection dispatch on the module functions.
 # ---------------------------------------------------------------------------
 class TestLadderInjection:
     def test_d0_of_n_dispatches_to_ladder(self):
@@ -521,7 +521,7 @@ class TestLadderInjection:
         )
 
     def test_form_u_fed_table_is_bit_identical(self):
-        # The §I.10 equivalence oracle at the module layer: a TabulatedLadder fed
+        # The confirmation-build equivalence oracle at the module layer: a TabulatedLadder fed
         # the Form-U rungs reproduces d0_of_n / ladder_cumsum bitwise (same float
         # construction: rung table + np.cumsum prefix).
         kappa = 1.0
@@ -544,5 +544,5 @@ class TestLadderInjection:
         )
 
     def test_default_none_ladder_is_form_u_path(self):
-        # ladder=None must be byte-inert (the pre-T2 call signature behavior).
+        # ladder=None must be byte-inert (the pre-tabulated-ladder call signature behavior).
         assert d0_of_n(5, kappa=1.3, ladder=None) == d0_of_n(5, kappa=1.3)

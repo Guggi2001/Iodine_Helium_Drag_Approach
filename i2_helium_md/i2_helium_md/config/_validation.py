@@ -26,7 +26,7 @@ def _require_pairing(
     *, field: str, value: object, trigger: object,
     dep_field: str, dep_value: object, actual: object, reason: str,
 ) -> None:
-    """Enforce the no-silent-inert pairing convention (Slices T5/T6, E2 arm (c)).
+    """Enforce the no-silent-inert pairing convention (the shell-dressing and E0-dressing arms, E2 arm (c)).
 
     Several interchangeable arms are read by only one upstream configuration --
     a biphasic-seed law, or the coulomb translation's drag O-step. When the
@@ -34,7 +34,7 @@ def _require_pairing(
     (``actual != dep_value``), the arm would be silently inert; refuse loudly
     instead. This is the single shared pairing arm (the ``_reject_unknown_enum``
     idiom for the typo guard); each caller passes its ``reason`` so the message
-    stays field-specific. Centralising it keeps the three T5/T6/E2 guards from
+    stays field-specific. Centralising it keeps the three guards (shell dressing, E0 dressing, E2) from
     drifting apart when the convention changes.
 
     Raises

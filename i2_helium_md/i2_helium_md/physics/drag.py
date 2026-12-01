@@ -1,4 +1,4 @@
-"""Gated drag-force physics for I+ in a helium bubble (Slice 1).
+"""Gated drag-force physics for I+ in a helium bubble.
 
 TDDFT-calibrated continuous drag model that will replace the hard-sphere
 collision model (:mod:`i2_helium_md.physics.collisions`) for the ion stage.
@@ -12,7 +12,7 @@ Friction convention (unified, docs/physics.md §1)
 ``gamma(v)`` is a **force coefficient** with units ``amu/ps``, defined
 ``gamma(v) = |F_drag(v)| / v``, so the friction force is ``gamma(v) * v`` with
 **no leading mass**. The friction *rate* ``gamma/m`` [1/ps] appears only inside
-the BAOAB damping exponent ``e^(-gamma*dt/m)`` (Slice 2, not here). Because
+the BAOAB damping exponent ``e^(-gamma*dt/m)`` (the BAOAB ion stepper, not here). Because
 ``gamma`` is a force coefficient, this module is **fully mass-agnostic**: it
 never takes ``m``. Mass enters only at the integrator's O-step, as one explicit
 division by ``m(t)``.
@@ -38,7 +38,7 @@ outside -- the same convention as :func:`i2_helium_md.physics.potentials.droplet
                    # [b*v_c**2] = amu/ps, tail factor dimensionless -> OK
         # continuous at v_c (both branches -> b*v_c**2); p_tail = 0 is a
         # Stokes-like linear-force tail, p_tail = -1 a saturated (constant-
-        # force) tail. Production Addendum I §I.3/§I.10 Slice T1: the in-band law
+        # force) tail. the capped_cubic drag arm: the in-band law
         # is byte-identical to linear_cubic(a=0, b) -- the calibration lock rides
         # on it -- and only the high-v tail (above the TDDFT-calibrated band)
         # is new.
@@ -68,9 +68,9 @@ import numpy as np
 from ._gates import _erf_complement
 
 
-# Drag-form tags: LINEAR_CUBIC (Slice 1; the CC bundle), LINEAR_QUADRATIC
-# (docs/calibration.md (Calibration ridge); LQ and LQ_eff) and CAPPED_CUBIC (Production Addendum I
-# §I.10 Slice T1: locked pure cubic in-band + a softened high-v tail; CC).
+# Drag-form tags: LINEAR_CUBIC (the gated drag module; the CC bundle), LINEAR_QUADRATIC
+# (docs/calibration.md (Calibration ridge); LQ and LQ_eff) and CAPPED_CUBIC (the capped_cubic
+# drag arm: locked pure cubic in-band + a softened high-v tail; CC).
 LINEAR_CUBIC = "linear_cubic"
 LINEAR_QUADRATIC = "linear_quadratic"
 CAPPED_CUBIC = "capped_cubic"
@@ -103,8 +103,8 @@ _VALID_EXTRACTION_METHODS = ("force_balance", "trajectory_matching", "free_form"
 class DragCoefficients:
     """Form-tagged, mass-stamped drag-coefficient bundle.
 
-    Slice 1 owns this *type*; the ``SimConfig`` enum surface and the §6.5
-    ``mass_scenario`` <-> ``drag_coefficients`` consistency guard are Slice 3.
+    The gated drag module owns this *type*; the ``SimConfig`` enum surface and the §6.5
+    ``mass_scenario`` <-> ``drag_coefficients`` consistency guard are the drag config guard.
     The module **consumes** a bundle and never constructs one from config.
 
     Attributes
@@ -119,7 +119,7 @@ class DragCoefficients:
         §3.5h adjudication 2026-07-29)>}``.
     extraction_mass_model : str
         How mass was treated during extraction: ``"constant"`` or
-        ``"time_resolved"``. The §6.5 guard (Slice 3) reads this; Slice 1
+        ``"time_resolved"``. The §6.5 guard (drag config guard) reads this; the gated drag module
         only carries it.
     extraction_mass_amu : float
         The constant effective mass [amu] the coefficients were extracted
@@ -264,7 +264,7 @@ def spatial_gate(depth, steepness: float) -> np.ndarray:
     Notes
     -----
     Routed through the single-source :func:`i2_helium_md.physics._gates._erf_complement`
-    (Slice rho) so this drag gate and the production ``rho_He/rho_bulk`` density gate are
+    (helium-density gate) so this drag gate and the production ``rho_He/rho_bulk`` density gate are
     one formula in one place (CLAUDE.md rule 1). No-behaviour-change refactor:
     arithmetic and the ``steepness > 0`` guard are identical to the former in-lined
     form, locked by the parity regression tests.
@@ -287,7 +287,7 @@ def drag_force(v, depth, coeffs: DragCoefficients, steepness: float) -> np.ndarr
     applies ``-F_drag`` along ``v_hat`` at the integrator (``physics/baoab.py``).
     ``capped_cubic`` is continuous at ``v_c`` and byte-identical to the locked
     pure cubic (``linear_cubic`` with ``a = 0``) everywhere in-band -- only the
-    high-v tail above the TDDFT-calibrated band is new (§I.10 Slice T1).
+    high-v tail above the TDDFT-calibrated band is new (capped_cubic drag arm).
 
     Parameters
     ----------

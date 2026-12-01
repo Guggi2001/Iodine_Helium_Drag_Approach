@@ -1,8 +1,8 @@
-"""Tests for the production confirmation-matrix scorer (§I.11.4 Stage 0).
+"""Tests for the production confirmation-matrix scorer.
 
 Covers ``i2_helium_md/postprocess/scoring/production_scores.py`` — the repo-ization
-of the T9 leg-scoring conventions (findings §4m–§4r) plus the experimental
-scoring layer (T4-absorbed):
+of the dressed confirmation re-run leg-scoring conventions (findings §4m–§4r) plus the experimental
+scoring layer (absorbing the scoring step):
 
 - detection-read conventions: ``droplet_retained`` excluded from every read,
   ``suppressed`` scored in bin 0, histogram on integer support 0..n_max;

@@ -157,7 +157,7 @@ class TestEnergyTotals:
 
 
 # ===========================================================================
-# Four-term ledger closure (Anchored-schedule Slice B, wiring-correctness gate)
+# Four-term ledger closure (Anchored-schedule the four-term energy ledger, wiring-correctness gate)
 # ===========================================================================
 class TestLedgerClosure:
     @staticmethod

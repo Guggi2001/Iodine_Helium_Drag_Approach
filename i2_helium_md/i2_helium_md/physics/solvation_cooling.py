@@ -1,14 +1,14 @@
 r"""Newton cooling of the GAH25 solvation-structure energy ``E_solv.struct`` toward
 its occupancy-resolved asymptote, with the pair / electrostriction binding split
-(Production Phase-A Slice K).
+(solvation cooling).
 
 Pure, stateless energetics: no integrator state, no RNG, no mass and no velocity
-(Phase A is mass-agnostic; the friction/force-coefficient ``gamma`` is never touched
+(the internal-energy primitives are mass-agnostic; the friction/force-coefficient ``gamma`` is never touched
 here). This module is named for the variable it relaxes -- ``E_solv.struct = E_bind +
 E_int`` (MASS K2) -- not for ``E_int``, which is only one additive term *inside* it,
-owned by Slice U (``internal_energy_budget.py``). It *consumes* Slice L's
+owned by the internal-energy budget (``internal_energy_budget.py``). It *consumes* the dissociation ladder's
 ``ladder_cumsum`` for the cumulative gate ``Sigma(n)``; everything composed (the
-generative driver, Phase C) and stateful lives later and consumes this module.
+generative driver, the energy schema and generative driver) and stateful lives later and consumes this module.
 
 Encoded form (docs/physics.md §4)
 --------------------------------------------------------------------
@@ -19,7 +19,7 @@ pair part (``-Sigma``) and a non-positive electrostriction marginal::
     |S(N)| = |S| * Sigma(N) / Sigma(n*)              (occupancy-resolved collective)
     E_inf(N) = -|S(N)|                                (cooling asymptote)
     E_solv.struct(N) = -Sigma(N)  +  -(|S(N)| - Sigma(N))  +  E_int(N)
-                       \__pair__/    \___ E_elec <= 0 ___/      (E_int: Slice U)
+                       \__pair__/    \___ E_elec <= 0 ___/      (E_int: the internal-energy budget)
 
 ``E_inf(N) -> 0`` as ``N -> 0`` (OQ6: the total strip stays dynamically reachable; a
 *fixed* full-shell asymptote would mechanically halt shedding). Because the sourced
@@ -51,10 +51,10 @@ def s_collective_eV(N, *, picture: str = "statistical_mixture", kappa: float,
                     s_abs_eV: float = S_ABS_EV, ladder=None):
     """Occupancy-resolved collective solvation magnitude ``|S(N)|`` [eV].
 
-    ``|S(N)| = s_abs_eV * Sigma(N) / Sigma(n*)`` -- consumes Slice L's
+    ``|S(N)| = s_abs_eV * Sigma(N) / Sigma(n*)`` -- consumes the dissociation ladder's
     ``ladder_cumsum``. Pinned to ``s_abs_eV`` at ``N = n*`` (ratio 1) for any
     picture/kappa, and ``-> 0`` as ``N -> 0``. Scalar-in -> float, array-in ->
-    ndarray. ``ladder`` (Slice T2, §I.10): when set, ``Sigma`` comes from the
+    ndarray. ``ladder``: when set, ``Sigma`` comes from the
     injected :class:`~i2_helium_md.physics.dissociation_ladder.TabulatedLadder`
     and ``picture``/``kappa`` are ignored; ``None`` (default) is the byte-inert
     Form-U path.

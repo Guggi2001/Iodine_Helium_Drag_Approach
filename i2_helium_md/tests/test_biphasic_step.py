@@ -1,4 +1,4 @@
-"""Tests for the production Phase-C biphasic generative driver (Slice G).
+"""Tests for the production biphasic generative driver.
 
 Covers, in build order:
 
@@ -13,7 +13,7 @@ Covers, in build order:
   isolated pickup / shed events (the driver arm folds ``e_bind_pair(n)`` into E_pot).
 * **Regression** -- ``fixed`` dispatch stays bit-identical (biphasic never entered).
 
-The accounting oracle is the worked 5-term per-channel closure of the Slice-G
+The accounting oracle is the worked 5-term per-channel closure of the generative pre-step
 build (a scratch note, never committed); the closure is stated in docs/physics.md §4.
 """
 
@@ -86,7 +86,7 @@ class TestNShellColumnSeams:
         np.testing.assert_array_equal(ion.n_shell[:, 1], np.full(two_N, expected))
 
     def test_writer_biphasic_none_n_shell_raises(self, fixed_ion_ckpt):
-        # Slice-G review fix: a biphasic write without genuine n_shell state must
+        # Generative pre-step review fix: a biphasic write without genuine n_shell state must
         # fail loudly, not silently fall back to the rint-from-mass derivation
         # (which would mask exactly the channel/reset drift n_shell exists to expose).
         _, ion_shared = fixed_ion_ckpt
@@ -300,7 +300,7 @@ class TestCoolingSpatialGate:
 
 
 class TestMassOccupancyInvariant:
-    """m == m_I+ + n*m_He holds every step (the deferred Phase-B Q3 guard)."""
+    """m == m_I+ + n*m_He holds every step (the deferred stochastic-channel Q3 guard)."""
 
     def test_invariant_holds_over_many_steps_with_events(self):
         # Hot enough + pickup on so both channels fire across the run.
@@ -544,7 +544,7 @@ class TestDriverSmokeAndClosure:
 
 
 class TestDriverGuards:
-    """Slice-G review fixes: the driver refuses the config combinations that would
+    """Generative pre-step review fixes: the driver refuses the config combinations that would
     silently corrupt a biphasic run."""
 
     def test_biphasic_without_drag_bundle_refused(self):
@@ -559,7 +559,7 @@ class TestDriverGuards:
 
 
     def test_tabulated_ladder_without_rungs_refused_lazily(self):
-        # Slice T2 (§I.10) supersedes the 2026-07-02 point-of-use refusal: the
+        # The ladder config surface supersedes the 2026-07-02 point-of-use refusal: the
         # 'tabulated' arm is now wired (resolve_ladder injects a TabulatedLadder
         # into every biphasic energetics call), so the lazy refusal contract
         # moves to the *data path*: selecting 'tabulated' without a rung table
@@ -573,7 +573,7 @@ class TestDriverGuards:
             )
 
     def test_strided_biphasic_run_keeps_genuine_n_shell_columns(self):
-        # Slice-G review fix companion (ion.py writer-call audit): a strided
+        # Generative pre-step review fix companion (ion.py writer-call audit): a strided
         # biphasic run (max_bytes forces stride=2 here) must keep every stored
         # column m<->n consistent through the biphasic verbatim writer branch.
         # (The post-loop tail write itself is unreachable defensive code --
@@ -617,11 +617,11 @@ class TestScopeAcceptsBiphasic:
 
 
 # ===========================================================================
-# Slice-G review extension (2026-07-02): plan-spec oracles not previously
+# Generative pre-step review extension (2026-07-02): plan-spec oracles not previously
 # covered -- the both-fire one-event order, the frozen RNG draw-order
 # composition lock, the gate opening at t_x, E_int >= 0 under events, and the
 # fail-loud guards of biphasic_step (TIER2_PHASE_C_IMPLEMENTATION_PLAN.md §3, git history before de7fa5f, an ancestor of tag thesis-final;
-# Slice G "Oracle values / analytic limits").
+# The generative pre-step "Oracle values / analytic limits").
 # ===========================================================================
 class TestBothFireShedThenPickup:
     """Both Bernoullis fire on one step => shed THEN pickup (frozen event order).
@@ -816,7 +816,7 @@ class TestGateOpensAtCrossing:
 
 class TestEIntNonNegativeUnderEvents:
     def test_e_int_stays_nonnegative_across_event_steps(self):
-        # Plan §3 Slice-G oracle "E_int finite + gate correct": with both channels
+        # Plan §3 generative pre-step oracle "E_int finite + gate correct": with both channels
         # firing across 50 steps (same hot regime as the m<->n invariant test),
         # the reservoir never goes negative -- K1 can only fire while
         # E_int > D_0(n), so the drain cannot overshoot.
@@ -844,7 +844,7 @@ class TestBiphasicStepGuards:
             )
 
     def test_m_n_drift_raises(self):
-        # The deferred Phase-B Q3 guard has teeth: a pre-existing half-He
+        # The deferred stochastic-channel Q3 guard has teeth: a pre-existing half-He
         # mass/n_shell inconsistency passes through the (event-free: lambda0=0,
         # E_int=1.0 eV > Sigma(5) so the gate is shut) channels untouched and
         # must trip the 1e-6 amu per-step assert.
@@ -859,14 +859,14 @@ class TestBiphasicStepGuards:
 
 
 # ===========================================================================
-# Slice T2 (§I.10): tabulated-ladder wiring through biphasic_step
+# Ladder config surface: tabulated-ladder wiring through biphasic_step
 # ===========================================================================
 from tests.ladder_feeds import form_u_rungs_for as _form_u_rungs_for
 
 
 class TestTabulatedLadderSliceT2:
     def test_form_u_fed_table_biphasic_step_byte_identical(self):
-        # The §I.10 equivalence oracle at the step level: a tabulated cfg fed
+        # The confirmation-build equivalence oracle at the step level: a tabulated cfg fed
         # the Form-U rungs must reproduce the form_u step bitwise (same RNG
         # stream; the two-draw order is form-independent), with cooling,
         # evaporation, and pickup all live.

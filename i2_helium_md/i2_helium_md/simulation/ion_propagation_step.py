@@ -69,7 +69,7 @@ from ..physics.potentials import droplet_potential
 from ..physics.shell_schedule import complex_mass_amu
 
 #: Tight tolerance [amu] for the per-step ``m == m_I+ + n*m_He`` consistency assert
-#: (Slice G; the reduced-mass resets produce exact +/- m_He, so the residual is
+#: (the generative pre-step; the reduced-mass resets produce exact +/- m_He, so the residual is
 #: float-rounding only -- distinct from the loose 8-amu drag mass-insensitivity band).
 _M_N_CONSISTENCY_TOL_AMU: float = 1e-6
 
@@ -132,7 +132,7 @@ class IonStepState:
         by the ``m == m_I+ + n*m_He`` per-step invariant). ``None`` on the
         ``fixed`` deterministic path, where the
         checkpoint writer re-derives ``n`` from the realized mass via ``rint``
-        (byte-identical to the pre-Slice-G behaviour). Defaults to ``None``.
+        (byte-identical to the pre-generative-step behaviour). Defaults to ``None``.
     temperature_diagnostic : np.ndarray, shape (3,) or None
         Legacy MATLAB per-step temperature diagnostic
         ``[<T'/T>_actual, <T'/T>_from_mass_ratio, <theta_lab>_rad]``
@@ -316,7 +316,7 @@ def ion_propagation_step(
 
 
 # ===========================================================================
-# Drag-branch step function (pure) -- Slice 4, calibration
+# Drag-branch step function (pure) -- the ion-driver rewiring, calibration
 # ===========================================================================
 def baoab_propagation_step(
     state: IonStepState,
@@ -396,7 +396,7 @@ def baoab_propagation_step(
 
 
 # ===========================================================================
-# Production biphasic generative pre-step (Phase-C Slice G) -- variable-mass drag path
+# Production biphasic generative pre-step -- variable-mass drag path
 # ===========================================================================
 def biphasic_step(
     state: IonStepState,
@@ -429,7 +429,7 @@ def biphasic_step_fired(
 
     The production pre-step: a per-ion **pre-step seam**
     that runs *before* the driver rebuilds the BAOAB closure at the post-jump mass
-    ``m+``. It composes the accepted Phase-A/B channels into one step with the
+    ``m+``. It composes the accepted internal-energy and stochastic-channel channels into one step with the
     one-event-per-step / frozen-draw-order / 5-term-closing contract, and does **no**
     position or time advance (that is :func:`baoab_propagation_step`, run after).
 
@@ -463,7 +463,7 @@ def biphasic_step_fired(
         Injected RNG. Draws exactly one ``rng.random(size=2N)`` for evaporation, then
         one for pickup (the frozen shed-then-pickup order).
     cfg : SimConfig
-        Reads the Phase-A/B knob surface (tau, |S|, picture, kappa, nu, f_ret,
+        Reads internal-energy and stochastic-channel knob surface (tau, |S|, picture, kappa, nu, f_ret,
         lambda_0, p, cap, forms, dof/gate overrides) plus ``dt_ion``.
     droplet_radii : np.ndarray, shape (2N,)
         Per-atom droplet radius [A] (for the pickup density gate depth).
@@ -485,13 +485,13 @@ def biphasic_step_fired(
     ValueError
         If ``state.n_shell`` is ``None`` (biphasic requires genuine occupancy state).
     ValueError
-        If the ladder surface is invalid (Slice T2: ``resolve_ladder`` refuses
+        If the ladder surface is invalid (the ladder config surface: ``resolve_ladder`` refuses
         ``dissociation_ladder='tabulated'`` without a rung table -- no silent
         Form-U fallback), or a tabulated run reaches an occupancy outside the
         table (the loud :class:`TabulatedLadder` range error).
     AssertionError
         If the post-step ``m == m_I+ + n*m_He`` consistency drifts beyond
-        :data:`_M_N_CONSISTENCY_TOL_AMU` (the deferred Phase-B Q3 guard).
+        :data:`_M_N_CONSISTENCY_TOL_AMU` (the deferred stochastic-channel Q3 guard).
     """
     if state.n_shell is None:
         raise ValueError(
@@ -499,12 +499,12 @@ def biphasic_step_fired(
             "(got None); the biphasic driver reads it from the v7 checkpoint column."
         )
 
-    # Ladder resolution (Slice T2, §I.10): every energetics call below (K2
+    # Ladder resolution: every energetics call below (K2
     # cooling, evaporation gate/drain, pickup heat/bath) threads the resolved
     # ladder -- None rides the Form-U module functions (byte-identical to the
-    # pre-T2 path), a TabulatedLadder overrides them. resolve_ladder fails
+    # pre-tabulated-ladder path), a TabulatedLadder overrides them. resolve_ladder fails
     # loudly on 'tabulated' without a table (no silent Form-U fallback -- the
-    # pre-T2 lazy-refusal contract moved to the data path).
+    # pre-tabulated-ladder lazy-refusal contract moved to the data path).
     ladder = resolve_ladder(cfg.dissociation_ladder, cfg.tabulated_ladder_rungs_eV)
 
     dt = cfg.dt_ion
@@ -578,7 +578,7 @@ def biphasic_step_fired(
     n_p = np.asarray(n_p, dtype=float)
     m_p_amu = np.asarray(m_p, dtype=float)
 
-    # m <-> n consistency (deferred Phase-B Q3 guard, owned here): the two
+    # m <-> n consistency (deferred stochastic-channel Q3 guard, owned here): the two
     # bookkeepings must never drift (a cheap structural catch on a channel/reset bug).
     if not np.allclose(
         m_p_amu, complex_mass_amu(n_p),
@@ -792,14 +792,14 @@ def write_ion_state_to_checkpoint_column(
     t_id : int
         Column index.
     mass_scenario : str
-        The run's ``cfg.mass_scenario``; selects the ``n_shell`` source (Slice G).
+        The run's ``cfg.mass_scenario``; selects the ``n_shell`` source (generative pre-step).
         Under ``"biphasic"`` the He-shell count is **genuine state** carried on
         ``state.n_shell`` (shape ``(2N,)``, advanced by the pickup/evaporation
         channels independently of the mass reset), so it is stored verbatim --
         and a ``None`` ``state.n_shell`` is refused loudly rather than silently
         re-derived. For every other case (``"fixed"``, the collision path) it is re-derived from the realized mass via ``rint``
-        -- byte-identical to the pre-Slice-G writer, so the deterministic paths
-        are untouched. **Required** keyword (Slice-G review fix): an omitted
+        -- byte-identical to the pre-generative-step writer, so the deterministic paths
+        are untouched. **Required** keyword (generative pre-step review fix): an omitted
         scenario on a biphasic caller would silently revert the stored ``n_shell``
         to the mass-derived value, masking exactly the channel/reset drift the
         genuine state exists to expose.

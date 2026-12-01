@@ -210,13 +210,13 @@ def run_ion_propagation(
     # ion stage onto the BAOAB drag path; otherwise the hard-sphere collision
     # path runs unchanged. The predicate is both *necessary* (BAOAB cannot run
     # without coefficients) and *already validated* (a non-None bundle passed the
-    # Slice 3 check_drag_config: consistency + dissipativity + form agreement).
+    # The drag config guard check_drag_config: consistency + dissipativity + form agreement).
     use_drag = cfg.drag_coefficients is not None
     gamma_fn = None
     ladder = None
     if use_drag:
         if cfg.mass_scenario == "biphasic":
-            # Slice T2 (§I.10): resolve the ladder once for the per-step
+            # Ladder config surface: resolve the ladder once for the per-step
             # e_bind_pair E_pot fold below (biphasic_step resolves its own
             # injection from the same cfg fields; fail-loud on a tabulated
             # selector without a table).
@@ -244,7 +244,7 @@ def run_ion_propagation(
     for internal_id in range(1, num_internal_steps):
         if use_drag:
             if cfg.mass_scenario == "biphasic":
-                # Production generative pre-step (Slice G): K2 cooling + <=1 mass event
+                # Production generative pre-step: K2 cooling + <=1 mass event
                 # (evaporation-then-pickup) + the E_int/E_mass_transfer/E_dissip
                 # bookings, at the step seam BEFORE the closure rebuild -- so the
                 # rebuild reads the post-jump mass m+ for both the conservative kicks
@@ -355,7 +355,7 @@ def _check_scope_ion_driver(cfg: SimConfig) -> None:
     we haven't implemented.
     """
     if cfg.mass_scenario == "biphasic" and cfg.drag_coefficients is None:
-        # Slice-G review fix: biphasic is a drag-path scenario. Without a bundle
+        # Generative pre-step review fix: biphasic is a drag-path scenario. Without a bundle
         # the loop below would dispatch onto the hard-sphere collision path, where
         # E_int is never evolved, the E_pot binding fold is lost after column 0,
         # and the writer would store a frozen n_shell while attachment grows the

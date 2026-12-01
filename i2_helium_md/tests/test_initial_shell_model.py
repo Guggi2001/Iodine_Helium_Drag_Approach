@@ -1,4 +1,4 @@
-"""Slice T5 (Production plan §I.11; revives H.3b): the initial-shell dressing arm.
+"""The initial-shell dressing arm (revives H.3b): the initial-shell dressing arm.
 
 Config enum ``initial_shell_model ∈ {"full" (byte-inert default),
 "density_tied"}``. Under ``density_tied`` the biphasic column-0 seed dresses
@@ -11,7 +11,7 @@ through the SAME erf-complement surface the drag/pickup/cooling gates share
 free parameters. Per-ion consequences at the seed: ``n_shell(0)``,
 ``mass_kg(0) = complex_mass_amu(n_0i)``, and the t0 ``e_bind_pair(n_0i)``
 E_pot fold. The E_int(0) onset is NOT coupled to the dressing here — that is
-Slice T6's p-law.
+The E0-dressing p-law.
 
 H.3b wiring oracles covered below:
 * the ``full`` arm keeps the delivered 21-for-all values exactly;
@@ -144,7 +144,7 @@ class TestConfigSurface:
     def test_density_tied_requires_biphasic(self):
         # mass_scenario defaults to "fixed": the dressing law would be
         # silently inert there (the seed only reads it under biphasic) —
-        # refused loudly instead (the T7/F3 no-silent-inert convention).
+        # refused loudly instead (the birth-position-law/F3 no-silent-inert convention).
         cfg = SimConfig(initial_shell_model="density_tied")
         with pytest.raises(ValueError, match="biphasic"):
             check_initial_shell_config(cfg)
@@ -154,7 +154,7 @@ class TestConfigSurface:
         _biphasic_cfg(cfg, initial_shell_model="density_tied").validate()
 
     def test_pre_slice_cfg_json_loads_with_default(self, tmp_path):
-        # Slice-DS/T7 precedent: a cfg.json written before the field existed
+        # The detection-stage and birth-position-law precedent: a cfg.json written before the field existed
         # must load with the byte-inert default.
         run = RunDirectory(tmp_path / "9A_drag_probe_backcompat_shell")
         run.save_cfg(SimConfig())
@@ -283,8 +283,8 @@ class TestDressedSeed:
         assert np.all(np.diff(n0) <= 0.0)
 
     def test_E_int_onset_not_coupled_to_dressing(self, small_neutral_run):
-        # T5/T6 boundary: the S2 onset stays the constant f_int * E_avail per
-        # ion — the Sigma-ratio coupling is Slice T6's p-law, not this arm.
+        # The shell-dressing / E0-dressing boundary: the S2 onset stays the constant f_int * E_avail per
+        # ion — the Sigma-ratio coupling is the E0-dressing p-law, not this arm.
         cfg, neutral = small_neutral_run
         two_N = 2 * cfg.num_molecules
         ckpt = _neutral_with_radii(neutral, np.linspace(0.0, 26.0, two_N))

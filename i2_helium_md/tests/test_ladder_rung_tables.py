@@ -11,7 +11,7 @@ from i2_helium_md.physics.dissociation_ladder import d0_of_n, ladder_cumsum
 
 def test_form_u_rungs_match_d0_of_n_and_pin_sigma21():
     """The base table is the mixture kappa=1 Form-U ladder read through
-    d0_of_n(1..N_STAR+11) -- the Form-U cache-height convention (Slice T2).
+    d0_of_n(1..N_STAR+11) -- the Form-U cache-height convention (ladder config surface).
     Numerical anchor: Sigma(21) = 0.18783720 eV (the probe-program wiring
     oracle, findings §4j)."""
     rungs = ladder.form_u_rungs_eV()

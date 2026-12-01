@@ -1,6 +1,6 @@
-"""Tests for the production Phase-B evaporation-channel config-load guard (Slice Q).
+"""Tests for the production evaporation-channel config-load guard.
 
-``check_evaporation_config`` mirrors the sibling Phase-A/B guards:
+``check_evaporation_config`` mirrors the sibling internal-energy and stochastic-channel guards:
 
 * an ``evap_rrk_dof`` ``s >= 1`` load check (the divergent-rate regime is refused),
   applied **only when the override is set** (``None`` -> per-``n`` ``effective_dof``);

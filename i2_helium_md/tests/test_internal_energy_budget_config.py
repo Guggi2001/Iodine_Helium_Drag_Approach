@@ -1,11 +1,11 @@
-"""production Phase-A Slice U -- SimConfig E_int-budget surface + config-load guard.
+"""production internal-energy budget -- SimConfig E_int-budget surface + config-load guard.
 
 Config-construction + guard tests only (no run, no trajectory), mirroring
 ``test_ladder_config.py`` / ``test_solvation_cooling_config.py``. Per OQ-U1
 (decision 2026-06-30), ``internal_energy_partition_fraction`` (f_int) and
 ``internal_energy_retained_fraction`` (f_ret) both land as ``Optional[float] = None``
-declared-but-unread rule-2 stubs (the *module* takes them as kwargs; the Phase-C
-driver reads the config). Their committed defaults are Phase-F calibration outputs
+declared-but-unread rule-2 stubs (the *module* takes them as kwargs; the generative
+driver reads the config). Their committed defaults are parameter-campaign outputs
 (the f_int floor is scenario-split, so no single default serves both budgets). The
 guard is a load-time fail-loud **bounded-when-set** check: it does nothing when a
 field is None, and asserts ``0 <= f <= 1`` (hard cap; docs/calibration.md,

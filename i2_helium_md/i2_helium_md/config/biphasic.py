@@ -28,12 +28,12 @@ if TYPE_CHECKING:
 # steepness knob. A residual out-of-bubble floor ``rho_min`` is a deferred OQ.
 CoolingSpatialGate = Literal["none", "density_scaled"]
 
-# Production Phase-A dissociation ladder (Slice L). ``LadderForm`` selects the Form-U
+# Dissociation ladder. ``LadderForm`` selects the Form-U
 # sigmoid vs the tabulated fallback; the electronic picture is fixed
 # (``physics.dissociation_ladder.LADDER_PICTURE``).
 LadderForm = Literal["form_u", "tabulated"]
 
-# T9 leg A′ (Production plan §I.11): what the detection stage does with an ion
+# The dressed confirmation re-run leg A′: what the detection stage does with an ion
 # that is energetically bound in the droplet well at handover (the V0-2
 # droplet-retained class). ``refuse`` keeps the delivered loud guard;
 # ``exclude`` classifies bound ions as ``droplet_retained`` and excludes
@@ -78,7 +78,7 @@ DetectionCoulombClosure = Literal["none", "partner_aware"]
 # detection stage alike. epsilon = 0, so a lifted cascade runs to bare I+.
 SelfBoundGateRelease = Literal["never", "decoupled"]
 
-# OQ-J adjudication (2026-07-17; production plan §I.11.2 item 1, findings §4n/I59):
+# OQ-J adjudication (2026-07-17; TIER2_STAIRCASE_PROBE_PLAN.md §I.11.2 item 1 (tag thesis-final), findings §4n/I59):
 # the velocity/momentum convention of the generative evaporation channel.
 # ``cold`` (byte-inert default) leaves the shed He at rest in the LAB frame —
 # the complex keeps its full momentum, ``v -> m/(m - m_He)*v``, and the ledger
@@ -93,7 +93,7 @@ SelfBoundGateRelease = Literal["never", "decoupled"]
 # RQ10 (co-moving + thermal recoil ε, coupled to RQ2) stays open.
 EvaporationShedConvention = Literal["cold", "co_moving"]
 
-# Slice T5 (Production plan §I.11; revives H.3b): the t = 0 shell-dressing law of
+# The initial-shell dressing arm (revives H.3b): the t = 0 shell-dressing law of
 # the biphasic seed. ``full`` (byte-inert default) keeps the delivered
 # 21-for-all convention — every ion born with the complete n* = 21 first
 # shell. ``density_tied`` dresses each ion by the local He availability at
@@ -102,19 +102,19 @@ EvaporationShedConvention = Literal["cold", "co_moving"]
 # (``helium_density.rho_he_ratio`` at ``drag_gate_steepness(cfg)``) — zero
 # new free parameters. Read by the biphasic column-0 seed only (per-ion
 # ``n_shell(0)`` / mass / ``e_bind_pair`` E_pot fold; the E_int(0) onset is
-# NOT coupled here — that is Slice T6's p-law); biphasic-only by guard
+# NOT coupled here — that is the E0-dressing p-law); biphasic-only by guard
 # (check_initial_shell_config). A first-order occupancy statement, not
 # shell-restructuring dynamics — under-dressed ions may re-fill via the live
-# pickup channel (a reported twin-divergence candidate, plan §T5 boundary).
+# pickup channel (a reported twin-divergence candidate, boundary of the initial-shell dressing arm).
 # ``bare`` (THESIS_FINAL_GOALS.md G8 (tag thesis-final), the bare-start screen): n_0 = 0 for every
 # ion -- born with no shell, dressed only by the live pickup channel. Requires
-# the T6 ``sigma_proportional`` law, which then gives E_int(0) = 0 (no shell,
+# the E0-dressing p-law ``sigma_proportional`` law, which then gives E_int(0) = 0 (no shell,
 # no reservoir); the guard refuses ``constant`` so the onset cannot silently
 # stay on a bare ion.
 InitialShellModel = Literal["full", "density_tied", "bare"]
 
-# Slice T6 (Production plan §I.11; the D2 p-law): how the S2 Coulomb onset E_int(0)
-# couples to the T5 initial-shell dressing. ``constant`` (byte-inert default,
+# The E0-dressing p-law (the D2 p-law): how the S2 Coulomb onset E_int(0)
+# couples to initial-shell dressing. ``constant`` (byte-inert default,
 # p = 0) keeps the delivered per-ion onset E_int(0) = f_int * E_avail (no
 # coupling). ``sigma_proportional`` (p = 1) scales the onset by the
 # ladder-resolved ratio (Sigma(n0)/Sigma(n*))^1, so under-dressed births
@@ -127,7 +127,7 @@ InternalEnergyPartitionLaw = Literal["constant", "sigma_proportional"]
 
 
 # ---------------------------------------------------------------------------
-# Production Phase-A dissociation-ladder config-load guard (Slice L)
+# Dissociation-ladder config-load guard
 # ---------------------------------------------------------------------------
 # Known ladder selector forms (mirrors _KNOWN_DRAG_FORMS): Literal is not
 # runtime-enforced, so this is the typo-recovery set the guard rejects against.
@@ -135,7 +135,7 @@ _KNOWN_LADDER_FORMS = ("form_u", "tabulated")
 
 
 def check_ladder_config(cfg: "SimConfig") -> None:
-    """Validate the dissociation-ladder surface of ``cfg`` at config-load (Slice L).
+    """Validate the dissociation-ladder surface of ``cfg`` at config-load.
 
     A separate, unit-testable guard called from :meth:`SimConfig.validate`. It is a
     load-time fail-loud check (no silent clamp):
@@ -145,12 +145,12 @@ def check_ladder_config(cfg: "SimConfig") -> None:
     2. **Steepness positivity** -- ``cfg.ladder_steepness`` (kappa) must be > 0. A
        non-positive steepness inverts/flattens the Form-U cliff and drives the rung
        normalisation ``(1 - sigma(1))`` to zero (inf rungs), so it is refused at
-       load (CLAUDE.md principle 4). This is the field's live read at Slice L.
+       load (CLAUDE.md principle 4). This is the field's live read at the dissociation ladder.
     3. **D_0(1) > D_floor** -- the first rung of the fixed picture
        (``dissociation_ladder.LADDER_PICTURE``) must exceed the bulk-He floor.
        Defensive: a future floor edit that violated it would be a physics error,
        caught loudly here rather than producing a non-dissipative inverted ladder.
-    4. **Tabulated data path** (Slice T2, §I.10) -- the
+    4. **Tabulated data path** (ladder config surface) -- the
        ``(dissociation_ladder, tabulated_ladder_rungs_eV)`` pairing resolves
        through ``dissociation_ladder.resolve_ladder`` (single source; the stages
        call the same resolver at point-of-use): ``'tabulated'`` requires a table
@@ -232,10 +232,10 @@ def check_cooling_spatial_gate_config(cfg: "SimConfig") -> None:
 
 
 # ---------------------------------------------------------------------------
-# Production Phase-B evaporation-channel config-load guard (Slice Q)
+# Evaporation-channel config-load guard
 # ---------------------------------------------------------------------------
 def check_evaporation_config(cfg: "SimConfig") -> None:
-    """Validate the evaporation-channel surface of ``cfg`` at config-load (Slice Q).
+    """Validate the evaporation-channel surface of ``cfg`` at config-load.
 
     A separate, unit-testable guard called from :meth:`SimConfig.validate`. Two
     load-time fail-loud checks (no silent clamp):
@@ -247,7 +247,7 @@ def check_evaporation_config(cfg: "SimConfig") -> None:
        divergent-rate regime). The nu *value* prior and the parameter-free ``Sigma(n)``
        gate carry no bound here (nu is Sourced/pinned, the gate is Derived); the nu
        *sign* guard lives in :func:`check_biphasic_config` plus the
-       ``physics.evaporation.rrk_rate`` module defense (Phase-B post-review fix
+       ``physics.evaporation.rrk_rate`` module defense (stochastic-channel post-review fix
        2026-07-02).
 
     2. **Shed-convention enum typo guard (OQ-J arm, 2026-07-17).**
@@ -278,13 +278,13 @@ def check_evaporation_config(cfg: "SimConfig") -> None:
 
 
 # ---------------------------------------------------------------------------
-# Production Slice T5 initial-shell-model config-load guard (plan §I.11)
+# Production initial-shell-model config-load guard
 # ---------------------------------------------------------------------------
 _KNOWN_INITIAL_SHELL_MODELS = ("full", "density_tied", "bare")
 
 
 def check_initial_shell_config(cfg: "SimConfig") -> None:
-    """Validate the initial-shell dressing surface of ``cfg`` at config-load (T5).
+    """Validate the initial-shell dressing surface of ``cfg`` at config-load.
 
     Rules
     -----
@@ -292,10 +292,10 @@ def check_initial_shell_config(cfg: "SimConfig") -> None:
     2. ``density_tied`` is a biphasic-seed law: the dressing is read only by
        the biphasic column-0 seed (per-ion ``n_0`` / mass / E_pot binding
        fold), so under any other ``mass_scenario`` the advertised arm would
-       be silently inert — refused loudly instead (the T7/F3
+       be silently inert — refused loudly instead (the birth-position-law/F3
        no-silent-inert convention). The same holds for ``bare``.
     3. ``bare`` requires ``internal_energy_partition_law='sigma_proportional'``:
-       a bare ion has no shell to hold the S2 onset, and the T6 p-law gives
+       a bare ion has no shell to hold the S2 onset, and the E0-dressing p-law gives
        ``Sigma(0)/Sigma(n*) = 0`` -> ``E_int(0) = 0``. Under ``constant`` the
        full onset would stay on the bare ion (THESIS_FINAL_GOALS.md G8 "Case 2" (tag thesis-final),
        deliberately not offered).
@@ -335,7 +335,7 @@ def check_initial_shell_config(cfg: "SimConfig") -> None:
         dep_value="sigma_proportional",
         actual=cfg.internal_energy_partition_law,
         reason=(
-            "a bare ion has no shell to hold the S2 onset; the T6 p-law gives "
+            "a bare ion has no shell to hold the S2 onset; the E0-dressing p-law gives "
             "E_int(0) = 0 at n_0 = 0, while 'constant' would keep the full "
             "onset on it"
         ),
@@ -343,13 +343,13 @@ def check_initial_shell_config(cfg: "SimConfig") -> None:
 
 
 # ---------------------------------------------------------------------------
-# Production Slice T6 E_int(0)-dressing p-law config-load guard (plan §I.11)
+# Production E_int(0)-dressing p-law config-load guard
 # ---------------------------------------------------------------------------
 _KNOWN_INTERNAL_ENERGY_PARTITION_LAWS = ("constant", "sigma_proportional")
 
 
 def check_internal_energy_partition_config(cfg: "SimConfig") -> None:
-    """Validate the E_int(0)-dressing coupling surface of ``cfg`` at config-load (T6).
+    """Validate the E_int(0)-dressing coupling surface of ``cfg`` at config-load (E0-dressing p-law).
 
     Rules
     -----
@@ -357,7 +357,7 @@ def check_internal_energy_partition_config(cfg: "SimConfig") -> None:
     2. ``sigma_proportional`` couples the S2 onset to the t0 shell, and that
        onset is deposited only by the biphasic column-0 seed, so under any other
        ``mass_scenario`` the advertised arm would be silently inert -- refused
-       loudly instead (the T5/T7 no-silent-inert convention). ``constant`` (the
+       loudly instead (shell-dressing and birth-position-law no-silent-inert convention). ``constant`` (the
        byte-inert default) is legal everywhere.
 
     Raises
@@ -385,10 +385,10 @@ def check_internal_energy_partition_config(cfg: "SimConfig") -> None:
 
 
 # ---------------------------------------------------------------------------
-# Production Phase-A solvation-cooling config-load guard (Slice K)
+# Solvation-cooling config-load guard
 # ---------------------------------------------------------------------------
 def check_solvation_cooling_config(cfg: "SimConfig") -> None:
-    """Validate the solvation-cooling surface of ``cfg`` at config-load (Slice K).
+    """Validate the solvation-cooling surface of ``cfg`` at config-load.
 
     A separate, unit-testable guard called from :meth:`SimConfig.validate`. Both are
     load-time fail-loud checks (no silent clamp):
@@ -396,7 +396,7 @@ def check_solvation_cooling_config(cfg: "SimConfig") -> None:
     1. **tau positivity** -- ``cfg.internal_energy_cooling_tau_ps`` must be > 0. A
        non-positive relaxation time is unphysical and inverts the Newton cooling.
        The cooling-time band [2.6, 16.5] ps is a *soft* R8 prior and is deliberately
-       NOT enforced (decision 2026-06-30) -- Phase F may probe its edges.
+       NOT enforced (decision 2026-06-30) -- the parameter campaign may probe its edges.
     2. **|S| positivity** -- ``cfg.solv_struct_asymptote_eV`` must be > 0. A
        non-positive collective asymptote inverts the binding split (the
        electrostriction marginal ``-(|S(N)| - Sigma(N))`` would flip sign).
@@ -423,15 +423,15 @@ def check_solvation_cooling_config(cfg: "SimConfig") -> None:
 
 
 # ---------------------------------------------------------------------------
-# Production Phase-A internal-energy-budget config-load guard (Slice U)
+# Internal-energy-budget config-load guard
 # ---------------------------------------------------------------------------
 def check_internal_energy_budget_config(cfg: "SimConfig") -> None:
-    """Validate the E_int-budget surface of ``cfg`` at config-load (Slice U).
+    """Validate the E_int-budget surface of ``cfg`` at config-load (internal-energy budget).
 
     A separate, unit-testable guard called from :meth:`SimConfig.validate`. The two
-    partition fractions are **declared-but-unread** in Phase A (rule-2): the budget
-    *module* takes them as kwargs; the Phase-C driver reads the config. Their defaults
-    are ``None`` (committed values are Phase-F calibration outputs), so the guard is a
+    partition fractions are **declared-but-unread** in the internal-energy primitives (rule-2): the budget
+    *module* takes them as kwargs; generative driver reads the config. Their defaults
+    are ``None`` (committed values are parameter-campaign outputs), so the guard is a
     **bounded-when-set** load-time fail-loud check:
 
     * ``None`` -> no-op (the field is not yet pinned).
@@ -464,10 +464,10 @@ def check_internal_energy_budget_config(cfg: "SimConfig") -> None:
 
 
 # ---------------------------------------------------------------------------
-# Biphasic generative-driver config-load guard (Production Phase-C Slice G)
+# Biphasic generative-driver config-load guard
 # ---------------------------------------------------------------------------
 def check_biphasic_config(cfg: "SimConfig") -> None:
-    """Validate the ``biphasic`` generative-driver surface at config-load (Slice G).
+    """Validate the ``biphasic`` generative-driver surface at config-load.
 
     Fires **only** when ``cfg.mass_scenario == "biphasic"`` (the production
     scenario); a no-op for ``fixed``. Four checks:
@@ -475,37 +475,37 @@ def check_biphasic_config(cfg: "SimConfig") -> None:
     1. **Required partition fractions (fail-loud).** ``internal_energy_partition_
        fraction`` (f_int, the S2 onset ``E_int(0)=f_int*E_avail``) and
        ``internal_energy_retained_fraction`` (f_ret, the S1 pickup heat
-       ``+f_ret*D_0``) are ``None``-defaulted (their committed values are Phase-F
+       ``+f_ret*D_0``) are ``None``-defaulted (their committed values are parameter-campaign
        calibration outputs). Under ``biphasic`` the generative driver *cannot*
        compute the onset or S1 heat without them, so a ``None`` is refused here at
        the earliest point (CLAUDE.md principle 4), not deep in the loop. Their
        ``[0, 1]`` range is still enforced by
        :func:`check_internal_energy_budget_config`; this guard only enforces
        *presence*.
-    2. **Required drag bundle (fail-loud; Slice-G review fix).** ``biphasic`` is a
+    2. **Required drag bundle (fail-loud; generative pre-step review fix).** ``biphasic`` is a
        *drag-path* scenario: ``run_ion_propagation`` dispatches on
        ``drag_coefficients is not None``, so a biphasic config without a bundle
        would silently fall onto the hard-sphere collision path -- where nothing
        evolves ``E_int`` or re-applies the E_pot binding fold and the seeded
        column-0 physics corrupts the ledger. Refused here (earliest) and again at
        the driver (``ion._check_scope_ion_driver``) for non-validated configs.
-    3. **Non-negative channel rates (fail-loud; Slice-G review fix + Phase-B
+    3. **Non-negative channel rates (fail-loud; generative pre-step review fix + stochastic-channel
        post-review fix 2026-07-02).** A negative ``pickup_rate_coefficient``
        (lambda_0) gives ``P_attach < 0`` and a negative
        ``evap_rate_prefactor_per_ps`` (nu) gives ``P_shed < 0``, so the channel
        silently never fires (draws live in ``[0, 1)``) -- unphysical and
-       indistinguishable from "channel on" without this refusal. The Slice-P/Q
+       indistinguishable from "channel on" without this refusal. The pickup channel/Q
        decisions that lambda_0 / nu carry no load-time bound cover the *value
-       priors* (lambda_0 pinned at Phase F, nu Sourced 2.42), not the sign;
+       priors* (lambda_0 pinned at the parameter campaign, nu Sourced 2.42), not the sign;
        ``physics.pickup.lambda_attach`` and ``physics.evaporation.rrk_rate`` carry
        the mirroring module-level defenses.
     4. **Rate-zero inert warnings (advisory, not refuses).** ``pickup_rate_coefficient
        == 0.0`` (the default) -> the Poisson pickup channel is structurally inert
        (``P_attach = 0``). That is a *legitimate* biphasic run -- the
        evaporation-only cascade from the seeded ``n_0`` shell) -- so it warns
-       rather than raises (Slice-G decision
+       rather than raises (the generative pre-step decision
        #5, user 2026-07-01). ``evap_rate_prefactor_per_ps == 0.0`` mirrors it
-       symmetrically (Slice-G re-review fix 2026-07-02): the evaporation channel is
+       symmetrically (the generative pre-step re-review fix 2026-07-02): the evaporation channel is
        structurally inert (``k = 0``, ``P_shed = 0``), the run is pickup-only growth
        -- and since nu defaults to the Sourced 2.42 an explicit 0 is a deliberate
        diagnostic, warned so it can never pass silently. The genuinely-undefined
@@ -531,7 +531,7 @@ def check_biphasic_config(cfg: "SimConfig") -> None:
                 f"mass_scenario='biphasic' requires {name} to be set (not None): "
                 "the generative driver needs both partition fractions (f_int for the "
                 "S2 onset, f_ret for the S1 pickup heat) to compute the E_int budget. "
-                "Their committed values are a Phase-F calibration output; set them "
+                "Their committed values are a parameter-campaign output; set them "
                 "explicitly to run a biphasic simulation."
             )
 
@@ -556,7 +556,7 @@ def check_biphasic_config(cfg: "SimConfig") -> None:
         raise ValueError(
             "evap_rate_prefactor_per_ps (nu) must be >= 0: a negative RRK "
             "prefactor gives k < 0 -> P_shed < 0, so the evaporation channel "
-            "silently never fires (the lambda_0 sign class; Phase-B post-review "
+            "silently never fires (the lambda_0 sign class; stochastic-channel post-review "
             f"fix 2026-07-02); got {cfg.evap_rate_prefactor_per_ps!r}."
         )
 
@@ -586,13 +586,13 @@ _KNOWN_SELF_BOUND_GATE_RELEASES = ("never", "decoupled")
 
 
 def check_detection_config(cfg: "SimConfig") -> None:
-    """Validate the production Slice-DS detection-stage surface at config-load.
+    """Validate the production detection-stage surface at config-load.
 
     Fires **only** when ``cfg.detection_stage_enabled`` is True; a no-op
     otherwise, so the default
     config (stage disabled) is unaffected and existing ``cfg.json`` files that
     predate the fields load with the defaults (the Wave-7 back-compat
-    criterion, probe plan Addendum C.2). When enabled it requires:
+    criterion, TIER2_STAIRCASE_PROBE_PLAN.md Addendum C.2 (tag thesis-final)). When enabled it requires:
 
     1. ``mass_scenario == "biphasic"`` -- the detection stage continues the
        biphasic evaporation cascade (``E_int`` reservoir + RRK channel), which

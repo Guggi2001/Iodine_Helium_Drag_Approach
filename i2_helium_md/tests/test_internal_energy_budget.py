@@ -1,10 +1,10 @@
-r"""Tests for i2_helium_md/physics/internal_energy_budget.py (Production Phase-A Slice U).
+r"""Tests for i2_helium_md/physics/internal_energy_budget.py.
 
-Slice U is the pure, stateless per-channel ``E_int`` bookkeeping layer (no reservoir
+The internal-energy budget is the pure, stateless per-channel ``E_int`` bookkeeping layer (no reservoir
 state, no RNG, no integrator, no mass and no velocity). Every test is an oracle /
 identity comparison against the docs/physics.md §4 budget rules and the golden values in
 TIER2_PHASE_A_IMPLEMENTATION_PLAN.md (§2.2 U, §3, §4; git history before de7fa5f, an ancestor of tag thesis-final). It
-consumes Slice L's rungs (``d0_of_n``/``ladder_cumsum``) and Slice K's binding split
+consumes the dissociation ladder's rungs (``d0_of_n``/``ladder_cumsum``) and the solvation cooling's binding split
 (``e_bind_pair_eV``/``e_electrostriction_eV``); independence tests stub those calls to
 prove U composes its neighbours only through the documented surface.
 
@@ -49,7 +49,7 @@ E_AVAIL_VALIDATION = 0.80  # eV, d = 9 A
 E_AVAIL_PRODUCTION = 2.70  # eV, R_e
 
 # Scenario-keyed f_int floor bands (plan §4 / docs/calibration.md (parameter provenance)): (lo, hi) per picture, on
-# round(floor, 2). Mirrors the Slice-L band-membership convention -- the rounded
+# round(floor, 2). Mirrors the dissociation ladder band-membership convention -- the rounded
 # kappa-endpoints ARE the MASS-stated band edges (e.g. kappa=5 mix Sigma(21)=0.19306
 # -> /0.80 = 0.2413 -> 0.24). The 2.70 eV mix band is MASS's "~0.065" at 2 decimals.
 FLOOR_BANDS = {
@@ -148,7 +148,7 @@ def test_shed_is_negative():
 # ---------------------------------------------------------------------------
 # Jump-consistency (docs/physics.md §4): at a shed the K1 E_int drain exactly offsets the
 # pair-binding gain, so the (pair + E_int) sub-sum is neutral (cold-shed identity).
-# This is the variable-swap check expressed on the Slice-K split.
+# This is the variable-swap check expressed on the solvation cooling split.
 # ---------------------------------------------------------------------------
 @pytest.mark.parametrize("picture", PICTURES)
 @pytest.mark.parametrize("kappa", KAPPAS)
@@ -295,7 +295,7 @@ def test_onset_vectorised_over_f_int():
 
 
 def test_onset_vectorised_over_e_avail_at_fixed_f_int():
-    # Phase-F-style sweep: scalar f_int, array of budgets -> array of onsets.
+    # Parameter-campaign-style sweep: scalar f_int, array of budgets -> array of onsets.
     ea = np.array([0.80, 2.70])
     out = e_int_onset_eV(f_int=0.2, e_avail_eV=ea)
     assert isinstance(out, np.ndarray) and out.shape == ea.shape
@@ -304,7 +304,7 @@ def test_onset_vectorised_over_e_avail_at_fixed_f_int():
 
 # --- Module is config-agnostic: out-of-[0,1] f_int accepted (non-guard lock) -
 def test_onset_module_does_not_guard_f_int_range():
-    # Deliberate non-guard (mirrors Slice K): the module is config-agnostic -- the
+    # Deliberate non-guard (mirrors the solvation cooling): the module is config-agnostic -- the
     # [0,1] bound is a config-load concern (check_internal_energy_budget_config), not
     # the pure helper's. A super-unity or negative f_int is computed, not rejected.
     assert e_int_onset_eV(f_int=1.5, e_avail_eV=0.80) == pytest.approx(1.2, abs=1e-12)
@@ -382,7 +382,7 @@ def test_pickup_cooling_relaxed_orders_between_pictures(n):
 
 
 # ---------------------------------------------------------------------------
-# Slice T2 (§I.10): ladder= injection -- tabulated == form_u on the fed rungs.
+# Ladder config surface: ladder= injection -- tabulated == form_u on the fed rungs.
 # ---------------------------------------------------------------------------
 class TestLadderInjectionSliceT2:
     KAPPA = 1.0

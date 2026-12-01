@@ -1,4 +1,4 @@
-"""Tests for i2_helium_md/physics/pickup.py (Production Phase-B Slice P).
+"""Tests for i2_helium_md/physics/pickup.py.
 
 The Poisson He-pickup gain channel: the per-step Bernoulli attach probability, the
 Langmuir-capped rate, the momentum-conserving capture reset (delegated to
@@ -152,7 +152,7 @@ class TestLambdaAttach:
             pytest.approx(0.7)
 
     def test_negative_rho_ratio_rejected(self):
-        # Post-review fix (2026-07-02, Phase-B review): a negative density ratio gives
+        # Post-review fix (2026-07-02, stochastic-channel review): a negative density ratio gives
         # lambda < 0 -> P_attach < 0, silently disabling the channel -- the same class
         # as the lambda0 < 0 guard (helium_density can never produce one; this is
         # defense-in-depth against a bad caller).
@@ -324,7 +324,7 @@ class TestEnsembleIndependence:
 # ---------------------------------------------------------------------------
 class TestRNGConsumptionParity:
     def test_scalar_and_components_consume_identical_stream(self):
-        # Locks the Q5 / Slice-X draw-order contract with a real PCG64 generator (the
+        # Locks the Q5 / the five-term energy ledger draw-order contract with a real PCG64 generator (the
         # stub-based TestComponentsMatchScalar checks outputs but sidesteps actual RNG
         # consumption): M scalar pickup_step calls must consume the stream exactly like
         # one pickup_step_components call -- including the suppressed ion (P_attach = 0

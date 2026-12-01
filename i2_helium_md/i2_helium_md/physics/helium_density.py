@@ -1,10 +1,10 @@
-"""Helium density gate ``rho_He(depth)/rho_bulk in [0, 1]`` (Production Phase-B Slice rho).
+"""Helium density gate ``rho_He(depth)/rho_bulk in [0, 1]``.
 
-The occupancy field that gates the pickup channel (Slice P): the local He density,
+The occupancy field that gates the pickup channel: the local He density,
 normalised to bulk, as a function of the ion's depth below the droplet surface. It
-is the first, fully-independent Phase-B build unit -- pure, config-agnostic, and
+is the first, fully-independent stochastic-channel build unit -- pure, config-agnostic, and
 mass-agnostic (``depth`` + ``steepness`` only; no ``n``, no Langmuir cap, no
-``gamma``, no mass). Slice P *mocks* it; the generative driver (Phase C) threads it.
+``gamma``, no mass). the pickup channel *mocks* it; the generative driver threads it.
 
 Encoded form (docs/physics.md §3, density gate)
 -------------------------------------------------------------
@@ -44,7 +44,7 @@ def rho_he_ratio(depth, *, steepness: float) -> float | np.ndarray:
         ``r_atom - r_droplet`` in Angstrom (negative inside, positive outside).
     steepness : float
         Width of the erf transition in Angstrom (``> 0``). **No default** --
-        mirrors :func:`i2_helium_md.physics.drag.spatial_gate`; the Phase-C driver
+        mirrors :func:`i2_helium_md.physics.drag.spatial_gate`; generative driver
         passes ``drag_gate_steepness(cfg)`` (3.5 A for the thesis laws under
         ``erf_independent``; ``cfg.potential_steepness`` under the legacy gates)
         so density and drag see the *same* surface.

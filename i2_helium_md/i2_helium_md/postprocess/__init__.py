@@ -189,7 +189,7 @@ __all__ = [
     "angular_pair_covariance",
     "ShellDistribution",
     "compute_terminal_shell_distribution",
-    # production_scores (§I.11.4 Stage 0 — the T4-absorbed scorer)
+    # production_scores (the confirmation-matrix scorer)
     "ProductionDetectionRead",
     "HistogramScore",
     "KECurveScore",

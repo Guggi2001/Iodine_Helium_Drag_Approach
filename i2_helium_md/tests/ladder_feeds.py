@@ -1,6 +1,6 @@
 """Shared Form-U rung-table builders for the tabulated == form_u oracles.
 
-Review dedup 2026-07-16 (rule 1; the Slice-G test-helper precedent): the
+Review dedup 2026-07-16 (rule 1; the generative pre-step test-helper precedent): the
 equivalence-oracle feed convention -- the 1-indexed ``D_0(1..length)`` table
 at the Form-U cache height ``N_STAR + 11 = 32`` -- lives here once instead of
 as a per-file copy, so a change to the convention (length, the ``atleast_1d``

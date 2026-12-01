@@ -7,7 +7,7 @@ Ports two MATLAB functions:
 
 The sampler simulates I2 pickup + evaporation and returns the post-pickup
 distribution (the full legacy `generate_droplet_sizes`). The raw ln-normal
-mode, the Slice-T8 analytic priors and Treiber's analytical Poisson
+mode, the droplet prior analytic priors and Treiber's analytical Poisson
 convolution were removed in handover P5 (no run used them).
 
 Physics references

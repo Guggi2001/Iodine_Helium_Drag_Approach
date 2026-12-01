@@ -1,11 +1,11 @@
 """Form-U dissociation ladder ``D_0(n)`` and the integrated self-bound gate
-threshold ``Sigma(n)`` for the I+He_n complex (Production Phase-A Slice L).
+threshold ``Sigma(n)`` for the I+He_n complex (dissociation ladder).
 
 Pure, stateless energetics: no physics state, no RNG, no integrator, no mass and
-no velocity (Phase A is mass-agnostic; the friction/force-coefficient ``gamma`` is
+no velocity (the internal-energy primitives are mass-agnostic; the friction/force-coefficient ``gamma`` is
 never touched here). This is the production analog of the anchored-schedule ``shell_schedule.py``
 "first, fully-independent build unit" -- everything stateful (the pickup /
-evaporation channels, Phase B) and composed (the generative driver, Phase C)
+evaporation channels, the stochastic channels) and composed (the generative driver, the energy schema and generative driver)
 *consumes* this module and lives later.
 
 Encoded form (docs/physics.md §4)
@@ -32,7 +32,7 @@ Electronic picture (the production co-fit knob, OQ1 carry-both)
 * ``x2_only``                       -- 106.9 cm^-1, the X2 exact J=0 ZPE;
 * ``cooling_relaxed``               -- live but **provisional**: the arithmetic
   mean of the two pinned rungs. The rule-2 carry is the concrete
-  relaxation-weighted blend *value* (pinned at Phase F), not the enum arm --
+  relaxation-weighted blend *value* (pinned at the parameter campaign), not the enum arm --
   the arm is read. Only the ordering mix < cooling_relaxed < X2 is asserted;
   do not read its value as a 4-figure oracle.
 
@@ -122,7 +122,7 @@ def d0_of_n(n, *, picture: str = "statistical_mixture", kappa: float, ladder=Non
     kappa : float
         Cliff steepness (per-unit-``n``); the Free production knob.
     ladder : TabulatedLadder, optional
-        Injected non-parametric ladder (Slice T2, §I.10): when set, the lookup
+        Injected non-parametric ladder: when set, the lookup
         delegates to ``ladder.d0_of_n(n)`` and **``picture``/``kappa`` are
         ignored** (the table replaces the Form-U parametrisation entirely).
         ``None`` (default) is the byte-inert Form-U path. Consumers thread this
@@ -176,7 +176,7 @@ def _sigma_prefix_table(picture: str, kappa: float, n_top: int) -> np.ndarray:
     construction, same sequential ``np.cumsum``), so every indexed prefix value
     is **bit-identical** to a fresh computation -- prefix sums do not depend on
     later rungs, so one table serves every request with ``n <= n_top``. This is
-    the hot-path fix for the Slice-G driver, which evaluates ``Sigma`` several
+    the hot-path fix for the generative pre-step driver, which evaluates ``Sigma`` several
     times per step for a ``(picture, kappa)`` pair fixed over the whole run
     (~1e5 steps); the whole output space is a ~22-entry table. Read-only (the
     cached array is shared across callers).
@@ -205,12 +205,12 @@ def ladder_cumsum(n, *, picture: str = "statistical_mixture", kappa: float,
                   ladder=None):
     """Cumulative gate threshold ``Sigma(n) = sum_{i=1}^{n} D_0(i)`` [eV].
 
-    ``Sigma(0) = 0``. Consumed by Slice K (occupancy-resolved asymptote) and Slice
-    U (self-unbound floor). Vectorised: scalar-in -> float, array-in -> ndarray.
+    ``Sigma(0) = 0``. Consumed by the solvation cooling (occupancy-resolved asymptote) and the
+    internal-energy budget (self-unbound floor). Vectorised: scalar-in -> float, array-in -> ndarray.
     Negative ``n`` is rejected (fail-loud). Values come from the cached
     :func:`_sigma_prefix_table` (bit-identical to a fresh computation; see there).
 
-    ``ladder`` (Slice T2, §I.10): when set, delegates to
+    ``ladder``: when set, delegates to
     ``ladder.ladder_cumsum(n)`` and ``picture``/``kappa`` are ignored -- see
     :func:`d0_of_n`.
     """
@@ -325,7 +325,7 @@ def tabulated_ladder(rungs_eV) -> TabulatedLadder:
 
 
 def resolve_ladder(dissociation_ladder: str, rungs_eV=None):
-    """Resolve the config ladder surface to an injectable ladder object (Slice T2).
+    """Resolve the config ladder surface to an injectable ladder object.
 
     The single ``(cfg.dissociation_ladder, cfg.tabulated_ladder_rungs_eV)`` ->
     ``ladder`` bridge: ``config.check_ladder_config`` calls it at config load and

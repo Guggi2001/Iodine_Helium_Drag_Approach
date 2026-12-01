@@ -163,7 +163,7 @@ def build_initial_ion_state(
         # biphasic column-0 seeds (S2 onset + E_pot binding fold) live below
         # with the other column-0 physics.
         if cfg.initial_shell_model == "density_tied":
-            # Slice T5 (plan §I.11; H.3b revived): dress each ion's t0 shell
+            # The initial-shell dressing arm (H.3b revived): dress each ion's t0 shell
             # by the local He availability at its birth position,
             # n_0i = round(n* * rho_hat(d_birth,i)), through the SAME
             # erf-complement surface the drag/pickup/cooling gates share --
@@ -186,7 +186,7 @@ def build_initial_ion_state(
         elif cfg.initial_shell_model == "bare":
             # THESIS_FINAL_GOALS.md G8 (tag thesis-final): born with no shell, n_0 = 0 for every
             # ion (bare I+ mass); dressed only by the live pickup channel. The
-            # guard pairs it with the T6 sigma_proportional law, so the onset
+            # guard pairs it with the E0-dressing p-law sigma_proportional law, so the onset
             # below is Sigma(0)/Sigma(n*) = 0 -> E_int(0) = 0.
             n0_initial = np.zeros(two_N)
             mass_kg_initial = complex_mass_amu(n0_initial) * U
@@ -261,13 +261,13 @@ def build_initial_ion_state(
     n_shell[:, 0] = np.rint(
         (mass_kg_initial / U - MASS_I_ION_AMU) / MASS_HE_AMU
     )
-    # Biphasic column-0 seeds (grouped; Slice-G review fix -- one block owns the
+    # Biphasic column-0 seeds (grouped; generative pre-step review fix -- one block owns the
     # scenario's t0 physics beyond the shared mass init above):
     # * E_pot binding fold: fold E_bind^pair(n) = -Sigma(n) into E_pot so the
     #   5-term invariant closes when the pickup/evaporation channels shift the
     #   rung ladder (a shed adds +D_0(n), a pickup removes -D_0(n+1) -- exactly
     #   the docs/physics.md §4 "E_pot += D_0 / -= D_0" bookings). Seeded at the t0 shell
-    #   n_0 (21 under the `full` arm; per-ion dressed under T5 `density_tied`)
+    #   n_0 (21 under the `full` arm; per-ion dressed under the `density_tied` shell dressing)
     #   so the offset is consistent from column 0; the electrostriction marginal stays
     #   the untracked "A8 -> bath" collective term. The driver re-applies the
     #   fold each step from the genuine n_shell state (solvation_cooling.
@@ -276,9 +276,9 @@ def build_initial_ion_state(
     #   Only S1/K1/K2 modify E_int thereafter. f_int is required non-None under
     #   biphasic (config.check_biphasic_config), so it is set here by construction.
     if cfg.mass_scenario == "biphasic":
-        # Slice T2 (§I.10): the t0 fold rides the same resolved ladder as the
+        # Ladder config surface: the t0 fold rides the same resolved ladder as the
         # driver/stages (fail-loud on a tabulated selector without a table).
-        # Slice T5: the fold is seeded at the ion's actual t0 shell --
+        # The initial-shell dressing arm: the fold is seeded at the ion's actual t0 shell --
         # n0_initial is the scalar ANCHOR_N_START under the `full` arm
         # (byte-identical to the delivered call) or the per-ion dressed
         # array under `density_tied` / all-zero under `bare` (e_bind_pair_eV
@@ -291,13 +291,13 @@ def build_initial_ion_state(
                 cfg.dissociation_ladder, cfg.tabulated_ladder_rungs_eV
             ),
         )
-        # S2 onset E_int(0) = f_int * E_avail, then the Slice-T6 p-law dressing
+        # S2 onset E_int(0) = f_int * E_avail, then the E0-dressing p-law dressing
         # coupling (Sigma(n0)/Sigma(n*))^p. Under the byte-inert "constant" arm
         # the factor is exactly 1.0 (the delivered per-ion onset, unchanged);
         # under "sigma_proportional" the onset rides the same per-ion t0 shell
         # n0_initial and resolved ladder as the E_pot binding fold above, so
         # under-dressed births get less onset. Inert at n0 = n* regardless of
-        # law (factor 1) -- a no-op without the T5 dressing axis.
+        # law (factor 1) -- a no-op without the shell-dressing dressing axis.
         onset = e_int_onset_eV(
             f_int=cfg.internal_energy_partition_fraction,
             e_avail_eV=cfg.coulomb_available_eV,

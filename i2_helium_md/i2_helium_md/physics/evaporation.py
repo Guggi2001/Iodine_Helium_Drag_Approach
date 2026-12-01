@@ -1,12 +1,12 @@
 r"""Energy-gated, RRK-rate-limited He-evaporation channel for the I+He_n complex
-(Production Phase-B Slice Q).
+(evaporation channel).
 
 The **loss** channel of the biphasic mass mechanism: the parameter-free self-bound
 gate, then the saturating RRK shed of the top rung. Like the pickup channel this is a
 *stateful-per-event but storage-free primitive* -- it takes the current
 ``(E_int, n, v, m)`` plus an **injected** RNG and returns the post-event
 ``(n', m', v', dE_int, dE_mass_transfer, fired)``. It performs **no** integration, no
-``E_int`` state persistence, no schema I/O, and no 5-term closure (those are the Phase-C
+``E_int`` state persistence, no schema I/O, and no 5-term closure (those are the energy schema and generative driver
 schema + generative driver).
 
 Encoded form (docs/physics.md §4)
@@ -55,7 +55,7 @@ still consumed), and :func:`evaporation_step_components` draws one vectorized
 ``rng.random(size=n_ions)``. This keeps the scalar and components forms' RNG consumption
 identical, so the scalar step stays the exact ion-by-ion oracle for the components form
 (and matches the pickup channel; the shed-then-pickup draw order is *frozen* only at the
-Phase-C schema/driver, not here).
+The the energy schema and generative driver, not here).
 """
 
 from __future__ import annotations
@@ -97,7 +97,7 @@ class EvaporationResult:
         The K1 internal-energy drain [eV]: ``-D_0(n) < 0`` on a fire, ``0`` otherwise.
     dE_mass_transfer : float
         The cold-shed KE defect [amu*A^2/ps^2] (``<= 0``) on a fire, ``0`` otherwise.
-        Books into ``E_mass_transfer`` at Phase C.
+        Books into ``E_mass_transfer`` in the generative driver.
     fired : bool
         Whether the Bernoulli draw fired this step.
     """
@@ -162,7 +162,7 @@ def gate_margin_eV(E_int_eV, n, *, picture: str = "statistical_mixture", kappa: 
     The mechanism's natural readout: ``G < 0`` (``E_int < Sigma(n)``) is the self-bound
     regime where the shell sheds; ``G > 0`` is net self-unbound (shedding suppressed).
     Pure/cheap. Scalar-in -> float, array-in -> ndarray. See :func:`is_self_bound`.
-    ``ladder`` (Slice T2, §I.10): an injected
+    ``ladder``: an injected
     :class:`~i2_helium_md.physics.dissociation_ladder.TabulatedLadder` sets
     ``Sigma`` and ``picture``/``kappa`` are ignored; ``None`` (default) is the
     byte-inert Form-U path.
@@ -229,7 +229,7 @@ def rrk_rate(E_int_eV, n, *, nu: float, picture: str = "statistical_mixture",
         divergent-rate regime; a module-level defense mirroring the config-load guard and
         the pickup ``p < 0`` guard).
     ladder : TabulatedLadder, optional
-        Injected tabulated ladder (Slice T2, §I.10) threaded to ``d0_of_n`` /
+        Injected tabulated ladder threaded to ``d0_of_n`` /
         ``ladder_cumsum``; ``picture``/``kappa`` are ignored when set.
     gate_lifted : bool or array_like of bool, optional
         Where True, the ``n >= 2`` self-bound gate is lifted: ``k`` is the RRK
@@ -344,9 +344,9 @@ def evaporation_step(
     :func:`rrk_rate` (all gating), the selected shed operator (below), and
     :func:`internal_energy_budget.dE_int_shed_eV` (K1 drain, ``n`` = pre-shed).
     Inputs are loose scalar kwargs -- the persistent ``(n, E_int, v, m)`` carrier is the
-    Phase-C driver's ``IonStepState``, not a Phase-B container. One uniform ``rng.random()``
+    Generative driver's ``IonStepState``, not a stochastic-channel container. One uniform ``rng.random()``
     is drawn **unconditionally** (see the RNG contract in the module docstring).
-    ``ladder`` (Slice T2, §I.10): an injected
+    ``ladder``: an injected
     :class:`~i2_helium_md.physics.dissociation_ladder.TabulatedLadder` is
     threaded to :func:`rrk_rate` / ``dE_int_shed_eV`` and ``picture``/``kappa``
     are ignored; ``None`` (default) is the byte-inert Form-U path.

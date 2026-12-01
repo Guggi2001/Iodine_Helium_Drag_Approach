@@ -1,9 +1,9 @@
-r"""Tests for i2_helium_md/physics/solvation_cooling.py (Production Phase-A Slice K).
+r"""Tests for i2_helium_md/physics/solvation_cooling.py.
 
-Slice K is pure, closed-form energetics (no integrator state, no RNG, no mass and
+The solvation cooling is pure, closed-form energetics (no integrator state, no RNG, no mass and
 no velocity), so every test is an oracle / identity comparison against the golden
 values in TIER2_PHASE_A_IMPLEMENTATION_PLAN.md (§2.2 K, §4; git history before de7fa5f, an ancestor of tag thesis-final).
-It consumes Slice L's ``ladder_cumsum`` for ``Sigma(n)``; one independence test
+It consumes the dissociation ladder's ``ladder_cumsum`` for ``Sigma(n)``; one independence test
 stubs that call to prove K depends on L only through the cumulative gate.
 
 Encoded form (plan §2.2 K)
@@ -11,7 +11,7 @@ Encoded form (plan §2.2 K)
     |S(N)| = |S| * Sigma(N) / Sigma(n*)          (collective solvation, occupancy-resolved)
     E_inf(N) = -|S(N)|                            (cooling asymptote)
     E_solv.struct(N) = -Sigma(N)  +  -(|S(N)|-Sigma(N))  +  E_int(N)
-                       \__pair__/    \__E_elec <= 0 __/      (E_int owned by Slice U)
+                       \__pair__/    \__E_elec <= 0 __/      (E_int owned by the internal-energy budget)
     dE_solv.struct/dt|K2 = -(E_solv.struct - E_inf)/tau     [eV/ps]
 
 Sourced anchor: |S| = 0.308 eV (DFT first-shell solvation, MASS K2) = 2484 cm^-1
@@ -39,7 +39,7 @@ from i2_helium_md.physics.solvation_cooling import (
     s_collective_eV,
 )
 
-# kappa sweep mirrors the Slice-L band/decoupling range (plan kappa in [0.3, 5]).
+# kappa sweep mirrors the dissociation ladder band/decoupling range (plan kappa in [0.3, 5]).
 KAPPAS = (0.3, 0.5, 1.0, 2.0, 5.0)
 PICTURES = ("statistical_mixture", "x2_only")
 
@@ -336,7 +336,7 @@ def test_s_collective_depends_on_ladder_only_through_cumsum(monkeypatch):
 
 
 # ---------------------------------------------------------------------------
-# Vectorization: scalar-in -> float, array-in -> ndarray (mirrors Slice L).
+# Vectorization: scalar-in -> float, array-in -> ndarray (mirrors the dissociation ladder).
 # ---------------------------------------------------------------------------
 def test_scalar_in_returns_float():
     for fn in (s_collective_eV, e_infinity_eV, e_bind_pair_eV, e_electrostriction_eV):
@@ -386,7 +386,7 @@ def test_electrostriction_nonpositive_for_all_kappa(picture, kappa):
 
 
 # ---------------------------------------------------------------------------
-# Fail-loud propagation: K inherits Slice L's ladder_cumsum guards (negative /
+# Fail-loud propagation: K inherits the dissociation ladder's ladder_cumsum guards (negative /
 # genuinely-fractional occupancy) through every consumer -- no silent garbage.
 # ---------------------------------------------------------------------------
 @pytest.mark.parametrize(
@@ -404,7 +404,7 @@ def test_newton_cool_step_propagates_ladder_failloud():
 
 
 # ---------------------------------------------------------------------------
-# Slice T2 (§I.10): ladder= injection -- tabulated == form_u on the fed rungs.
+# Ladder config surface: ladder= injection -- tabulated == form_u on the fed rungs.
 # ---------------------------------------------------------------------------
 class TestLadderInjectionSliceT2:
     KAPPA = 1.0

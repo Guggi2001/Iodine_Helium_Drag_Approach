@@ -1,4 +1,4 @@
-"""Slice 3 -- SimConfig drag surface, config-load guard, coefficient loader.
+"""The drag config guard -- SimConfig drag surface, config-load guard, coefficient loader.
 
 All checks are config-construction + loader tests: **no run, no trajectory**
 (docs/calibration.md (guards)). Tolerances are exact/tight throughout --
@@ -77,7 +77,7 @@ def _form_coeffs(form: str, coefficients: dict, *, binding=0.3) -> DragCoefficie
 class TestInertDefaults:
     def test_drag_surface_inert_by_default(self):
         cfg = SimConfig()
-        assert cfg.drag_form is None          # C5.3: no default implies a drag law
+        assert cfg.drag_form is None          # the config defaults: no default implies a drag law
         assert cfg.drag_coefficients is None
         assert cfg.mass_scenario == "fixed"
         assert cfg.drag_spatial_gate is None
@@ -87,7 +87,7 @@ class TestInertDefaults:
         assert cfg.mass_initial_amu == cfg.m_eff_amu
 
     def test_gate_steepness_has_no_default(self):
-        assert SimConfig().drag_gate_steepness is None   # C5.3
+        assert SimConfig().drag_gate_steepness is None   # the config defaults
 
     def test_default_config_validates_without_drag_checks(self):
         # drag_coefficients is None -> the guard is a no-op; validate() passes.
@@ -108,7 +108,7 @@ class TestExistingPresetsUnaffected:
 
     def test_existing_preset_core_fields_unchanged(self):
         cfg = single_pulse_N2000()
-        # spot-check the hard-sphere/ensemble fields that Slice 3 must not touch
+        # spot-check the hard-sphere/ensemble fields that the drag config guard must not touch
         assert cfg.num_molecules == 2000
         assert cfg.R0_GS_angstrom == 9.0
         assert cfg.mass_attach_probability == 0.09
@@ -186,7 +186,7 @@ class TestFormPhaseDissipativityGuard:
 
 # ---------------------------------------------------------------------------
 # Guard: capped_cubic dissipativity + adjudicated-tail restriction
-# (Production Addendum I §I.10 Slice T1: b > 0, v_c > 0; tail range widened to
+# (the capped_cubic drag arm: b > 0, v_c > 0; tail range widened to
 # -4 <= p_tail <= 0 by the §3.5h low-n-KE-axis adjudication, 2026-07-29 —
 # the Step-1c set {0, -1} is a subset)
 # ---------------------------------------------------------------------------
@@ -241,7 +241,7 @@ class TestCappedCubicGuard:
 # ---------------------------------------------------------------------------
 class TestDragFormGuard:
     def test_drag_form_without_coefficients_rejected(self):
-        # C5.3: any drag field without coefficients is refused, typo or not.
+        # The config defaults: any drag field without coefficients is refused, typo or not.
         cfg = SimConfig(drag_form="linear_cubicc")  # typo
         assert cfg.drag_coefficients is None
         with pytest.raises(ValueError, match="drag_form"):
@@ -643,7 +643,7 @@ class TestDragPresets:
         cfg.validate()  # fixed + matching constant coeffs -> consistent
 
     def test_drag_preset_keeps_hard_sphere_path(self):
-        # Slice 3: collision path still runs; hard-sphere fields inherited.
+        # The drag config guard: collision path still runs; hard-sphere fields inherited.
         cfg = single_pulse_N2000_drag()
         base = single_pulse_N2000()
         assert cfg.geometric_scattering_crosssection_Iplus == (

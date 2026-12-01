@@ -106,7 +106,7 @@ def ion_energy_totals(ckpt: IonCheckpoint) -> EnergyTotals:
 
 
 # ===========================================================================
-# Energy-ledger closure (Anchored-schedule Slice B four-term; production Slice X five-term)
+# Energy-ledger closure (Anchored-schedule four-term; production five-term)
 # ===========================================================================
 @dataclass
 class LedgerClosure:
@@ -137,7 +137,7 @@ class LedgerClosure:
 
 
 def ion_ledger_closure(ckpt: IonCheckpoint) -> LedgerClosure:
-    """Ledger closure trace for an ion run (Slice B / Slice X gate).
+    """Ledger closure trace for an ion run (the four-term energy ledger / the five-term energy ledger gate).
 
     Reuses :func:`ion_energy_totals` (so the summed components match the
     MATLAB energy-balance panel and include the production ``E_int`` reservoir)

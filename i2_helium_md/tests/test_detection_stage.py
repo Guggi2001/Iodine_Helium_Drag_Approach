@@ -1,4 +1,4 @@
-"""Tests for simulation/detection_stage.py (Production Slice DS).
+"""Tests for simulation/detection_stage.py (Production detection stage).
 
 Follows the seven-step validation plan of the detection-stage design
 (TIER2_DETECTION_STAGE_DESIGN.md §5, in git before de7fa5f, an ancestor of tag thesis-final;
@@ -9,9 +9,9 @@ occupancy against the **hypoexponential closed form** (the analytic oracle --
 computed in-test from the delivered ``rrk_rate`` chain, never a production
 arm), the 5-term closure across the stage boundary, the statistical
 equivalence against a fixed-dt E2 extension over a short horizon, and a
-tiny-N driver/report smoke. Plus the Slice-DS additions: the skip-path
+tiny-N driver/report smoke. Plus the detection stage additions: the skip-path
 seeding lanes (design §1 item 5) and the Wave-7 config back-compat criterion
-(probe plan Addendum C.2). Tiny synthetic checkpoints + one tiny real
+(TIER2_STAIRCASE_PROBE_PLAN.md Addendum C.2 (tag thesis-final)). Tiny synthetic checkpoints + one tiny real
 biphasic run; no figures.
 """
 
@@ -361,7 +361,7 @@ class TestGuards:
 
 
 # ---------------------------------------------------------------------------
-# T9 leg A' -- the V0-2 droplet-retained policy (well-trapped ions)
+# The dressed confirmation re-run leg A' -- the V0-2 droplet-retained policy (well-trapped ions)
 # ---------------------------------------------------------------------------
 class TestDropletRetainedPolicy:
     """An energetically bound (well-trapped) ion at handover can never
@@ -738,7 +738,7 @@ class TestConfigValidation:
             check_detection_config(cfg)
 
     def test_pre_ds_cfg_json_loads_with_defaults(self, tmp_path):
-        # The Wave-7 acceptance criterion (probe plan Addendum C.2): a
+        # The Wave-7 acceptance criterion (TIER2_STAIRCASE_PROBE_PLAN.md Addendum C.2 (tag thesis-final)): a
         # cfg.json written before the two detection fields existed must load
         # with the defaults (stage disabled) -- no stale-artifact firing.
         run = RunDirectory(tmp_path / "9A_drag_probe_backcompat")
@@ -982,7 +982,7 @@ class TestArtifactAndIntegration:
 
 
 # ---------------------------------------------------------------------------
-# Slice T2 (§I.10): tabulated-ladder wiring through the detection stage.
+# Ladder config surface: tabulated-ladder wiring through the detection stage.
 # ---------------------------------------------------------------------------
 class TestTabulatedLadderSliceT2:
     def _rungs(self, cfg, length=32):
@@ -991,7 +991,7 @@ class TestTabulatedLadderSliceT2:
         return form_u_rungs_for(cfg, length=length)
 
     def test_form_u_fed_table_detection_byte_identical(self):
-        # The §I.10 equivalence oracle at the detector: a tabulated cfg fed the
+        # The confirmation-build equivalence oracle at the detector: a tabulated cfg fed the
         # Form-U rungs reproduces the form_u detected read bitwise (same
         # cfg.seed-derived stage stream; the waiting-time draws see identical
         # rates).
@@ -1040,7 +1040,7 @@ class TestTabulatedLadderSliceT2:
         )
 
     def test_tabulated_without_rungs_fails_loud(self):
-        # Slice T2 supersedes the DS-review NotImplementedError refusal: the
+        # The ladder config surface supersedes the DS-review NotImplementedError refusal: the
         # 'tabulated' arm is wired, so the lazy refusal moves to the data path.
         cfg = _detect_cfg(dissociation_ladder="tabulated")
         with pytest.raises(ValueError, match="tabulated_ladder_rungs_eV"):

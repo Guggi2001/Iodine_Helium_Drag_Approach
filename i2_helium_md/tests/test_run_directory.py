@@ -275,7 +275,7 @@ class TestPipeline:
 
 
 # ===========================================================================
-# Slice T2 (§I.10): tabulated_ladder_rungs_eV cfg.json round-trip
+# Ladder config surface: tabulated_ladder_rungs_eV cfg.json round-trip
 # ===========================================================================
 class TestTabulatedLadderRungsRoundTrip:
     def _tabulated_cfg(self):
@@ -306,7 +306,7 @@ class TestTabulatedLadderRungsRoundTrip:
         assert loaded == cfg
 
     def test_pre_t2_cfg_json_loads_with_default_none(self, tmp_path):
-        # Back-compat (the Slice-DS precedent): a cfg.json written before the
+        # Back-compat (the detection stage precedent): a cfg.json written before the
         # field existed must load with the inert default -- existing probe dirs
         # stay valid, no regeneration.
         cfg = single_pulse_N2000(num_molecules=2, seed=1)

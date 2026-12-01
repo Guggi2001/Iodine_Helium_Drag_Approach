@@ -80,7 +80,7 @@ class CaptureResult:
     dE_mass_transfer : float
         The ledger increment [amu*A^2/ps^2], ``+0.5*(m*m_He)/(m + m_He)*|v- - u_He|^2``
         (**> 0** for a non-zero relative velocity). This is the KE that leaves the
-        mechanical channel and books into ``E_mass_transfer`` at Phase C -- the exact
+        mechanical channel and books into ``E_mass_transfer`` in the generative driver -- the exact
         reduced-mass counterpart of the (negative) cold-shed defect.
     """
 

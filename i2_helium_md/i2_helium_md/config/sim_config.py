@@ -127,17 +127,17 @@ class SimConfig:
     E_coulomb_scale: float = 1.0        # scaling factor for Coulomb potential
 
     # ------------------------------------------------------------------
-    # Drag model (Slice 3 -- declarative + validation surface only; no
-    # behavioral change. The collision path still runs until Slice 4 swaps
+    # Drag model (the drag config guard -- declarative + validation surface only; no
+    # behavioral change. The collision path still runs until the ion-driver rewiring swaps
     # it. All ~18 fields declared now with INERT defaults; most are read by
-    # the guard or Slice 4. See CLAUDE.md "Slice 3 declared-field exception"
+    # the guard or the ion-driver rewiring. See CLAUDE.md "the drag config guard declared-field exception"
     # for the field -> activating-slice table.
     # ------------------------------------------------------------------
-    # -- calibration-live (read by the guard now and/or the Slice 4 stepper) --
-    # C5.3: no default implies a drag law. The coefficients and the four drag
+    # -- calibration-live (read by the guard now and/or the ion-driver rewiring stepper) --
+    # The config defaults: no default implies a drag law. The coefficients and the four drag
     # fields (DRAG_SURFACE_FIELDS) are set together or not at all.
-    drag_form: Optional[DragForm] = None                  # guard + Slice 4 build
-    drag_coefficients: Optional[DragCoefficients] = None  # guard + Slice 4 gamma
+    drag_form: Optional[DragForm] = None                  # guard + the ion-driver rewiring build
+    drag_coefficients: Optional[DragCoefficients] = None  # guard + the ion-driver rewiring gamma
     drag_spatial_gate: Optional[DragSpatialGate] = None   # erf-tied (§5.5)
     drag_gate_steepness: Optional[float] = None  # A; read under erf_independent
     mass_scenario: MassScenario = "fixed"                # inert member (guard)
@@ -153,15 +153,15 @@ class SimConfig:
     # -- Coulomb energy available per ion (birth internal-energy normalisation) --
     coulomb_available_eV: float = 0.80    # eV; provenance stamp (d=9A); NO hard refuse (plan §8)
 
-    # -- production Phase-A dissociation ladder (Slice L) --
+    # -- production dissociation ladder --
     # The Form-U ladder D_0(n) + its cumulative gate threshold Sigma(n). Read by
     # physics/dissociation_ladder.py (kappa, picture, selector) and by
     # check_ladder_config below (picture / selector reject + D_0(1) > D_floor).
-    # All three fields are LIVE at Slice L (removed from the rule-2 exception
-    # table). ladder_steepness kappa stays a Free knob (Phase-F calibration).
+    # All three fields are LIVE at the dissociation ladder (removed from the rule-2 exception
+    # table). ladder_steepness kappa stays a Free knob (parameter-campaign calibration).
     dissociation_ladder: LadderForm = "form_u"                 # Form-U sigmoid vs tabulated fallback
-    ladder_steepness: float = 1.0                              # kappa [per-unit-n]; Free (Phase-F fit)
-    # Tabulated-ladder data path (Slice T2, §I.10): the 1-indexed per-rung D_0
+    ladder_steepness: float = 1.0                              # kappa [per-unit-n]; Free (parameter-campaign fit)
+    # Tabulated-ladder data path: the 1-indexed per-rung D_0
     # table [eV] (rungs[i-1] = D_0(i)) consumed only under
     # dissociation_ladder="tabulated" -- dissociation_ladder.resolve_ladder
     # builds the TabulatedLadder the three stages inject into every ladder
@@ -172,16 +172,16 @@ class SimConfig:
     # kappa/picture are D_0/Sigma-dead (the table replaces the Form-U
     # parametrisation) but stay guard-checked and reportable. Rung tables are
     # built generator-side (rq4graded / floor1 -- no taper physics in the
-    # package; Slice T3).
+    # package; the pilot runs).
     tabulated_ladder_rungs_eV: Optional[tuple[float, ...]] = None
 
-    # -- production Phase-A solvation cooling (Slice K) --
+    # -- production solvation cooling --
     # Newton cooling of E_solv.struct toward the occupancy-resolved asymptote
     # E_inf(N) = -|S(N)|, with the pair/electrostriction binding split. Read by
     # physics/solvation_cooling.py and by check_solvation_cooling_config below.
     # |S| is Sourced (defaults to the constants.py anchor, single source); tau is
     # Bounded -- the [2.6,16.5] ps R8 band is a soft prior (NOT guard-enforced),
-    # default = its geometric mid (Phase-F sweeps tau).
+    # default = its geometric mid (the parameter campaign sweeps tau).
     solv_struct_asymptote_eV: float = S_ABS_EV     # |S|; Sourced (MASS K2), eV-primary 0.308
     internal_energy_cooling_tau_ps: float = 6.55   # tau [ps]; Bounded, geometric-mid of [2.6,16.5]
     # Cooling spatial gate arm (see CoolingSpatialGate above). Default "none" =
@@ -189,37 +189,37 @@ class SimConfig:
     # the K2 drain by rho_He/rho_bulk. Read by biphasic_step; guard-checked below.
     cooling_spatial_gate: CoolingSpatialGate = "none"   # inert member (arm default)
 
-    # -- production Phase-A internal-energy budget (Slice U) --
+    # -- production internal-energy budget --
     # S2 onset partition f_int and S1 pickup retained fraction f_ret. Both Bounded
-    # [0,1] (docs/calibration.md (parameter provenance)). DECLARED-BUT-UNREAD in Phase A (rule-2): the
+    # [0,1] (docs/calibration.md (parameter provenance)). DECLARED-BUT-UNREAD in the internal-energy primitives (rule-2): the
     # E_int budget *module* (physics/internal_energy_budget.py) takes them as kwargs;
-    # the Phase-C generative driver reads these config fields. Defaults stay None --
-    # the committed values are Phase-F calibration outputs (the f_int floor is
+    # generative driver reads these config fields. Defaults stay None --
+    # the committed values are parameter-campaign outputs (the f_int floor is
     # scenario-split, 0.21-0.35 @ 0.80 eV vs 0.065-0.10 @ 2.70 eV, so no single
     # default serves both budgets; f_ret is fit from the 9/18 A density contrast).
     # check_internal_energy_budget_config below bounds them to [0,1] WHEN set (the
     # soft ~0.2 f_int ceiling and the self-unbound floor are advisory, NOT enforced).
-    internal_energy_partition_fraction: Optional[float] = None  # f_int; Bounded [0,1], Phase-F
-    internal_energy_retained_fraction: Optional[float] = None   # f_ret; Bounded [0,1], Phase-F
+    internal_energy_partition_fraction: Optional[float] = None  # f_int; Bounded [0,1], parameter campaign
+    internal_energy_retained_fraction: Optional[float] = None   # f_ret; Bounded [0,1], parameter campaign
 
-    # -- production Phase-B pickup channel (Slice P) --
+    # -- production pickup channel --
     # The Poisson He-capture gain channel: density-only rate, Langmuir occupancy cap,
     # He captured at rest (the one stored law; the selectors were removed in P5).
     # The generative driver reads ``pickup_rate_coefficient``
     # (lambda_0, ps^-1) and ``pickup_occupancy_exponent`` (p). ``pickup_rate_coefficient``
     # defaults to 0.0 (inert -- no pickup until a scenario sets it); lambda_0 is a
-    # Sourced+Bounded prior (~0.7-1.1 ps^-1, GAH25) pinned at Phase F, not here.
+    # Sourced+Bounded prior (~0.7-1.1 ps^-1, GAH25) pinned at the parameter campaign, not here.
     # ``pickup_occupancy_exponent`` p is held fixed at 1.0 (NOT p=kappa -- the A12 tie is
-    # physically inverse; freed at Phase F only if the size-dist first-shell edge demands
+    # physically inverse; freed at the parameter campaign only if the size-dist first-shell edge demands
     # it). Renamed atomically from the retired mass-dynamics mass_rate_* fields (no alias);
     # mass_relaxation_tau_ps was dead (superseded by internal_energy_cooling_tau_ps).
-    pickup_rate_coefficient: float = 0.0    # lambda_0 [ps^-1]; Bounded; Phase-C reader
-    pickup_occupancy_exponent: float = 1.0  # p; fixed (not p=kappa); Phase-C reader
+    pickup_rate_coefficient: float = 0.0    # lambda_0 [ps^-1]; Bounded; generative-driver reader
+    pickup_occupancy_exponent: float = 1.0  # p; fixed (not p=kappa); generative-driver reader
 
-    # -- production Phase-B evaporation channel (Slice Q) --
+    # -- production evaporation channel --
     # The energy-gated, RRK-rate-limited He-loss channel. ``evap_rate_prefactor_per_ps``
     # (nu) defaults to the sourced/pinned NU_EVAP_PER_PS constants anchor (single source,
-    # the Slice-K |S| precedent); Sourced, never tuned. ``evap_rrk_dof`` (s) is an OPTIONAL
+    # the solvation-cooling |S| precedent); Sourced, never tuned. ``evap_rrk_dof`` (s) is an OPTIONAL
     # effective-scalar override of the per-n effective_dof(n): None -> per-n mode count
     # (n=2->4, n>=3->3n-3), a set float -> a fixed s applied to the n>=2 bracket only (n=1
     # stays the direct k=nu branch), GUARDED s>=1 WHEN SET by check_evaporation_config
@@ -229,28 +229,28 @@ class SimConfig:
     evap_rrk_dof: Optional[float] = None          # s override; None=per-n; guarded s>=1 when set
     # Shed velocity/momentum convention (OQ-J arm; see EvaporationShedConvention
     # above). "cold" = delivered momentum-conserving reset (byte-inert default);
-    # "co_moving" = the physical co-moving He (T5+/leg-B legs stamp it explicitly).
+    # "co_moving" = the physical co-moving He (shell-dressing/leg-B legs stamp it explicitly).
     evaporation_shed_convention: EvaporationShedConvention = "cold"
 
-    # -- production Slice T5 initial-shell dressing (plan §I.11; H.3b revived) --
+    # -- production initial-shell dressing (H.3b revived) --
     # "full" = delivered 21-for-all (byte-inert default); "density_tied" =
     # per-ion n_0 = round(n* * rho_hat(d_birth)) through the shared
     # erf-complement surface (see InitialShellModel above); "bare" = n_0 = 0
-    # for every ion (bare-start screen; needs the T6 sigma_proportional law).
+    # for every ion (bare-start screen; needs the E0-dressing p-law sigma_proportional law).
     # Biphasic-only (check_initial_shell_config); no preset selects either
-    # non-default arm — the generators stamp it explicitly (the T7 precedent).
+    # non-default arm — the generators stamp it explicitly (the birth-position-law arm precedent).
     initial_shell_model: InitialShellModel = "full"
 
-    # -- production Slice T6 E_int(0)-dressing coupling (plan §I.11; the D2 p-law) --
+    # -- production E0-dressing p-law E_int(0)-dressing coupling (the D2 p-law) --
     # "constant" = delivered onset E_int(0) = f_int * E_avail (byte-inert
     # default, p = 0); "sigma_proportional" = onset * (Sigma(n0)/Sigma(n*))^1
-    # (see InternalEnergyPartitionLaw above). Structurally inert without the T5
+    # (see InternalEnergyPartitionLaw above). Structurally inert without the initial-shell dressing arm
     # dressing (ratio 1 at n0 = n*); biphasic-only
     # (check_internal_energy_partition_config); no preset or generator selects
-    # the arm -- the T9 legs stamp it explicitly (the T5/T7 precedent).
+    # the arm -- the dressed confirmation re-run legs stamp it explicitly (shell-dressing and birth-position-law precedent).
     internal_energy_partition_law: InternalEnergyPartitionLaw = "constant"
 
-    # -- production Slice DS detection-time continuation stage (opt-in) --
+    # -- production detection-time continuation stage (opt-in) --
     # Event-driven (Gillespie) continuation of the post-ejection evaporation
     # cascade to the detector arrival time -- an *exact solver* of the delivered
     # mechanism under the P1-P3 handover guard (docs/physics.md §5), not a
@@ -262,7 +262,7 @@ class SimConfig:
     # simulation/detection_stage.run_detection_stage.
     detection_stage_enabled: bool = False                # opt-in; default off = default scope
     detection_time_ps: Optional[float] = None            # Sourced (8.53e6); required-when-enabled
-    # Droplet-retained (well-trapped) ions at handover (T9 leg A′, 2026-07-16):
+    # Droplet-retained (well-trapped) ions at handover (the dressed confirmation re-run leg A′, 2026-07-16):
     # "refuse" (default) = the delivered loud P1–P3 guard; "exclude" = classify
     # energetically bound violators `droplet_retained` per the V0-2 scoring
     # convention (excluded from the event loop and the IHe_n read; unbound
@@ -321,7 +321,7 @@ class SimConfig:
     def electrostriction_binding_eV(self) -> float:
         """Full-shell electrostriction binding ``E_elec(n*)`` [eV] (derived).
 
-        Surfaced for inspection only (Slice K): the non-positive collective binding
+        Surfaced for inspection only (solvation cooling): the non-positive collective binding
         marginal at full occupancy, ``-(|S| - Sigma(n*))``, computed from the
         configured ladder (Form-U picture/kappa, or the tabulated rung table --
         review fix 2026-07-16: under ``dissociation_ladder='tabulated'`` the

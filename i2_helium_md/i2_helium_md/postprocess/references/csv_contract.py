@@ -4,7 +4,7 @@ Both reference loaders (:mod:`~i2_helium_md.postprocess.references.hedft_loader`
 :mod:`~i2_helium_md.postprocess.references.abundance_loader`) enforce the same
 **order-independent membership** header match: missing *and* extra columns
 raise. Factored here so the contract lives once (Quality Principle 1); a
-future Phase-F loader reuses this instead of copying the block a third time.
+future parameter campaign loader reuses this instead of copying the block a third time.
 """
 
 from __future__ import annotations

@@ -1,9 +1,9 @@
-"""Tests for the production Phase-C biphasic driver config-load guard (Slice G).
+"""Tests for the production biphasic generative-driver config-load guard.
 
 ``check_biphasic_config`` fires only when ``mass_scenario == "biphasic"`` (the production
 generative production scenario). It **hard-requires** the two partition fractions the
 onset / S1 heat cannot be computed without -- ``internal_energy_partition_fraction``
-(f_int) and ``internal_energy_retained_fraction`` (f_ret) -- plus (Slice-G review
+(f_int) and ``internal_energy_retained_fraction`` (f_ret) -- plus (generative pre-step review
 fixes) a **drag_coefficients bundle** (biphasic is a drag-path scenario; a bundle-less
 config would silently dispatch onto the hard-sphere collision path) and a
 **non-negative** ``pickup_rate_coefficient`` (a negative lambda_0 gives P_attach < 0,
@@ -91,7 +91,7 @@ class TestRequiredPartitionFractions:
 
 
 class TestRequiredDragBundle:
-    """Slice-G review fix: biphasic is a drag-path scenario -- a bundle-less config
+    """Generative pre-step review fix: biphasic is a drag-path scenario -- a bundle-less config
     would silently dispatch onto the hard-sphere collision path (E_int frozen, the
     E_pot binding fold lost after column 0), so it is refused at config-load."""
 
@@ -109,7 +109,7 @@ class TestRequiredDragBundle:
 
 
 class TestNegativeLambda0Rejected:
-    """Slice-G review fix: lambda_0 < 0 gives P_attach < 0 (channel silently never
+    """Generative pre-step review fix: lambda_0 < 0 gives P_attach < 0 (channel silently never
     fires), so the sign typo is refused; 0.0 stays advisory (see TestPickupInertWarns)."""
 
     def test_negative_lambda0_rejected(self):
@@ -118,9 +118,9 @@ class TestNegativeLambda0Rejected:
 
 
 class TestNegativeNuRejected:
-    """Post-review fix (2026-07-02, Phase-B review): nu < 0 gives k < 0 -> P_shed < 0,
+    """Post-review fix (2026-07-02, stochastic-channel review): nu < 0 gives k < 0 -> P_shed < 0,
     so the evaporation channel silently never fires -- the same silent-shut-off class
-    as the lambda_0 sign guard above. The Slice-Q decision that nu carries no load-time
+    as the lambda_0 sign guard above. The evaporation channel decision that nu carries no load-time
     bound covers the *value* (Sourced/pinned 2.42), not the sign;
     ``physics.evaporation.rrk_rate`` carries the mirroring module-level defense."""
 
@@ -159,7 +159,7 @@ class TestPickupInertWarns:
 
 
 class TestEvapInertWarns:
-    """Slice-G re-review fix (2026-07-02): nu == 0.0 mirrors the lambda_0 == 0.0
+    """The generative pre-step re-review fix (2026-07-02): nu == 0.0 mirrors the lambda_0 == 0.0
     advisory -- the evaporation channel is structurally inert (k = nu * (...) = 0,
     P_shed = 0), so the run is pickup-only growth from n_0. Legitimate as a
     diagnostic, but nu defaults to the Sourced 2.42, so an explicit 0 deserves the

@@ -108,7 +108,7 @@ RETIRED_FIELDS: dict[str, Retired] = {
 }
 
 
-#: Their defaults before C5.3 (handover P5): every stored cfg.json without a drag
+#: Their defaults before the config defaults (handover P5): every stored cfg.json without a drag
 #: law holds exactly these, and a stored drag run without one of the keys ran with it.
 LEGACY_DRAG_DEFAULTS: dict[str, object] = {
     "drag_form": "linear_cubic",
@@ -119,11 +119,11 @@ LEGACY_DRAG_DEFAULTS: dict[str, object] = {
 
 
 def migrate_drag_surface(payload: dict, source: object = "cfg.json") -> dict:
-    """A stored ``payload`` with the drag surface as the C5.3 defaults read it.
+    """A stored ``payload`` with the drag surface as the config defaults defaults read it.
 
     Without coefficients, each of the four fields must hold its old default (or
     ``None``) and becomes ``None``. With coefficients, a missing key takes its
-    old default -- a run without ``drag_bundle`` reads as ``CC`` (C6.2). The
+    old default -- a run without ``drag_bundle`` reads as ``CC``. The
     payload is not modified; the file is never rewritten.
 
     Raises
@@ -143,7 +143,7 @@ def migrate_drag_surface(payload: dict, source: object = "cfg.json") -> dict:
                    if not is_old_default(name)]
         if refused:
             raise ValueError(f"{source} sets {', '.join(refused)} without drag "
-                             "coefficients; the drag surface is all or nothing (C5.3)")
+                             "coefficients; the drag surface is all or nothing")
         for name in DRAG_SURFACE_FIELDS:
             out[name] = None
         return out

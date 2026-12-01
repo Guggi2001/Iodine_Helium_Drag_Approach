@@ -1,4 +1,4 @@
-"""Tests for i2_helium_md/physics/baoab.py (Slice 2: BAOAB ion-stage stepper).
+"""Tests for i2_helium_md/physics/baoab.py (the BAOAB ion stepper: BAOAB ion-stage stepper).
 
 The killer test (:meth:`TestAnchor.test_zero_gamma_matches_velocity_verlet`) is
 the safety proof for the whole slice: with drag off (``gamma == 0``) and noise
@@ -300,7 +300,7 @@ class TestNoiseDormant:
         np.testing.assert_array_equal(dE1, dE2)
 
     def test_active_noise_is_not_yet_implemented(self):
-        """T_eff>0 must fail loudly: active Langevin noise is Slice >=3."""
+        """T_eff>0 must fail loudly: active Langevin noise is not built."""
         m = np.full(4, 203.0)
         droplet_radii = np.full(4, 1.0e6)
         with pytest.raises(NotImplementedError):

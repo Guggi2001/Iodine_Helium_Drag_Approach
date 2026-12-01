@@ -29,7 +29,7 @@ Units: ``a`` [amu/ps], ``c`` [amu/A], ``E_bind`` [eV], speeds [A/ps], times
 
 The Method-A force balance, the §9 shared-form refits and the §10 form
 discrimination (``power_law`` and the other variants) were removed in handover
-P5 (C6.3); they and their results are in tag thesis-final.
+P5; they and their results are in tag thesis-final.
 """
 
 from __future__ import annotations

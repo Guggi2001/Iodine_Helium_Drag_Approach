@@ -1,4 +1,4 @@
-r"""Poisson He-pickup channel for the I+He_n complex (Production Phase-B Slice P).
+r"""Poisson He-pickup channel for the I+He_n complex.
 
 The **gain** channel of the biphasic mass mechanism: one independent Bernoulli draw
 per ion per step and, on a fire, the momentum-conserving He **capture** reset plus the
@@ -6,7 +6,7 @@ S1 heat deposited into the internal reservoir. This module is a *stateful-per-ev
 storage-free primitive* -- it takes the current ``(n, v, m)`` plus an **injected** RNG
 and returns the post-event ``(n', m', v', dE_int, dE_mass_transfer, fired)``. It performs
 **no** integration, no ``E_int`` state persistence, no schema I/O, and no 5-term closure
-(those are the Phase-C schema + generative driver).
+(those are the energy schema and generative driver).
 
 Encoded form (docs/physics.md §4)
 ------------------------------------------------------------------------
@@ -22,7 +22,7 @@ reduced-mass form lives in one place (CLAUDE.md rule 1). The S1 heat is delegate
 ``internal_energy_budget.dE_int_pickup_eV`` (``n`` = pre-pickup occupancy). The capture
 KE defect (``dE_mass_transfer``, into ``E_mass_transfer``) and the S1 heat (into
 ``E_int``) are **two distinct injections** -- no double count; the closure combining them
-is Phase C.
+is the generative driver.
 
 Units
 -----
@@ -39,7 +39,7 @@ module-level global RNG, no implicit seeding). :func:`pickup_step` draws one sca
 uniform ``rng.random()``; :func:`pickup_step_components` draws one vectorized
 ``rng.random(size=n_ions)``. A fire is ``draw < P_attach``. The shed-then-pickup channel
 order across the two channels is documented for one-event-per-step bookkeeping (A13) but
-is *frozen* only at the Phase-C schema/driver, not here.
+is *frozen* only in the generative driver, not here.
 
 The rate is density-only and the He is captured at rest (``u_He = 0``); the unbuilt
 ``sweeping`` / ``dwell_time`` rate forms and the ``thermal`` capture velocity were
@@ -79,7 +79,7 @@ class PickupResult:
         The S1 internal-energy deposit [eV]: ``+f_ret*D_0(n+1)`` on a fire, ``0`` otherwise.
     dE_mass_transfer : float
         The capture KE defect [amu*A^2/ps^2] (``>= 0``) on a fire, ``0`` otherwise. Books
-        into ``E_mass_transfer`` at Phase C.
+        into ``E_mass_transfer`` in the generative driver.
     fired : bool
         Whether the Bernoulli draw fired this step.
     """
@@ -225,8 +225,8 @@ def pickup_step(
     The single-ion oracle for :func:`pickup_step_components`. Composes
     :func:`mass_jump.capture` (velocity/mass/KE-defect reset) and
     :func:`internal_energy_budget.dE_int_pickup_eV` (S1 heat, ``n`` = pre-pickup). Inputs
-    are loose scalar kwargs -- the persistent ``(n, E_int, v, m)`` carrier is the Phase-C
-    driver's ``IonStepState``, not a Phase-B container.
+    are loose scalar kwargs -- the persistent ``(n, E_int, v, m)`` carrier is the generative
+    driver's ``IonStepState``, not a stochastic-channel container.
 
     Parameters
     ----------
@@ -245,7 +245,7 @@ def pickup_step(
     picture : str, optional
         Electronic picture threaded to ``dE_int_pickup_eV`` / the ladder.
     ladder : TabulatedLadder, optional
-        Injected tabulated ladder (Slice T2, §I.10) threaded to
+        Injected tabulated ladder threaded to
         ``dE_int_pickup_eV``; ``picture``/``kappa`` are ignored when set.
         ``None`` (default) is the byte-inert Form-U path.
     n_star, p, cap, m_he_amu

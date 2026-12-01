@@ -1,6 +1,6 @@
-"""Tests for the helium density gate (Production Phase-B Slice rho).
+"""Tests for the helium density gate.
 
-Slice rho is the ``rho_He(depth)/rho_bulk in [0, 1]`` field that gates pickup
+The helium-density gate is the ``rho_He(depth)/rho_bulk in [0, 1]`` field that gates pickup
 (``physics/helium_density.py``), plus the single-source erf-complement helper it
 shares with ``drag.spatial_gate`` (``physics/_gates.py``).
 
@@ -13,7 +13,7 @@ Oracle (TIER2_PHASE_B_IMPLEMENTATION_PLAN.md §2.2 (rho) / §3.1 / §4; git hist
 * the tabulated arm round-trips a hand-built ``[0, 1]`` profile and clamps the tails.
 
 Pure / config-agnostic: depth + steepness only (no ``n``, no Langmuir cap, no ``gamma``,
-no mass -- those live in Slice P / the drag law).
+no mass -- those live in the pickup channel / the drag law).
 """
 
 from __future__ import annotations
@@ -38,7 +38,7 @@ class TestErfComplementHelper:
 
     def test_saturates_exactly_at_tails(self):
         # erf saturates to +-1 in float at large |depth| -- exact, no epsilon
-        # (the Slice-K/L tail-saturation precedent).
+        # (the solvation-cooling and ladder tail-saturation precedent).
         assert _erf_complement(-1.0e3, STEEPNESS_A) == 1.0
         assert _erf_complement(1.0e3, STEEPNESS_A) == 0.0
 

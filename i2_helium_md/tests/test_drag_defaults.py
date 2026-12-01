@@ -1,9 +1,9 @@
-"""C5.3: no default implies a drag law; the drag surface is set all or nothing.
+"""The config defaults: no default implies a drag law; the drag surface is set all or nothing.
 
 ``drag_form``, ``drag_bundle``, ``drag_spatial_gate`` and ``drag_gate_steepness``
 default to ``None``. A stored ``cfg.json`` without coefficients that holds the
 four old defaults loads as ``None``; a drag run that lacks one of the keys reads
-the old default (a missing ``drag_bundle`` is ``CC``, C6.2).
+the old default (a missing ``drag_bundle`` is ``CC``, the drag-reference-tree cleanup).
 """
 
 from __future__ import annotations

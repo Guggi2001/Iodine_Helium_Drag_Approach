@@ -151,7 +151,7 @@ class RunDirectory:
         current code), or if a nested ``drag_coefficients`` bundle is invalid.
         Fields of removed options (``config.RETIRED_FIELDS``) are dropped where
         they took no effect and refused otherwise, and the drag surface reads
-        as the C5.3 defaults (``config.migrate_drag_surface``); the file is
+        as the config defaults defaults (``config.migrate_drag_surface``); the file is
         never rewritten.
         """
         if not self.has_cfg():
