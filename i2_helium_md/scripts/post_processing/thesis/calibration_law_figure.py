@@ -118,7 +118,7 @@ from i2_helium_md import load_capped_cc, load_drag_bundle, tddft_reference_path 
 from i2_helium_md.physics.drag import drag_force  # noqa: E402
 from i2_helium_md.postprocess import load_hedft_trajectory  # noqa: E402
 from i2_helium_md.postprocess.references.hedft_loader import load_smoothed_speed_reference  # noqa: E402
-from scripts.extraction.method_b_ridge import (  # noqa: E402
+from scripts.common.method_b_ridge import (  # noqa: E402
     BOUND_VARIANT, EXIT_WINDOW_PS, EXIT_BOUND_DIR, RIDGE_DIR, HEDFT_9A_PATH,
     REFERENCE_FILENAME, load_json,
 )
@@ -130,7 +130,7 @@ from scripts.post_processing.thesis.production_lq_thesis_figure import (  # noqa
     _annot, _finish_axis, _panel_letters, merged_style,
 )
 from scripts.post_processing.thesis.production_law_comparison_figure import LAWS  # noqa: E402
-from scripts.calibration_runs import BUNDLE_M_EFF_AMU, LINEAR_QUADRATIC_LAWS  # noqa: E402
+from scripts.common.calibration_runs import BUNDLE_M_EFF_AMU, LINEAR_QUADRATIC_LAWS  # noqa: E402
 
 BULK_DEPTH_A = -1e3          # deep inside the droplet: gate g = 1 (ungated bulk law)
 

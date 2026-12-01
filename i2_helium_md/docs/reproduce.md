@@ -87,7 +87,7 @@ data/runs/calibration/<law>/18A/   <law>/9A/   <law>/figures/
 ```
 
 The runs use fixed mass m = I⁺ + 21 He, no noise, N = 50, 30 ps and the
-3.5 Å gate (`scripts/calibration_runs.py`).
+3.5 Å gate (`scripts/common/calibration_runs.py`).
 
 **Settings.**
 - `RUN_SET = "thesis"` (default) makes the runs of the calibration figures:

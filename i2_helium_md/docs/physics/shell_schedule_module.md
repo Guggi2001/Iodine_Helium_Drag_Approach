@@ -25,7 +25,7 @@ simulation/ion_initial_state.py     birth mass m(n₀)
 simulation/ion_propagation_step.py  m ↔ n lockstep guard
 simulation/detection_stage.py       m ↔ n lockstep guard
 postprocess/                        masses of detected fragments
-scripts/extraction/method_b_ridge.py   the calibration fit mass m(21)
+scripts/common/method_b_ridge.py    the calibration fit mass m(21)
 ```
 
 ## Governing equation

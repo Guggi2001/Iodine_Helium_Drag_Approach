@@ -17,7 +17,7 @@ from i2_helium_md.presets import (
     member_dir,
     pool_dir,
 )
-from scripts.calibration_runs import CALIBRATION_ROOT, calibration_runs
+from scripts.common.calibration_runs import CALIBRATION_ROOT, calibration_runs
 
 ROOT = Path(__file__).resolve().parents[1]
 README = ROOT / "data" / "figures" / "README.md"

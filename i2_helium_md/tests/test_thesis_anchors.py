@@ -22,7 +22,7 @@ from scripts.post_processing.thesis import (
     production_law_comparison_figure,
     production_thesis_observable_table,
 )
-from scripts.calibration_runs import CALIBRATION_ROOT, calibration_runs
+from scripts.common.calibration_runs import CALIBRATION_ROOT, calibration_runs
 
 LAWS = production_thesis_observable_table.LAWS
 pytestmark = pytest.mark.filterwarnings("ignore::RuntimeWarning")

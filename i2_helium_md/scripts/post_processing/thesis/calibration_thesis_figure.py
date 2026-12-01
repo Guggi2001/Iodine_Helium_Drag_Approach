@@ -62,13 +62,13 @@ from i2_helium_md.extraction.trajectory_matching import (  # noqa: E402
 )
 from i2_helium_md.physics.drag import CAPPED_CUBIC, LINEAR_QUADRATIC  # noqa: E402
 from i2_helium_md.postprocess import load_hedft_trajectory  # noqa: E402
-from scripts.extraction.method_b_ridge import (  # noqa: E402
+from scripts.common.method_b_ridge import (  # noqa: E402
     DT_ION_PS, ION_TIME_PS, N, SEED, EXIT_BOUND_DIR, RIDGE_M_EFF_AMU, RIDGE_DIR,
     GATE_OVERRIDES, HEDFT_9A_PATH, REFERENCE_FILENAME, _window_9a, load_json, score_run,
 )
 from scripts.post_processing.thesis.anchors import report  # noqa: E402
 from scripts.post_processing.diagnostics.plot_hedft_comparison import ensemble_mean_series  # noqa: E402
-from scripts.calibration_runs import (  # noqa: E402
+from scripts.common.calibration_runs import (  # noqa: E402
     BUNDLE_M_EFF_AMU,
     LINEAR_QUADRATIC_LAWS,
     bound_run_name,

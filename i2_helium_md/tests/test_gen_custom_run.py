@@ -18,7 +18,7 @@ import pytest
 
 from i2_helium_md.config import CUSTOM_DRAG_BUNDLE, SimConfig
 from i2_helium_md.presets import RUNS_ROOT, drag_CC, drag_LQ
-from scripts import custom_law
+from scripts.common import custom_law
 from scripts import gen_custom_run as gcr
 
 _FIELDS = {f.name for f in dataclasses.fields(SimConfig)}

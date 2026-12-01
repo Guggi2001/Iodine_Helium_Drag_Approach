@@ -192,7 +192,7 @@ def section_calibration_law(run_dir: Path) -> plt.Figure:
 
     The run's law (``cfg.json``: drag form, coefficients, binding, gate and its
     width) goes through the thesis calibration recipe
-    (``scripts/calibration_runs.calibrate_drag_law``, about a second; the 9 A run
+    (``scripts/common/calibration_runs.calibrate_drag_law``, about a second; the 9 A run
     lands in a temporary directory), so a custom law needs no calibration run.
     Drawn by ``calibration_law_figure.build_calibration``: (a) 18 Å trace vs TDDFT
     with its RMSE, (b) 9 Å trace with the exit bound and margin, (c) the bulk F(v).
@@ -203,7 +203,7 @@ def section_calibration_law(run_dir: Path) -> plt.Figure:
     import tempfile
 
     from scripts.post_processing.thesis import calibration_law_figure as calib_fig
-    from scripts.calibration_runs import calibrate_drag_law
+    from scripts.common.calibration_runs import calibrate_drag_law
 
     run = RunDirectory(run_dir)
     if not run.has_cfg():

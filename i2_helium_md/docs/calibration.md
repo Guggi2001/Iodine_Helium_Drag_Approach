@@ -34,7 +34,7 @@ droplet binding `E_bind`.
   transversely still leaves faster than the TDDFT exit speed.
 
 The ridge is mapped at the shell mass of the 18 Å case,
-m = I⁺ + 21 He = 210.955 amu, by `scripts/extraction/method_b_ridge.py`
+m = I⁺ + 21 He = 210.955 amu, by `scripts/common/method_b_ridge.py`
 (files in `data/reference/drag/calibration_ridge/`):
 
 - `data/reference/drag/calibration_ridge/ridge/ridge_m21.csv`: one row per ridge point `c`, with `a`, `E_bind`, the

@@ -7,7 +7,7 @@ RMSE of the ensemble-mean clean-atom speed ``|v2|`` against the same-smoothed
 long reference (``data/reference/TDDFT/<case>/cleaned_data_long.csv``), plus an
 escape penalty that steers the optimizer away from trapping binding depths
 (TIER0_FINDINGS.md (tag thesis-final) -> "Correct drag traps the ions"). Driver:
-``scripts/extraction/method_b_ridge.py`` (the m = 21 ridge and the 9 A
+``scripts/common/method_b_ridge.py`` (the m = 21 ridge and the 9 A
 exit bound); :func:`evaluate_form_objective` also scores the thesis laws in
 ``scripts/post_processing/thesis/calibration_thesis_figure.py``.
 

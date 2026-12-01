@@ -123,7 +123,7 @@ def _fake_run(path, cfg):
 
 def test_drag_comparison_draws_the_lq_folder_by_default():
     from scripts.post_processing.diagnostics import plot_hedft_comparison as cmp
-    from scripts.calibration_runs import CALIBRATION_ROOT
+    from scripts.common.calibration_runs import CALIBRATION_ROOT
 
     assert cmp.LAW_DIR == CALIBRATION_ROOT / "LQ"
 
@@ -144,7 +144,7 @@ def test_drag_comparison_refuses_a_partial_thesis_run(tmp_path):
     from i2_helium_md.simulation.battery import RunDirectoryMismatch
     from i2_helium_md.simulation.run_directory import RunDirectory
     from scripts.post_processing.diagnostics import plot_hedft_comparison as cmp
-    from scripts.calibration_runs import calibration_runs
+    from scripts.common.calibration_runs import calibration_runs
 
     (tmp_path / "LQ" / "18A").mkdir(parents=True)
     RunDirectory(tmp_path / "LQ" / "18A").save_cfg(calibration_runs()["LQ/18A"])
@@ -157,7 +157,7 @@ def test_drag_comparison_reads_the_cases_present(tmp_path):
     import dataclasses
 
     from scripts.post_processing.diagnostics import plot_hedft_comparison as cmp
-    from scripts.calibration_runs import calibration_runs
+    from scripts.common.calibration_runs import calibration_runs
 
     thesis = calibration_runs()
     _fake_run(tmp_path / "LQ_eff" / "9A", thesis["LQ_eff/9A"])

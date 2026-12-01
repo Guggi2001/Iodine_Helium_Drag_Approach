@@ -11,7 +11,7 @@ from pathlib import Path
 
 from i2_helium_md.physics.shell_schedule import ANCHOR_N_START, complex_mass_amu
 from i2_helium_md.presets import drag_LQ
-from scripts.extraction.method_b_ridge import RIDGE_M_EFF_AMU, RIDGE_N_HE
+from scripts.common.method_b_ridge import RIDGE_M_EFF_AMU, RIDGE_N_HE
 
 ROOT = Path(__file__).resolve().parents[1]
 

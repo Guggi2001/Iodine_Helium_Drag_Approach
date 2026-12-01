@@ -18,7 +18,7 @@ What it does per case
 1. Loads the case's finished drag run (``RunDirectory``) and the matching HeDFT
    reference CSV (``9A_All_Data.csv`` / ``18A_All_Data.csv``).
 2. Takes the scored window ``[t_start, t_end]`` from
-   ``scripts.calibration_runs.CALIBRATION_WINDOWS_PS`` (per droplet case) and ``m_eff``
+   ``scripts.common.calibration_runs.CALIBRATION_WINDOWS_PS`` (per droplet case) and ``m_eff``
    from the run's ``cfg.json``.
 3. Asserts MD<->HeDFT time-origin alignment (spec §3.2) as a hard safeguard.
 4. Scores, **in-window only** (spec §4):
@@ -86,7 +86,7 @@ from scripts.post_processing.common.thesis_style import (  # noqa: E402
     panel_letter,
     style_axis,
 )
-from scripts.calibration_runs import (  # noqa: E402
+from scripts.common.calibration_runs import (  # noqa: E402
     CALIBRATION_WINDOWS_PS,
     CASES,
     DRIVER,
@@ -658,7 +658,7 @@ def case_runs(law_dir: Path) -> dict[str, RunDirectory]:
     RunDirectoryMismatch
         A thesis run is partial, being written, or holds another model.
     """
-    from scripts.custom_law import PAIRING_WARNINGS, hidden_pairing_warnings
+    from scripts.common.custom_law import PAIRING_WARNINGS, hidden_pairing_warnings
 
     law_dir = Path(law_dir)
     with hidden_pairing_warnings(PAIRING_WARNINGS):   # building only; nothing is run

@@ -30,7 +30,7 @@ import sys
 from pathlib import Path
 from typing import Mapping, NamedTuple, Optional
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
@@ -50,7 +50,7 @@ from i2_helium_md.physics.drag import _REQUIRED_COEFF_KEYS  # noqa: E402
 from i2_helium_md.presets import CALIBRATION_RIDGE_ROOT, RUNS_ROOT, require_run  # noqa: E402
 from i2_helium_md.simulation.battery import TWO_STAGE_ARTIFACTS, is_finished  # noqa: E402
 from i2_helium_md.simulation.run_directory import RunDirectory  # noqa: E402
-from scripts.extraction.method_b_ridge import (  # noqa: E402
+from scripts.common.method_b_ridge import (  # noqa: E402
     BOUND_DT_ION_PS,
     BOUND_ION_TIME_PS,
     BOUND_N,
@@ -309,7 +309,7 @@ def build_calibration_cfg(
 
 def run_dir_name(case: str, variant: str, n: int, run_tag: str = "") -> str:
     """Basename of a ``{case}_drag_...`` run under ``data/runs``: the extraction
-    ridge's 9 A exit-bound runs (``scripts/extraction/method_b_ridge.py``).
+    ridge's 9 A exit-bound runs (``scripts/common/method_b_ridge.py``).
 
     ``run_tag`` marks a variant. A renamed bundle keeps its historical id here, so
     the name still finds the finished runs on disk.
@@ -446,7 +446,7 @@ def build_custom_calibration_cfg(
     """One case of a calibration pair of your own, on the thesis recipe.
 
     :func:`build_calibration_cfg` of ``base_law`` (fixed mass, deterministic, 3.5 A
-    gate), then the gate width, then the law of ``scripts.custom_law``. With every
+    gate), then the gate width, then the law of ``scripts.common.custom_law``. With every
     argument at its default this is the thesis run ``LQ/<case>``.
 
     Parameters
@@ -456,7 +456,7 @@ def build_custom_calibration_cfg(
     base_law : str
         ``"LQ"``, ``"LQ_eff"`` or ``"CC"``.
     coeff_overrides, drag_form, drag_coeffs
-        The law (:func:`scripts.custom_law.custom_law`): ``drag_form`` set is a law
+        The law (:func:`scripts.common.custom_law.custom_law`): ``drag_form`` set is a law
         of your own, else ``base_law`` changed by ``coeff_overrides``. A law set
         here is stored as ``drag_bundle = "custom"``.
     ridge_c : float or None
@@ -482,7 +482,7 @@ def build_custom_calibration_cfg(
     ValueError
         On an unknown case, law, form or coefficient, or an invalid config.
     """
-    from scripts.custom_law import (
+    from scripts.common.custom_law import (
         PAIRING_WARNINGS, accepted_pairings, custom_law, hidden_pairing_warnings,
         with_custom_law)
 
@@ -569,7 +569,7 @@ def calibrate_drag_law(coeffs, e_bind_eV: float, *, drag_bundle: str | None,
     from i2_helium_md.extraction.trajectory_matching import build_case_setup
     from i2_helium_md.postprocess import load_hedft_trajectory
     from i2_helium_md.simulation.battery import run_neutral_and_ion
-    from scripts.extraction.method_b_ridge import (
+    from scripts.common.method_b_ridge import (
         BOUND_VARIANT, DT_ION_PS, HEDFT_9A_PATH, ION_TIME_PS, N, REFERENCE_FILENAME,
         _window_9a, score_run)
     from scripts.post_processing.diagnostics.plot_hedft_comparison import ensemble_mean_series

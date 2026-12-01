@@ -16,7 +16,7 @@ or one with another model is refused.
 
 * ``RUN_SET = "thesis"``: LQ, LQ_eff and CC with both cases, and ``LQ_stuck/18A``
   (LQ at the TDDFT binding 0.308 eV, the trapped-ion demonstration). The runs
-  behind the thesis calibration figures (``scripts/calibration_runs.py``).
+  behind the thesis calibration figures (``scripts/common/calibration_runs.py``).
 * ``RUN_SET = "custom"``: both cases of a law of your own, in
   ``calibration/custom/<RUN_NAME>``. The law is a thesis law (``BASE_LAW``), with
   single coefficients replaced (``COEFF_OVERRIDES``), or, with ``DRAG_FORM`` set, a
@@ -75,14 +75,14 @@ from i2_helium_md.simulation.battery import (  # noqa: E402
     RunDirectoryMismatch,
     run_neutral_and_ion,
 )
-from scripts.calibration_runs import (  # noqa: E402
+from scripts.common.calibration_runs import (  # noqa: E402
     CALIBRATION_ROOT,
     CASES,
     LAW_FOLDERS,
     build_custom_calibration_cfg,
     calibration_runs,
 )
-from scripts.custom_law import (  # noqa: E402
+from scripts.common.custom_law import (  # noqa: E402
     PAIRING_WARNINGS,
     accepted_pairings,
     check_run_name,

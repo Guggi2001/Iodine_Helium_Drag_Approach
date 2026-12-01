@@ -54,9 +54,9 @@ HISTORICAL = re.compile(
 RECORD = (
     ("docs/calibration.md", "(B2 → LQ, B3 → LQ_eff, h405 → CC; the"),
     ("docs/calibration.md", "stages Tier 0 → calibration, Tier 2 → production)"),
-    ("scripts/extraction/method_b_ridge.py", "made under its old name B2"),
-    ("scripts/extraction/method_b_ridge.py", "renamed B2 -> LQ on 2026-12-01"),
-    ("scripts/extraction/method_b_ridge.py", 'BOUND_RUN_LABELS = {"LQ": "B2"}'),
+    ("scripts/common/method_b_ridge.py", "made under its old name B2"),
+    ("scripts/common/method_b_ridge.py", "renamed B2 -> LQ on 2026-12-01"),
+    ("scripts/common/method_b_ridge.py", 'BOUND_RUN_LABELS = {"LQ": "B2"}'),
     ("data/reference/drag/LQ_eff/fit_parameters.json", "gen_tier2_detfix_postpickup.py B3_A"),
     ("docs/limits_and_open_questions.md", "deleted `g5_postpickup_chord.csv`"),
 )

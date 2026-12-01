@@ -43,7 +43,7 @@ if str(PROJECT_ROOT) not in sys.path:
 from i2_helium_md.config import SimConfig, drag_gate_steepness  # noqa: E402
 from i2_helium_md.physics.drag import DragCoefficients  # noqa: E402
 from i2_helium_md.presets import RUNS_ROOT, THESIS_PRESETS  # noqa: E402
-from scripts.custom_law import (  # noqa: E402
+from scripts.common.custom_law import (  # noqa: E402
     accepted_pairings,
     check_run_name,
     custom_law,
@@ -238,7 +238,7 @@ def build_custom_cfg(
     drag_form : str or None
         Form of a law of your own: ``"linear_quadratic"``, ``"linear_cubic"`` or
         ``"capped_cubic"``; ``None`` keeps the base law's drag. Not together with
-        ``coeff_overrides`` (:func:`scripts.custom_law.custom_law`).
+        ``coeff_overrides`` (:func:`scripts.common.custom_law.custom_law`).
     drag_coeffs : mapping or None
         Every coefficient of ``drag_form`` (units in the USER SETTINGS comment).
     birth_energy_eV : float or None

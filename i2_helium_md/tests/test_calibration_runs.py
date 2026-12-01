@@ -1,4 +1,4 @@
-"""scripts/calibration_runs.py: the calibration builders, the thesis runs, and that readers run nothing.
+"""scripts/common/calibration_runs.py: the calibration builders, the thesis runs, and that readers run nothing.
 
 The builder tests read only the committed fit_parameters.json bundles and run no
 propagation: each builds a ``SimConfig`` and inspects it.
@@ -20,9 +20,10 @@ from i2_helium_md.presets import same_model
 from i2_helium_md.simulation import battery
 from i2_helium_md.simulation.battery import LOCK_NAME, RunDirectoryMismatch
 from i2_helium_md.simulation.run_directory import RunDirectory
-from scripts import gen_calibration_runs, calibration_runs
-from scripts.extraction import method_b_ridge as ridge
-from scripts.calibration_runs import (
+from scripts import gen_calibration_runs
+from scripts.common import calibration_runs
+from scripts.common import method_b_ridge as ridge
+from scripts.common.calibration_runs import (
     BUNDLE_M_EFF_AMU,
     CALIBRATION_M_EFF_AMU,
     CALIBRATION_WINDOWS_PS,

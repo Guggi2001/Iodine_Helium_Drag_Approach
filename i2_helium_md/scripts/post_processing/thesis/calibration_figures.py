@@ -9,7 +9,7 @@ Three LQ runs at m = I+ + 21 He, each drawn with the builders of
 * ``9A_LQ.png`` -- 9 A at the LQ binding; panels (c), (d), since it sits next
   to ``18A_LQ.png`` (a), (b) in the thesis.
 
-The runs (``scripts/calibration_runs.py``) are made by ``scripts/gen_calibration_runs.py``;
+The runs (``scripts/common/calibration_runs.py``) are made by ``scripts/gen_calibration_runs.py``;
 a missing or different run is refused. The PNGs are half the text width, in
 thesis style, and go side by side in pairs at 0.5 \\linewidth, so their sizes
 must stay identical. The exception is ``18A_LQ_Force_Energy.png``, which stands
@@ -41,7 +41,7 @@ FORCE_ATOM_INDEX = 0      # force / energy figure: fragment 1
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from scripts.calibration_runs import (  # noqa: E402
+from scripts.common.calibration_runs import (  # noqa: E402
     LQ_9A,
     LQ_18A,
     STUCK_18A,

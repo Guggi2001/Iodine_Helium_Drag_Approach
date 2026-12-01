@@ -7,7 +7,7 @@ covered on the stub landscape in test_extraction_trajectory_matching.py.
 import numpy as np
 import pytest
 
-from scripts.extraction.method_b_ridge import (
+from scripts.common.method_b_ridge import (
     AT_BOUND_APS,
     exit_bound,
     lq_force,
