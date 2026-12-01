@@ -1,4 +1,4 @@
-"""Slice T6 (Tier-2 plan §I.11; the D2 p-law): the E_int(0)-dressing coupling.
+"""Slice T6 (Production plan §I.11; the D2 p-law): the E_int(0)-dressing coupling.
 
 Config enum ``internal_energy_partition_law ∈ {"constant" (byte-inert default,
 p = 0), "sigma_proportional" (p = 1)}``. Under ``sigma_proportional`` the S2
@@ -53,7 +53,7 @@ def small_neutral_run():
 
 
 def _biphasic_cfg(neutral_cfg, **extra):
-    """A valid Tier-2 biphasic config on the Tier-0 drag bundle (T5 idiom)."""
+    """A valid production biphasic config on the calibration drag bundle (T5 idiom)."""
     drag_cfg = single_pulse_N2000_drag(
         num_molecules=neutral_cfg.num_molecules,
         t_max_neutral=neutral_cfg.t_max_neutral,
@@ -189,7 +189,7 @@ class TestConfigSurface:
     def test_pre_slice_cfg_json_loads_with_default(self, tmp_path):
         # Slice-DS/T5/T7 precedent: a cfg.json written before the field existed
         # must load with the byte-inert default.
-        run = RunDirectory(tmp_path / "9A_drag_tier2probe_backcompat_plaw")
+        run = RunDirectory(tmp_path / "9A_drag_probe_backcompat_plaw")
         run.save_cfg(SimConfig())
         payload = json.loads(run.cfg_path.read_text(encoding="utf-8"))
         assert payload.pop("internal_energy_partition_law") == "constant"
@@ -198,7 +198,7 @@ class TestConfigSurface:
 
     def test_cfg_json_roundtrip(self, tmp_path, small_neutral_run):
         cfg, _ = small_neutral_run
-        run = RunDirectory(tmp_path / "9A_drag_tier2probe_plaw_roundtrip")
+        run = RunDirectory(tmp_path / "9A_drag_probe_plaw_roundtrip")
         run.save_cfg(
             _biphasic_cfg(cfg, internal_energy_partition_law="sigma_proportional")
         )

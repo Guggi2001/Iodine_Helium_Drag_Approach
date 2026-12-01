@@ -12,7 +12,7 @@ importable from ``i2_helium_md.config``:
 
 - ``sim_config``: the ``SimConfig`` dataclass and its ``validate``;
 - ``drag``: drag forms, bundle ids, the gate-steepness resolver, the drag guard;
-- ``biphasic``: the Tier-2 mass-mechanism and detection-stage enums and guards;
+- ``biphasic``: the production mass-mechanism and detection-stage enums and guards;
 - ``migration``: the ``cfg.json`` migration of removed options;
 - ``_validation``: the shared reject arms of the guards.
 """

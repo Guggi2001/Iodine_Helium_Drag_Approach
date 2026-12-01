@@ -184,7 +184,7 @@ class TestMassAgnosticism:
 
 
 # ===========================================================================
-# Form dispatch (docs/calibration.md (Tier-0 ridge))
+# Form dispatch (docs/calibration.md (Calibration ridge))
 # ===========================================================================
 def _bundle(form: str, coeffs: dict) -> DragCoefficients:
     return DragCoefficients(
@@ -211,7 +211,7 @@ class TestFormDispatch:
 
 
 # ===========================================================================
-# docs/calibration.md (Tier-0 ridge) form-phase families: closed forms, v=0 regularity, nesting
+# docs/calibration.md (Calibration ridge) form-phase families: closed forms, v=0 regularity, nesting
 # ===========================================================================
 class TestFormPhaseFamilies:
     """linear_quadratic governing equations (docs/physics.md §3)."""
@@ -275,7 +275,7 @@ class TestFormPhaseFamilies:
 
 
 # ===========================================================================
-# capped_cubic (Tier-2 Addendum I §I.10 Slice T1): locked in-band pure cubic
+# capped_cubic (Production Addendum I §I.10 Slice T1): locked in-band pure cubic
 # + high-v tail gamma = b*v_c^2*(v/v_c)^p_tail, p_tail in {0, -1}
 # ===========================================================================
 class TestCappedCubic:
@@ -283,7 +283,7 @@ class TestCappedCubic:
     (v > v_c); F = gamma*v. Continuous at v_c; exactly the locked pure cubic
     in-band. Analytical pins are tight (rtol 1e-12); byte-identity checks are
     exact (``==``, no tolerance) because the in-band branch must be the SAME
-    arithmetic as ``linear_cubic(a=0)`` -- the Tier-0 lock rides on it.
+    arithmetic as ``linear_cubic(a=0)`` -- the calibration lock rides on it.
     """
 
     B = 2.0          # amu*ps/A^2 (arbitrary positive test value)
@@ -428,7 +428,7 @@ class TestCappedCubic:
 
     def test_in_band_speeds_byte_identical_below_finite_cap(self):
         # Even with a finite in-range cap, every v <= v_c is the SAME
-        # arithmetic as the locked pure cubic (the Tier-0 in-band lock).
+        # arithmetic as the locked pure cubic (the calibration in-band lock).
         b = 2.5153509
         capped = self._capped(p_tail=-1.0, v_c=self.V_C, b=b)
         pure = _bundle(LINEAR_CUBIC, {"a": 0.0, "b": b})
@@ -520,8 +520,8 @@ class TestDragCoefficientsType:
 class TestSpatialGateSingleSource:
     """Slice-rho single-source regression: ``spatial_gate`` routes through the
     shared ``_gates._erf_complement`` helper (no re-inlined erf formula), so the
-    drag gate and the Tier-2 ``rho_He/rho_bulk`` density gate stay one formula in
-    one place. Locks the Tier-0 no-behaviour-change refactor from the drag side.
+    drag gate and the production ``rho_He/rho_bulk`` density gate stay one formula in
+    one place. Locks the calibration no-behaviour-change refactor from the drag side.
     """
 
     def test_spatial_gate_equals_erf_complement_on_grid(self):

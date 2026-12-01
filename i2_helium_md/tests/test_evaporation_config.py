@@ -1,4 +1,4 @@
-"""Tests for the Tier-2 Phase-B evaporation-channel config-load guard (Slice Q).
+"""Tests for the production Phase-B evaporation-channel config-load guard (Slice Q).
 
 ``check_evaporation_config`` mirrors the sibling Phase-A/B guards:
 

@@ -56,7 +56,7 @@ from i2_helium_md.postprocess.legacy_diagnostics.paper_cov_plotting import (  # 
     load_optional_high_snr_radial,
     load_optional_phi_reference as load_optional_paper_cov_phi_reference,
 )
-from i2_helium_md.postprocess.scoring.tier2_confirmation import (  # noqa: E402
+from i2_helium_md.postprocess.scoring.production_scores import (  # noqa: E402
     score_histogram_vs_reference,
     score_ke_curve_vs_reference,
     solvated_renormalized,
@@ -105,7 +105,7 @@ IHE_KED_MEAN_ENERGY_SPLIT_N = 5
 MEAN_KE_COUNT_ROW_Y = 0.97
 MEAN_KE_DATA_TOP_FRACTION = 0.88
 
-# Detection-stage sections (Tier-2 confirmation runs only; adjudication D4
+# Detection-stage sections (Production confirmation runs only; adjudication D4
 # option (a), log entry "PRODUCTION POINT ADJUDICATED" 2026-07-21): scorer
 # kwargs mirror i2_helium_md/postprocess/scoring/battery_score.py — the
 # solvated branch n >= 1, thin bins need >= 2 ions, sim-side SE widens the
@@ -490,7 +490,7 @@ def _section_paper_v2_polar(
 # Detection-stage sections (used by plot_detection_summary)
 # =============================================================================
 def _section_detected_size_distribution(read, abundance) -> plt.Figure:
-    """Detected I$^+$He$_n$ size distribution at t_detect (the Tier-2
+    """Detected I$^+$He$_n$ size distribution at t_detect (the production
     scored surface: ``droplet_retained`` excluded, suppressed ions in the
     n = 0 bare bin). Left: the full scored histogram. Right: the solvated
     (n >= 1 renormalized, RQ8) branch vs the experimental abundance

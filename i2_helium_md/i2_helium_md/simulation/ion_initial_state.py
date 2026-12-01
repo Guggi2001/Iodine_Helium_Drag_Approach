@@ -148,12 +148,12 @@ def build_initial_ion_state(
         # self-consistent pairing -- it must run at m_eff or the calibrated law
         # is applied at the wrong inertia. Uniform fill over all 2N ions. We
         # read `mass_initial_amu` (the field whose purpose is "ion-stage initial
-        # mass", §2.8); at Tier 0 it equals `m_eff_amu`, but reading it keeps the
-        # field semantics clean for Tier 1 (where the two diverge). Do NOT
+        # mass", §2.8); at calibration it equals `m_eff_amu`, but reading it keeps the
+        # field semantics clean for mass-dynamics (where the two diverge). Do NOT
         # "restore" the inherited neutral mass here -- the override is the fix.
         mass_kg_initial = np.full(two_N, cfg.mass_initial_amu * U)
     elif cfg.mass_scenario == "biphasic":
-        # The Tier-2 generative biphasic path starts at the full first shell
+        # The production generative biphasic path starts at the full first shell
         # n0 = 21; the pickup / evaporation channels evolve n from there. NOT m_eff (= the n=19
         # mid-window mass) and NOT the inherited bare-I+ neutral mass -- the
         # onset shell count is the physical start. Biphasic is gated on the
@@ -235,7 +235,7 @@ def build_initial_ion_state(
     E_pot_eV = np.zeros((two_N, T))
     E_dissip_eV = np.zeros((two_N, T))
     E_mass_transfer_eV = np.zeros((two_N, T))
-    # Tier-2 internal-energy reservoir (schema v7). All-zero at allocation;
+    # Production internal-energy reservoir (schema v7). All-zero at allocation;
     # it stays zero on the fixed path and is filled by
     # the biphasic generative driver via the S1/S2/K1/K2 budget.
     E_int_eV = np.zeros((two_N, T))
@@ -325,7 +325,7 @@ def build_initial_ion_state(
     # 9. Time axis: dt_ion * t_index, filled in by driver. Initialize to zeros.
     time_ps = np.zeros(T)
 
-    # 10. Tier-2 (C) per-ion fields of schema v8: the no-channel sentinels
+    # 10. Production (C) per-ion fields of schema v8: the no-channel sentinels
     #     (-1, NaN) and a zero strip counter. The CE mixture and the exit
     #     strip were removed in handover P5; the fields stay in the schema.
     ce_channel = np.full(two_N, -1, dtype=int)

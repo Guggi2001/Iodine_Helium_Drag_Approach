@@ -502,7 +502,7 @@ def fragment_gate_counts(
     Uses the same gate convention as every other mass-gated diagnostic
     (``select_final_mass_gate`` at m(n)); gates are disjoint because the
     He spacing (4.0026 amu) exceeds twice the default tolerance. Note the
-    Tier-2 scoring path (:func:`~i2_helium_md.postprocess.scoring.size_distribution.
+    production scoring path (:func:`~i2_helium_md.postprocess.scoring.size_distribution.
     compute_terminal_shell_distribution`) reads the v7 ``n_shell`` field
     instead; for v7 biphasic runs the two agree because mass jumps track
     ``n_shell``, while this mass-gate variant also works for pre-v7 and

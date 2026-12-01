@@ -1,23 +1,23 @@
-"""The five Tier-0 microscopic-calibration figures of the thesis.
+"""The five calibration microscopic-calibration figures of the thesis.
 
-Three LQ (B2) runs at m = I+ + 21 He, each drawn with the builders of
+Three LQ runs at m = I+ + 21 He, each drawn with the builders of
 ``plot_hedft_comparison.py``:
 
 * ``18A_Stuck_Velocity_R.png``, ``18A_Stuck_Force_Energy.png`` -- 18 A at the
   TDDFT binding 0.308 eV: the ion is recaptured on the longer 50 ps timescale.
-* ``18A_B2.png``, ``18A_B2_Force_Energy.png`` -- 18 A at the B2 binding.
-* ``9A_B2.png`` -- 9 A at the B2 binding; panels (c), (d), since it sits next
-  to ``18A_B2.png`` (a), (b) in the thesis.
+* ``18A_LQ.png``, ``18A_LQ_Force_Energy.png`` -- 18 A at the LQ binding.
+* ``9A_LQ.png`` -- 9 A at the LQ binding; panels (c), (d), since it sits next
+  to ``18A_LQ.png`` (a), (b) in the thesis.
 
-The runs (``scripts/tier0_runs.py``) are made by ``scripts/gen_tier0_runs.py``;
+The runs (``scripts/calibration_runs.py``) are made by ``scripts/gen_calibration_runs.py``;
 a missing or different run is refused. The PNGs are half the text width, in
 thesis style, and go side by side in pairs at 0.5 \\linewidth, so their sizes
-must stay identical. The exception is ``18A_B2_Force_Energy.png``, which stands
+must stay identical. The exception is ``18A_LQ_Force_Energy.png``, which stands
 alone at the full text width.
 
 Usage::
 
-    python scripts/post_processing/thesis/tier0_calibration_figures.py
+    python scripts/post_processing/thesis/calibration_figures.py
 """
 
 from __future__ import annotations
@@ -41,18 +41,18 @@ FORCE_ATOM_INDEX = 0      # force / energy figure: fragment 1
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from scripts.tier0_runs import (  # noqa: E402
-    B2_9A,
-    B2_18A,
+from scripts.calibration_runs import (  # noqa: E402
+    LQ_9A,
+    LQ_18A,
     STUCK_18A,
-    TIER0_WINDOWS_PS,
+    CALIBRATION_WINDOWS_PS,
     CalibrationRun,
-    finished_tier0_run,
+    finished_calibration_run,
 )
 
 
 class Run(NamedTuple):
-    """The figures drawn from one Tier-0 run."""
+    """The figures drawn from one calibration run."""
     sim: CalibrationRun
     t_max_ps: float             # x-axis limit of the figures [ps]
     velocity_png: str           # distance + speed figure
@@ -64,10 +64,10 @@ class Run(NamedTuple):
 
 RUNS = (
     Run(STUCK_18A, 50.0, "18A_Stuck_Velocity_R.png", "18A_Stuck_Force_Energy.png"),
-    Run(B2_18A, 20.0, "18A_B2.png", "18A_B2_Force_Energy.png",
+    Run(LQ_18A, 20.0, "18A_LQ.png", "18A_LQ_Force_Energy.png",
         force_alone=True, mark_surface=True),
-    # 9A_B2.png sits next to 18A_B2.png (a, b) in the thesis, so it continues with (c, d).
-    Run(B2_9A, 20.0, "9A_B2.png", None, velocity_letters=("c", "d")),
+    # 9A_LQ.png sits next to 18A_LQ.png (a, b) in the thesis, so it continues with (c, d).
+    Run(LQ_9A, 20.0, "9A_LQ.png", None, velocity_letters=("c", "d")),
 )
 
 import matplotlib  # noqa: E402
@@ -89,7 +89,7 @@ def draw(run: Run, directory: RunDirectory, out_dir: Path) -> None:
     """Write the figures of ``run`` into ``out_dir``."""
     ion, cfg = directory.load_ion(), directory.load_cfg()
     hedft = load_hedft_trajectory(tddft_reference_path(run.sim.case))
-    window = TIER0_WINDOWS_PS[run.sim.case]
+    window = CALIBRATION_WINDOWS_PS[run.sim.case]
     with plt.rc_context(FIG_RC):              # thesis_style font (Palatino)
         figures = {run.velocity_png: build_figure(
             ion, hedft, window, float(ion.droplet_radii_angstrom[0]),
@@ -101,13 +101,13 @@ def draw(run: Run, directory: RunDirectory, out_dir: Path) -> None:
         for name, fig in figures.items():
             fig.savefig(out_dir / name, dpi=DPI)
             plt.close(fig)
-            print(f"[tier0_figures] wrote {out_dir / name}", flush=True)
+            print(f"[calibration_figures] wrote {out_dir / name}", flush=True)
 
 
 def main(out_dir: Path = OUT_DIR) -> int:
     """Write all five figures to ``out_dir``."""
     out_dir.mkdir(parents=True, exist_ok=True)
-    directories = [finished_tier0_run(run.sim.name) for run in RUNS]
+    directories = [finished_calibration_run(run.sim.name) for run in RUNS]
     for run, directory in zip(RUNS, directories):
         draw(run, directory, out_dir)
     return 0

@@ -135,7 +135,7 @@ def test_scattering_probability_is_ignored_under_collision_mode_3(tmp_path):
 
 
 def test_the_thesis_relaxation_values_load(tmp_path):
-    """The 24 Tier-2 thesis cfgs store 8000 ps and landau_gated_drag with E2 off."""
+    """The 24 production thesis cfgs store 8000 ps and landau_gated_drag with E2 off."""
     _stored(tmp_path, relaxation_stage_enabled=False, relaxation_time_ps=8000.0,
             relaxation_dissipation="landau_gated_drag").load_cfg()
 

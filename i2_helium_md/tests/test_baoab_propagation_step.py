@@ -4,7 +4,7 @@ Covers the pieces unique to Slice 4 (not the BAOAB physics itself, which is
 ``test_baoab.py``):
 
 * the amu*A^2/ps^2 -> eV dissipation conversion (the §4 baseline idiom),
-* the Tier-0 checkpoint fills (defect/collisions/temperature),
+* the calibration checkpoint fills (defect/collisions/temperature),
 * the §5.5 gate collapse (density_proportional == erf_tied today),
 * per-step closure rebuild == build-once at fixed mass.
 """
@@ -87,7 +87,7 @@ class TestEvConversion:
         np.testing.assert_allclose(new.E_dissip_eV, prior + U * 100.0 ** 2 / EV)
 
 
-class TestTierZeroFills:
+class TestCalibrationFills:
     def test_defect_collisions_temperature_mass(self):
         n = 4
 
@@ -129,7 +129,7 @@ class TestGateCollapse:
 class TestPerStepRebuild:
     def test_rebuild_equals_build_once_at_fixed_mass(self):
         """At fixed mass the per-step closure rebuild is bit-identical to a
-        build-once reference (the driver rebuilds every step; Tier-1-ready)."""
+        build-once reference (the driver rebuilds every step; mass-dynamics-ready)."""
         cfg = single_pulse_N2000_drag(num_molecules=2)
         n = 4
         radii = np.full(n, 30.0)

@@ -1,19 +1,19 @@
-"""Generate Tier-0 drag runs: the five thesis runs, or one run of your own.
+"""Generate calibration drag runs: the five thesis runs, or one run of your own.
 
 Full-duration fixed-mass runs, written to ``data/runs`` (gitignored). A finished run
 with the same model is skipped; a partial one or one with another model is refused.
 
 * ``RUN_SET = "thesis"``: the runs behind the thesis figures
-  (``scripts/tier0_runs.py``). The settings below it are not used.
+  (``scripts/calibration_runs.py``). The settings below it are not used.
 * ``RUN_SET = "custom"``: one run for one droplet geometry (9 A or 18 A). The law is
-  ``LQ`` (B2), ``LQ_eff`` (B3) or ``CC`` (h405), or with ``RIDGE_C`` an m = 21
+  ``LQ`` (LQ), ``LQ_eff`` (LQ_eff) or ``CC`` (CC), or with ``RIDGE_C`` an m = 21
   calibration-ridge point. Score it with
   ``scripts/post_processing/diagnostics/plot_hedft_comparison.py``.
 
 Usage::
 
     # edit USER SETTINGS, then:
-    python scripts/gen_tier0_runs.py
+    python scripts/gen_calibration_runs.py
 """
 
 from __future__ import annotations
@@ -54,11 +54,11 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from i2_helium_md.simulation.battery import run_neutral_and_ion  # noqa: E402
 from i2_helium_md.presets import RUNS_ROOT  # noqa: E402
-from scripts.tier0_runs import (  # noqa: E402
-    TIER0_M_EFF_AMU,
-    build_tier0_cfg,
+from scripts.calibration_runs import (  # noqa: E402
+    CALIBRATION_M_EFF_AMU,
+    build_calibration_cfg,
     run_dir_name,
-    tier0_runs,
+    calibration_runs,
 )
 
 OUTPUT_ROOT = RUNS_ROOT
@@ -69,12 +69,12 @@ def main() -> int:
     if RUN_SET not in ("thesis", "custom"):
         raise SystemExit(f"RUN_SET must be 'thesis' or 'custom', got {RUN_SET!r}")
     if RUN_SET == "thesis":
-        for name, cfg in tier0_runs().items():
+        for name, cfg in calibration_runs().items():
             run_neutral_and_ion(cfg, OUTPUT_ROOT / name)
         return 0
-    cfg = build_tier0_cfg(
+    cfg = build_calibration_cfg(
         CASE, LAW, num_molecules=N, ion_time_ps=ION_TIME_PS, dt_ion_ps=DT_ION_PS,
-        seed=SEED, m_eff_amu=TIER0_M_EFF_AMU if M_EFF_AMU is None else M_EFF_AMU,
+        seed=SEED, m_eff_amu=CALIBRATION_M_EFF_AMU if M_EFF_AMU is None else M_EFF_AMU,
         e_bind_override=E_BIND_OVERRIDE,
         ridge_c=RIDGE_C,
     )

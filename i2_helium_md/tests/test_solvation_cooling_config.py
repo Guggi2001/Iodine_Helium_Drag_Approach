@@ -1,4 +1,4 @@
-"""Tier-2 Phase-A Slice K -- SimConfig solvation-cooling surface + config guard.
+"""production Phase-A Slice K -- SimConfig solvation-cooling surface + config guard.
 
 Config-construction + guard tests only (no run, no trajectory), mirroring
 ``test_ladder_config.py``. The guard is a load-time fail-loud check (no silent

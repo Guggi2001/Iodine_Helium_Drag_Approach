@@ -276,7 +276,7 @@ class TestCompareVelocityMagnitude:
 
 
 # ===========================================================================
-# Windowing (Tier-0 in-window scoring)
+# Windowing (Calibration in-window scoring)
 # ===========================================================================
 class TestWindow:
     def test_none_is_bit_identical_to_default(self):
@@ -365,12 +365,12 @@ class TestWindow:
 
 
 # ===========================================================================
-# Speed-vs-arbitrary-reference (Tier-0 same-smoothed consistency comparison)
+# Speed-vs-arbitrary-reference (Calibration same-smoothed consistency comparison)
 # ===========================================================================
 class TestCompareSpeedToReference:
     """compare_speed_to_reference scores MD |v1|/|v2| against any speed curve.
 
-    Used by the Tier-0 same-smoothed comparison to score MD |v2| against the
+    Used by the calibration same-smoothed comparison to score MD |v2| against the
     CEEMDAN+SG-denoised |v2| reference (which is a 2-column CSV, not a full
     HedftTrajectory).
     """

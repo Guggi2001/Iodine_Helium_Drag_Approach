@@ -1,17 +1,17 @@
-"""Tier-2 discussion figures: B2, B3 and h405 vs experiment (detected ensemble).
+"""production discussion figures: LQ, LQ_eff and CC vs experiment (detected ensemble).
 
-The discussion-chapter twins of the B2 thesis figures
-(``tier2_b2_thesis_figure``), keyed to THESIS_DISCUSSION.md §0 (tag thesis-final)
-(identifiability), §11 (B2 vs the re-landed h405 under identical settings)
+The discussion-chapter twins of the LQ thesis figures
+(``production_lq_thesis_figure``), keyed to THESIS_DISCUSSION.md §0 (tag thesis-final)
+(identifiability), §11 (LQ vs the re-landed CC under identical settings)
 and §15 (final observable table). Every law is read from its pooled N = 6000
-thesis container (``{B2,B3,h405}_N6000``, s1-s6,
+thesis container (``{LQ,LQ_eff,CC}_N6000``, s1-s6,
 ``self_bound_gate_release = decoupled``), written to
 ``data/figures/thesis_results_discussion/`` -- L-1 and L-2 at half the thesis text width
 (side-by-side subfigures, equal height), L-3 to L-5 at the full width --
-once per ``FIGURE_VARIANTS`` entry of that figure: ``…_lq`` (B2 alone; the
-n = 0 figures L-4 / L-5, written only so), ``…_h405`` (B2 vs the re-landed
-h405, the discussion pair) and ``…_b3`` (B2 vs the effective high-tail
-variant B3; both L-1 to L-3):
+once per ``FIGURE_VARIANTS`` entry of that figure: ``…_lq`` (LQ alone; the
+n = 0 figures L-4 / L-5, written only so), ``…_cc`` (LQ vs the re-landed
+CC, the discussion pair) and ``…_lq_eff`` (LQ vs the effective high-tail
+variant LQ_eff; both L-1 to L-3):
 
 * **L-1 size distribution** -- solvated branch (n >= 1 renormalized, RQ8),
   experimental abundance as bars, each law as a marker line; (a) linear
@@ -23,10 +23,10 @@ variant B3; both L-1 to L-3):
   experiment mean (``ke_band_ratio``) per law; midHot / deepKE per law
   annotated in (a). Legend labels shortened for the half width
   (``legend_short``). Laws are offset in n by ``slot x n_offset`` (fixed per
-  law, so h405 sits at the same place in both variants; display only, the
+  law, so CC sits at the same place in both variants; display only, the
   values are at integer n).
-* **L-3 KED shapes** -- the B2-3 panels for n = 1-6 (3-D P(E) on the
-  kinetic-energy axis, B2-3's ``x_axis``; peak-normalized), every law's
+* **L-3 KED shapes** -- the LQ-3 panels for n = 1-6 (3-D P(E) on the
+  kinetic-energy axis, LQ-3's ``x_axis``; peak-normalized), every law's
   trace over the experiment.
 * **L-4 abundance with bare I+** -- (a) all detected ions, n = 0 included
   and not renormalised (experiment bars, n = 0 hatched; each law's line runs
@@ -43,8 +43,8 @@ variant B3; both L-1 to L-3):
   Simulated median = ``np.median`` of the scored-ion KE at n (the committed
   ``KE{n}_med`` recipe, ``scored_ke_median``).
 
-Every recipe is the B2 script's data layer (``size_data``, ``ke_data``,
-``pv_data`` -- the ``tier2_confirmation`` scorers); the draw layer is reused
+Every recipe is the LQ script's data layer (``size_data``, ``ke_data``,
+``pv_data`` -- the ``production_scores`` scorers); the draw layer is reused
 for the experiment and the first law, the further laws are overlaid in their
 own colour / marker / dash. Nothing is re-derived.
 
@@ -57,7 +57,7 @@ bare share, the n = 0 mean / median KE and the KE1 / KE2 medians against
 
 Edit the ``USER SETTINGS`` block and run::
 
-    python scripts/post_processing/thesis/tier2_law_comparison_figure.py
+    python scripts/post_processing/thesis/production_law_comparison_figure.py
 """
 
 from __future__ import annotations
@@ -74,7 +74,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from scripts.post_processing.common.thesis_style import (  # noqa: E402  (shared thesis style)
-    B3_COLOR, CONTRAST_COLOR, EXP_COLOR, FIG_RC, LIT_COLOR, SIM_COLOR, TEXTWIDTH_IN,
+    LQ_EFF_COLOR, CONTRAST_COLOR, EXP_COLOR, FIG_RC, LIT_COLOR, SIM_COLOR, TEXTWIDTH_IN,
     THESIS_NAMES,
 )
 
@@ -84,24 +84,24 @@ from scripts.post_processing.common.thesis_style import (  # noqa: E402  (shared
 RUNS_DIR: Path = PROJECT_ROOT / "data" / "runs"
 # law -> (pool, legend name, colour, sim marker, P(v) dash, n-offset slot);
 # order = draw order. The slot (x n_offset) is fixed per law so a law sits at
-# the same place in every variant; B2 (drawn first, by the B2 draw layer) is 0.
+# the same place in every variant; LQ (drawn first, by the LQ draw layer) is 0.
 LAWS: dict[str, tuple[str, str, str, str, str, int]] = {
-    # legend names = thesis_style.THESIS_NAMES (B2 -> LQ, h405 -> CC5.4)
-    "B2": ("B2_N6000", THESIS_NAMES["B2"], SIM_COLOR, "s", "--", 0),
-    "B3": ("B3_N6000", THESIS_NAMES["B3"], B3_COLOR, "^", "-.", -1),
-    "h405": ("h405_N6000", THESIS_NAMES["h405"], CONTRAST_COLOR, "v", ":", 1),
+    # legend names = thesis_style.THESIS_NAMES (CC prints as CC5.4)
+    "LQ": ("LQ_N6000", THESIS_NAMES["LQ"], SIM_COLOR, "s", "--", 0),
+    "LQ_eff": ("LQ_eff_N6000", THESIS_NAMES["LQ_eff"], LQ_EFF_COLOR, "^", "-.", -1),
+    "CC": ("CC_N6000", THESIS_NAMES["CC"], CONTRAST_COLOR, "v", ":", 1),
 }
 # file-stem suffix -> laws drawn
 VARIANTS: dict[str, tuple[str, ...]] = {
-    "lq": ("B2",),                        # production law alone
-    "h405": ("B2", "h405"),               # discussion: B2 vs the contrast law
-    "b3": ("B2", "B3"),                   # B2 vs the effective high-tail variant
+    "lq": ("LQ",),                        # production law alone
+    "CC": ("LQ", "CC"),               # discussion: LQ vs the contrast law
+    "lq_eff": ("LQ", "LQ_eff"),                   # LQ vs the effective high-tail variant
 }
 # figure -> the variants it is written for
 FIGURE_VARIANTS: dict[str, tuple[str, ...]] = {
-    "l_1": ("h405", "b3"),
-    "l_2": ("h405", "b3"),
-    "l_3": ("h405", "b3"),
+    "l_1": ("CC", "lq_eff"),
+    "l_2": ("CC", "lq_eff"),
+    "l_3": ("CC", "lq_eff"),
     "l_4": ("lq",),                       # n = 0 discussion: production law only
     "l_5": ("lq",),
 }
@@ -223,14 +223,14 @@ from i2_helium_md.postprocess import (  # noqa: E402
     load_he_abundance_reference,
     load_ihe_ked_reference,
 )
-from i2_helium_md.postprocess.scoring.tier2_confirmation import read_confirmation_detection  # noqa: E402
+from i2_helium_md.postprocess.scoring.production_scores import read_production_detection  # noqa: E402
 from i2_helium_md.simulation.detection_stage import load_detection_result  # noqa: E402
 from i2_helium_md.presets import require_run  # noqa: E402
 from scripts.post_processing.thesis.anchors import report, row_differences  # noqa: E402
-from scripts.post_processing.thesis.tier2_b2_thesis_figure import (  # noqa: E402
-    FIG_B2_1,
-    FIG_B2_2,
-    FIG_B2_3,
+from scripts.post_processing.thesis.production_lq_thesis_figure import (  # noqa: E402
+    FIG_LQ_1,
+    FIG_LQ_2,
+    FIG_LQ_3,
     KEData,
     PvData,
     SizeData,
@@ -247,7 +247,7 @@ from scripts.post_processing.thesis.tier2_b2_thesis_figure import (  # noqa: E40
     pv_data,
     size_data,
 )
-from scripts.post_processing.thesis.tier2_thesis_observable_table import scored_ke_median  # noqa: E402
+from scripts.post_processing.thesis.production_thesis_observable_table import scored_ke_median  # noqa: E402
 from scripts.post_processing.common.summary_sections import DETECTED_KE_N_MIN  # noqa: E402
 
 
@@ -256,7 +256,7 @@ from scripts.post_processing.common.summary_sections import DETECTED_KE_N_MIN  #
 # =============================================================================
 @dataclass(frozen=True)
 class LawData:
-    """One law: legend name, style, and the B2-script data products."""
+    """One law: legend name, style, and the LQ-script data products."""
     key: str
     name: str
     color: str
@@ -329,7 +329,7 @@ def load_law(key: str, abundance, ked_ref) -> LawData:
     """Read one pooled container with the scorer's reader; anchor-check it."""
     pool, name, color, marker, dash, slot = LAWS[key]
     det = load_detection_result(require_run(RUNS_DIR / pool / "detection.npz", "gen_thesis_laws.py"))
-    read = read_confirmation_detection(det, label=pool)
+    read = read_production_detection(det, label=pool)
     size, ke = size_data(read, abundance), ke_data(read, ked_ref)
     law = LawData(key=key, name=name, color=color, marker=marker, dash=dash, slot=slot,
                   size=size, ke=ke, view=detected_ensemble_view(det), read=read)
@@ -453,7 +453,7 @@ def draw_benchmarks(ax, values: dict[str, float], st: dict) -> None:
 
 
 def _shrink_markers(ax, ms: float) -> None:
-    """Set every marker in ``ax`` to ``ms`` (the reused B2 draw layer uses 4 / 6)."""
+    """Set every marker in ``ax`` to ``ms`` (the reused LQ draw layer uses 4 / 6)."""
     for line in ax.get_lines():
         if line.get_marker() not in (None, "None", ""):
             line.set_markersize(ms * 1.5 if line.get_marker() == "D" else ms)
@@ -473,7 +473,7 @@ def _short_label(label: str, st: dict) -> str:
 # =============================================================================
 def build_l_1(laws: list[LawData]) -> plt.Figure:
     """(a) solvated f(n), linear, over (b) the n >= tail_lo tail, log axis."""
-    st = merged_style(FIG_B2_1 | FIG_L_1)
+    st = merged_style(FIG_LQ_1 | FIG_L_1)
     fig, axes = plt.subplots(2, 1, figsize=st["figsize"], constrained_layout=True,
                              gridspec_kw={"height_ratios": st["height_ratios"]})
     draw_size_laws(axes[0], laws, st, log_tail=False)
@@ -498,7 +498,7 @@ def _size_legend(fig, ax, st: dict) -> None:
 
 def build_l_2(laws: list[LawData]) -> plt.Figure:
     """(a) mean KE vs n, log axis; (b) per-bin ratio; laws offset in n."""
-    st = merged_style(FIG_B2_2 | FIG_L_2)
+    st = merged_style(FIG_LQ_2 | FIG_L_2)
     first, rest = laws[0], laws[1:]
     if first.slot != 0:
         raise ValueError(f"first law {first.key!r} must sit at slot 0 (drawn without offset)")
@@ -538,8 +538,8 @@ def build_l_2(laws: list[LawData]) -> plt.Figure:
 
 
 def build_l_3(laws: list[LawData], panels: dict[str, list[PvData]]) -> plt.Figure:
-    """B2-3 panels with every law's trace; reuses ``draw_pv`` for the first law."""
-    st = merged_style(FIG_B2_3 | FIG_L_3)
+    """LQ-3 panels with every law's trace; reuses ``draw_pv`` for the first law."""
+    st = merged_style(FIG_LQ_3 | FIG_L_3)
     ncols = st["ncols"]
     nrows = -(-len(st["n_values"]) // ncols)
     fig, axes = plt.subplots(nrows, ncols, figsize=st["figsize"], sharex=st["sharex"],
@@ -569,7 +569,7 @@ def build_l_3(laws: list[LawData], panels: dict[str, list[PvData]]) -> plt.Figur
 
 def build_l_4(laws: list[LawData], abundance) -> plt.Figure:
     """(a) all detected ions incl. n = 0 | (b) the solvated branch (L-1 (a))."""
-    st = merged_style(FIG_B2_1 | FIG_L_1 | FIG_L_4)
+    st = merged_style(FIG_LQ_1 | FIG_L_1 | FIG_L_4)
     fig, axes = plt.subplots(1, 2, figsize=st["figsize"], constrained_layout=True)
     draw_size_with_bare(axes[0], laws, abundance, st)
     draw_size_laws(axes[1], laws, st, log_tail=False)
@@ -582,7 +582,7 @@ def build_l_5(laws: list[LawData], panels: dict[str, list[PvData]], ked_ref,
               benchmarks: dict[str, float]) -> plt.Figure:
     """KED shapes n = 0, 1, 2 side by side (L-3 traces) with mean / median
     marks; the bare-ion panel carries the Coulomb benchmark."""
-    st = merged_style(FIG_B2_3 | FIG_L_3 | FIG_L_5)
+    st = merged_style(FIG_LQ_3 | FIG_L_3 | FIG_L_5)
     fig, axes = plt.subplots(1, len(st["n_values"]), figsize=st["figsize"], sharey=True,
                              constrained_layout=True)
     first = laws[0]
@@ -634,7 +634,7 @@ def main() -> int:
     if "l_5" in FIGURES:
         panels_5 = {key: [pv_data(law.view, IHE_KED_REFERENCE_DIR, ked_ref, n, rep)
                           for n in FIG_L_5["n_values"]] for key, law in by_key.items()}
-        benchmarks = coulomb_benchmarks_eV(RUNS_DIR / LAWS["B2"][0] / "cfg.json")
+        benchmarks = coulomb_benchmarks_eV(RUNS_DIR / LAWS["LQ"][0] / "cfg.json")
         check_benchmarks(benchmarks)
         print(f"[laws] benchmarks OK: " + ", ".join(f"{k} {v:.4f} eV"
                                                      for k, v in benchmarks.items()))

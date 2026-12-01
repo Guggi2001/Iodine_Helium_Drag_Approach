@@ -1,4 +1,4 @@
-"""``tier2_b2_thesis_figure.py`` — the B2 thesis figures (B2-1 / B2-2 / B2-3).
+"""``production_lq_thesis_figure.py`` — the LQ thesis figures (LQ-1 / LQ-2 / LQ-3).
 
 Locks recipe parity with ``summary_sections`` (the script re-draws, it must
 not re-derive): the size and KE arrays equal the ones the detection-summary
@@ -29,19 +29,19 @@ from i2_helium_md.postprocess import (  # noqa: E402
     load_he_abundance_reference,
     load_ihe_ked_reference,
 )
-from i2_helium_md.postprocess.scoring.tier2_confirmation import (  # noqa: E402
-    read_confirmation_detection,
+from i2_helium_md.postprocess.scoring.production_scores import (  # noqa: E402
+    read_production_detection,
 )
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = PROJECT_ROOT / "scripts" / "post_processing" / "thesis" / "tier2_b2_thesis_figure.py"
+SCRIPT = PROJECT_ROOT / "scripts" / "post_processing" / "thesis" / "production_lq_thesis_figure.py"
 IHE_KED_DIR = PROJECT_ROOT / "data" / "reference" / "ihe_ked"
 ABUNDANCE = PROJECT_ROOT / "data" / "reference" / "integrated_i_he_abundance.csv"
 
 
 @pytest.fixture(scope="module")
 def mod():
-    spec = importlib.util.spec_from_file_location("tier2_b2_thesis_figure_under_test", SCRIPT)
+    spec = importlib.util.spec_from_file_location("production_lq_thesis_figure_under_test", SCRIPT)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = module
@@ -68,7 +68,7 @@ def inputs():
         vy=[1.0, 0.5, 1.0, 0.2, 0.3, 0.4, 0.9, 0.1, 6.0, 99.0, 0.6, 0.8],
         vz=[0.1, 0.2, 0.3, 0.1, 0.0, 0.2, 0.1, 0.3, 0.0, 99.0, 0.1, 0.2],
     )
-    read = read_confirmation_detection(det, label="synthetic")
+    read = read_production_detection(det, label="synthetic")
     return dict(
         read=read,
         view=detected_ensemble_view(det),
@@ -113,7 +113,7 @@ class TestRecipeParity:
 
     @pytest.mark.parametrize("representation", ["3d", "2d"])
     def test_pv_is_the_committed_curve_recipe(self, mod, sections, inputs, representation):
-        # The recipe the summary pages and B2-3 / B2-4 draw: experiment = the exported P(v) column, smoothed by the exporter's
+        # The recipe the summary pages and LQ-3 / LQ-4 draw: experiment = the exported P(v) column, smoothed by the exporter's
         # own movmean window (10, NaN-aware); simulation = the n-gate |v|
         # (3-D) or sqrt(vx^2 + vy^2) (2-D) histogram on the 0.04 A/ps grid to
         # 31 A/ps, moving mean 15, peak-normalized; markers at v(<E>).
@@ -150,7 +150,7 @@ class TestRecipeParity:
     def test_ratio_is_the_band_ratio_ingredient(self, mod, inputs):
         # per-bin ratio = ke_band_ratio's (sim mean / raw ref mean), so the
         # plotted points are the ones midHot / deepKE aggregate
-        from i2_helium_md.postprocess.scoring.tier2_confirmation import ke_band_ratio
+        from i2_helium_md.postprocess.scoring.production_scores import ke_band_ratio
         d = mod.ke_data(inputs["read"], inputs["ked_ref"])
         ref = ke_band_ratio(inputs["read"], inputs["ked_ref"], n_lo=1, n_hi=int(d.n.max()))
         np.testing.assert_allclose(d.ratio[np.isin(d.n, ref.n)], ref.ratio)
@@ -228,21 +228,21 @@ class TestAnchorValues:
 
 class TestBuilders:
     @pytest.mark.parametrize("layout,n_axes", [("1x2", 2), ("2x1", 2), ("solvated_only", 1)])
-    def test_b2_1_layouts(self, mod, inputs, layout, n_axes):
-        fig = mod.build_b2_1(mod.size_data(inputs["read"], inputs["abundance"]),
-                             {**mod.FIG_B2_1, "layout": layout})
+    def test_lq_1_layouts(self, mod, inputs, layout, n_axes):
+        fig = mod.build_lq_1(mod.size_data(inputs["read"], inputs["abundance"]),
+                             {**mod.FIG_LQ_1, "layout": layout})
         try:
             assert len(fig.axes) == n_axes
         finally:
             plt.close(fig)
 
-    def test_b2_1_bare_bin_is_a_plain_bar_with_bare_fraction(self, mod, inputs):
+    def test_lq_1_bare_bin_is_a_plain_bar_with_bare_fraction(self, mod, inputs):
         # G13: n = 0 is bare I+ -- drawn like every other bar (no hatch, no
         # legend entry) and annotated as the n = 0 share of the scored ions
         d = mod.size_data(inputs["read"], inputs["abundance"])
         assert d.bare_frac == pytest.approx(d.frac_scored[d.n_scored == 0].sum())
         assert d.bare_frac > 0.0
-        fig = mod.build_b2_1(d)
+        fig = mod.build_lq_1(d)
         try:
             ax = fig.axes[0]
             assert all(not p.get_hatch() for p in ax.patches)   # bars + landing band
@@ -254,14 +254,14 @@ class TestBuilders:
         finally:
             plt.close(fig)
 
-    def test_b2_2_split_matches_section(self, mod, sections):
-        assert mod.FIG_B2_2["split_n"] == sections.IHE_KED_MEAN_ENERGY_SPLIT_N
+    def test_lq_2_split_matches_section(self, mod, sections):
+        assert mod.FIG_LQ_2["split_n"] == sections.IHE_KED_MEAN_ENERGY_SPLIT_N
 
     @pytest.mark.parametrize("thin", [False, True])
     @pytest.mark.parametrize("lower", ["ratio", "z"])
-    def test_b2_2_split_three_panels_linear(self, mod, inputs, thin, lower):
-        fig = mod.build_b2_2(mod.ke_data(inputs["read"], inputs["ked_ref"]),
-                             {**mod.FIG_B2_2, "layout": "split", "show_thin_bins": thin,
+    def test_lq_2_split_three_panels_linear(self, mod, inputs, thin, lower):
+        fig = mod.build_lq_2(mod.ke_data(inputs["read"], inputs["ked_ref"]),
+                             {**mod.FIG_LQ_2, "layout": "split", "show_thin_bins": thin,
                               "lower_panel": lower})
         try:
             assert len(fig.axes) == 3
@@ -270,10 +270,10 @@ class TestBuilders:
             plt.close(fig)
 
     @pytest.mark.parametrize("lower", ["ratio", "z"])
-    def test_b2_2_default_is_stacked_log_with_shared_n(self, mod, inputs, lower):
-        assert mod.FIG_B2_2["layout"] == "stacked"
-        fig = mod.build_b2_2(mod.ke_data(inputs["read"], inputs["ked_ref"]),
-                             {**mod.FIG_B2_2, "lower_panel": lower})
+    def test_lq_2_default_is_stacked_log_with_shared_n(self, mod, inputs, lower):
+        assert mod.FIG_LQ_2["layout"] == "stacked"
+        fig = mod.build_lq_2(mod.ke_data(inputs["read"], inputs["ked_ref"]),
+                             {**mod.FIG_LQ_2, "lower_panel": lower})
         try:
             top, bottom = fig.axes
             assert top.get_yscale() == "log" and bottom.get_yscale() == "linear"
@@ -283,66 +283,66 @@ class TestBuilders:
 
     @pytest.mark.parametrize("key,value,match", [("lower_panel", "chi2", "lower_panel"),
                                                  ("layout", "grid", "layout")])
-    def test_b2_2_rejects_unknown_options(self, mod, inputs, key, value, match):
+    def test_lq_2_rejects_unknown_options(self, mod, inputs, key, value, match):
         with pytest.raises(ValueError, match=match):
-            mod.build_b2_2(mod.ke_data(inputs["read"], inputs["ked_ref"]),
-                           {**mod.FIG_B2_2, key: value})
+            mod.build_lq_2(mod.ke_data(inputs["read"], inputs["ked_ref"]),
+                           {**mod.FIG_LQ_2, key: value})
 
     def test_figures_span_the_text_width(self, mod):
-        for fig_style in (mod.FIG_B2_1, mod.FIG_B2_2, mod.FIG_B2_3, mod.FIG_B2_4):
+        for fig_style in (mod.FIG_LQ_1, mod.FIG_LQ_2, mod.FIG_LQ_3, mod.FIG_LQ_4):
             assert fig_style["figsize"][0] == pytest.approx(mod.TEXTWIDTH_CM / 2.54)
 
-    def test_b2_2_split_variant_matches_stacked_footprint(self, mod, inputs):
-        v = mod.FIG_B2_2_SPLIT
-        diff = {k for k in mod.FIG_B2_2 if mod.FIG_B2_2[k] != v[k]}
+    def test_lq_2_split_variant_matches_stacked_footprint(self, mod, inputs):
+        v = mod.FIG_LQ_2_SPLIT
+        diff = {k for k in mod.FIG_LQ_2 if mod.FIG_LQ_2[k] != v[k]}
         # legend_loc_ratio: the shorter split (c) panel needs the legend below the 1.0 band
         assert diff == {"stem", "layout", "figsize_split", "height_ratios_split",
                         "legend_loc_ratio"}
-        fig = mod.build_b2_2(mod.ke_data(inputs["read"], inputs["ked_ref"]), v)
+        fig = mod.build_lq_2(mod.ke_data(inputs["read"], inputs["ked_ref"]), v)
         try:
             assert len(fig.axes) == 3
-            assert tuple(fig.get_size_inches()) == pytest.approx(mod.FIG_B2_2["figsize"])
+            assert tuple(fig.get_size_inches()) == pytest.approx(mod.FIG_LQ_2["figsize"])
         finally:
             plt.close(fig)
 
-    def test_b2_3_default_is_n1_to_n6_with_figure_legend(self, mod, inputs):
-        assert mod.FIG_B2_3["n_values"] == tuple(range(1, 7))
+    def test_lq_3_default_is_n1_to_n6_with_figure_legend(self, mod, inputs):
+        assert mod.FIG_LQ_3["n_values"] == tuple(range(1, 7))
         panels = [mod.pv_data(inputs["view"], IHE_KED_DIR, inputs["ked_ref"], n, "3d")
-                  for n in mod.FIG_B2_3["n_values"]]
-        fig = mod.build_b2_3(panels)
+                  for n in mod.FIG_LQ_3["n_values"]]
+        fig = mod.build_lq_3(panels)
         try:
             assert len(fig.axes) == 6
             assert len(fig.legends) == 1
             assert all(ax.get_legend() is None for ax in fig.axes)
             # per-n energy range; inner column / upper rows carry no axis labels
-            assert mod.FIG_B2_3["x_axis"] == "E"
-            assert fig.axes[0].get_xlim() == mod.FIG_B2_3["e_xlim_by_n"][1]
+            assert mod.FIG_LQ_3["x_axis"] == "E"
+            assert fig.axes[0].get_xlim() == mod.FIG_LQ_3["e_xlim_by_n"][1]
             assert fig.axes[1].get_ylabel() == "" and fig.axes[0].get_xlabel() == ""
-            assert fig.axes[4].get_xlabel() == mod.FIG_B2_3["xlabel_E"]
+            assert fig.axes[4].get_xlabel() == mod.FIG_LQ_3["xlabel_E"]
             assert fig.axes[4].get_ylabel()
         finally:
             plt.close(fig)
 
-    def test_b2_4_is_b2_3_on_the_2d_projection_in_speed(self, mod):
-        # the 2-D P(E) is centre-fill dominated at low E: B2-4 keeps the speed axis
-        diff = {k for k in mod.FIG_B2_3 if mod.FIG_B2_3[k] != mod.FIG_B2_4[k]}
+    def test_lq_4_is_lq_3_on_the_2d_projection_in_speed(self, mod):
+        # the 2-D P(E) is centre-fill dominated at low E: LQ-4 keeps the speed axis
+        diff = {k for k in mod.FIG_LQ_3 if mod.FIG_LQ_3[k] != mod.FIG_LQ_4[k]}
         assert diff == {"stem", "representation", "x_axis"}
-        assert mod.FIG_B2_4["representation"] == "2d" and mod.FIG_B2_4["x_axis"] == "v"
+        assert mod.FIG_LQ_4["representation"] == "2d" and mod.FIG_LQ_4["x_axis"] == "v"
 
-    def test_b2_4_draws_on_the_speed_axis(self, mod, inputs):
+    def test_lq_4_draws_on_the_speed_axis(self, mod, inputs):
         panels = [mod.pv_data(inputs["view"], IHE_KED_DIR, inputs["ked_ref"], n, "2d")
                   for n in (1, 2)]
-        fig = mod.build_b2_3(panels, mod.FIG_B2_4)
+        fig = mod.build_lq_3(panels, mod.FIG_LQ_4)
         try:
-            assert fig.axes[0].get_xlim() == mod.FIG_B2_4["v_xlim_by_n"][1]
-            assert fig.axes[0].get_xlabel() == mod.FIG_B2_4["xlabel_v"]
+            assert fig.axes[0].get_xlim() == mod.FIG_LQ_4["v_xlim_by_n"][1]
+            assert fig.axes[0].get_xlabel() == mod.FIG_LQ_4["xlabel_v"]
         finally:
             plt.close(fig)
 
-    def test_b2_3_grid_hides_spare_axes_and_figure_legend(self, mod, inputs):
+    def test_lq_3_grid_hides_spare_axes_and_figure_legend(self, mod, inputs):
         panels = [mod.pv_data(inputs["view"], IHE_KED_DIR, inputs["ked_ref"], n, "3d")
                   for n in (1, 2, 3)]
-        fig = mod.build_b2_3(panels, {**mod.FIG_B2_3, "legend_panel": "figure"})
+        fig = mod.build_lq_3(panels, {**mod.FIG_LQ_3, "legend_panel": "figure"})
         try:
             assert len(fig.axes) == 4
             assert not fig.axes[3].axison

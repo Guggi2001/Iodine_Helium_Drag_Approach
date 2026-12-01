@@ -116,7 +116,7 @@ class IonStepState:
         vmi_sim_3d_ion_propa.m:762 (renamed from ``E_mass_attach_defect_eV``
         at schema v6).
     E_int_eV : np.ndarray, shape (2N,)
-        Per-atom internal-energy reservoir in eV (the Tier-2 fifth
+        Per-atom internal-energy reservoir in eV (the production fifth
         invariant term, checkpoint schema v7). Zero on the ``fixed``
         path (carried through untouched); it
         evolves only under the ``biphasic`` generative driver via the
@@ -126,7 +126,7 @@ class IonStepState:
     time_ps : float
         Time at this state, in picoseconds.
     n_shell : np.ndarray, shape (2N,) or None
-        Per-complex integer He-shell count (genuine state on the Tier-2
+        Per-complex integer He-shell count (genuine state on the production
         ``biphasic`` path, where the pickup/evaporation channels advance ``n``
         independently of the mass reset so a channel/reset drift can be caught
         by the ``m == m_I+ + n*m_He`` per-step invariant). ``None`` on the
@@ -316,7 +316,7 @@ def ion_propagation_step(
 
 
 # ===========================================================================
-# Drag-branch step function (pure) -- Slice 4, Tier 0
+# Drag-branch step function (pure) -- Slice 4, calibration
 # ===========================================================================
 def baoab_propagation_step(
     state: IonStepState,
@@ -327,12 +327,12 @@ def baoab_propagation_step(
 ) -> IonStepState:
     """Advance the ion propagation by one ``dt`` via the drag (BAOAB) path. Pure.
 
-    The Tier-0 drag-branch analog of :func:`ion_propagation_step`: **no** collision
+    The calibration drag-branch analog of :func:`ion_propagation_step`: **no** collision
     sampling, **no** mass attachment. The conservative B/A kicks and the
     dissipative O-step both live inside ``step`` (a BAOAB closure built by the
     driver via :func:`i2_helium_md.physics.baoab.make_ion_baoab_step`); this
     function does thin per-step accounting only -- depth, eV energies, the
-    dissipation unit-conversion, and the Tier-0 checkpoint fills.
+    dissipation unit-conversion, and the calibration checkpoint fills.
 
     Parameters
     ----------
@@ -343,7 +343,7 @@ def baoab_propagation_step(
         ``(pos, vel, dt) -> (pos', vel', E_pot_per_pair, dE_dissip)`` where
         ``E_pot_per_pair`` has shape (N,) in eV and ``dE_dissip`` has shape (2N,)
         in **amu*A^2/ps^2** (per atom, ``>= 0``). The driver rebuilds it every
-        step (mass-driven; Tier-1-ready though Tier-0 mass is fixed).
+        step (mass-driven; mass-dynamics-ready though calibration mass is fixed).
     cfg : SimConfig
         Simulation config. ``dt_ion`` is the timestep.
     droplet_radii : np.ndarray, shape (2N,)
@@ -352,7 +352,7 @@ def baoab_propagation_step(
     Returns
     -------
     IonStepState
-        The new state at ``state.time_ps + cfg.dt_ion``. At Tier 0: ``mass_kg``
+        The new state at ``state.time_ps + cfg.dt_ion``. At calibration: ``mass_kg``
         unchanged (fixed mass), ``E_mass_transfer_eV`` and
         ``number_of_collisions`` carried unchanged (both 0 under the drag branch),
         and ``temperature_diagnostic`` an all-NaN ``(3,)`` sentinel (no collisions
@@ -369,7 +369,7 @@ def baoab_propagation_step(
     # Per-atom depth into droplet (shared geometry lift).
     depth = _depth(x1, y1, z1, droplet_radii)
 
-    # E_kin at the new velocity. Mass is fixed at Tier 0, so the post-step mass
+    # E_kin at the new velocity. Mass is fixed at calibration, so the post-step mass
     # is the carried mass (no attachment).
     E_kin_new_eV = _E_kin_eV(state.mass_kg, vx1, vy1, vz1)
     E_pot_new_eV = _E_pot_per_atom(depth, E_pot_coulomb_per_pair, cfg)
@@ -382,12 +382,12 @@ def baoab_propagation_step(
     return IonStepState(
         x=x1, y=y1, z=z1,
         vx=vx1, vy=vy1, vz=vz1,
-        mass_kg=state.mass_kg,                              # fixed mass (Tier 0)
+        mass_kg=state.mass_kg,                              # fixed mass (Calibration)
         E_kin_eV=E_kin_new_eV,
         E_pot_eV=E_pot_new_eV,
         E_dissip_eV=E_dissip_new,
         E_mass_transfer_eV=state.E_mass_transfer_eV,  # stays 0 (no attach)
-        E_int_eV=state.E_int_eV,  # carried through (0 on Tier-0; evolved by biphasic_step)
+        E_int_eV=state.E_int_eV,  # carried through (0 on calibration; evolved by biphasic_step)
         number_of_collisions=state.number_of_collisions,       # stays 0 (no collisions)
         time_ps=state.time_ps + dt,
         n_shell=state.n_shell,  # carried through (None off biphasic; genuine state under it)
@@ -396,7 +396,7 @@ def baoab_propagation_step(
 
 
 # ===========================================================================
-# Tier-2 biphasic generative pre-step (Phase-C Slice G) -- variable-mass drag path
+# Production biphasic generative pre-step (Phase-C Slice G) -- variable-mass drag path
 # ===========================================================================
 def biphasic_step(
     state: IonStepState,
@@ -427,7 +427,7 @@ def biphasic_step_fired(
 ) -> tuple[IonStepState, np.ndarray, np.ndarray]:
     r"""Apply one biphasic generative pre-step (K2 cooling + <=1 mass event). Pure.
 
-    The Tier-2 production pre-step: a per-ion **pre-step seam**
+    The production pre-step: a per-ion **pre-step seam**
     that runs *before* the driver rebuilds the BAOAB closure at the post-jump mass
     ``m+``. It composes the accepted Phase-A/B channels into one step with the
     one-event-per-step / frozen-draw-order / 5-term-closing contract, and does **no**
@@ -626,7 +626,7 @@ def _amu_ang2_ps2_to_eV(dE_amu_ang2_ps2):
     ``baoab_propagation_step`` (dE_dissip) and ``biphasic_step`` (channel
     dE_mass_transfer). The operation order
     ``((dE*U)*100^2)/EV`` is exactly the pre-refactor inline sequence, so the
-    Tier-0/1a outputs stay byte-identical. Scalar or ndarray in -> same out.
+    calibration/1a outputs stay byte-identical. Scalar or ndarray in -> same out.
     """
     return dE_amu_ang2_ps2 * U * (100.0 ** 2) / EV
 
@@ -672,16 +672,16 @@ def _E_pot_per_atom(depth, E_pot_coulomb_per_pair, cfg):
 def _check_drag_scope(cfg: SimConfig, initial_mass_kg: np.ndarray) -> None:
     """Refuse to run the drag branch outside the deterministic mass envelope.
 
-    The drag path asserts the realised-form envelope for ``fixed`` and the Tier-2
+    The drag path asserts the realised-form envelope for ``fixed`` and the production
     ``biphasic`` scenario (``docs/physics.md`` §3; the forms are those of the
     three thesis laws, ``docs/calibration.md``) so an out-of-scope
     drag config fails at the driver, not deep in a half-implemented path.
 
     Distinct from ``config.check_drag_config``: that validates the config's
     *internal consistency* (form agreement, dissipativity, mass<->coefficient
-    pairing); this validates the *Tier-0 runnability envelope* (config-valid is
-    not the same as Tier-0-runnable). Mirrors how ``make_ion_baoab_step`` raises
-    :class:`NotImplementedError` for the not-yet-realised tiers.
+    pairing); this validates the *calibration runnability envelope* (config-valid is
+    not the same as calibration-runnable). Mirrors how ``make_ion_baoab_step`` raises
+    :class:`NotImplementedError` for the not-yet-realised models.
 
     Realized-mass trip-wire (§6.5). The final check reads the **realized** initial
     ion mass ``initial_mass_kg`` -- the mass the stepper will actually integrate,
@@ -704,7 +704,7 @@ def _check_drag_scope(cfg: SimConfig, initial_mass_kg: np.ndarray) -> None:
     if cfg.mass_scenario not in ("fixed", "biphasic"):
         unsupported.append(
             f"mass_scenario={cfg.mass_scenario!r} (drag branch supports 'fixed' and "
-            "the Tier-2 generative 'biphasic')"
+            "the production generative 'biphasic')"
         )
     if cfg.drag_form not in REALIZED_FORMS:
         unsupported.append(
@@ -714,10 +714,10 @@ def _check_drag_scope(cfg: SimConfig, initial_mass_kg: np.ndarray) -> None:
     if unsupported:
         raise NotImplementedError(
             "drag-branch ion propagation supports the deterministic fixed and the "
-            "Tier-2 biphasic mass scenarios, and does not support: "
+            "production biphasic mass scenarios, and does not support: "
             + ", ".join(unsupported)
             + ". Envelope = mass_scenario in ('fixed', 'biphasic'), a realised "
-            "drag_form (docs/calibration.md (Tier-0 ridge))."
+            "drag_form (docs/calibration.md (Calibration ridge))."
         )
 
     # Realized-mass trip-wire: under `fixed`, the integration mass must equal the

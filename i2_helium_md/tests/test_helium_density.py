@@ -1,4 +1,4 @@
-"""Tests for the helium density gate (Tier-2 Phase-B Slice rho).
+"""Tests for the helium density gate (Production Phase-B Slice rho).
 
 Slice rho is the ``rho_He(depth)/rho_bulk in [0, 1]`` field that gates pickup
 (``physics/helium_density.py``), plus the single-source erf-complement helper it
@@ -51,7 +51,7 @@ class TestErfComplementHelper:
     def test_golden_value_pin_against_inline_expression(self):
         # Post-review lock (2026-07-02): the parity tests are *routing* locks (both
         # callers share _erf_complement, so their equality is by construction). This
-        # is the one true VALUE pin: the helper must equal the literal Tier-0
+        # is the one true VALUE pin: the helper must equal the literal calibration
         # expression bitwise, so a numerically-different rewrite (e.g. 0.5*erfc(x))
         # cannot slip through with all routing locks green.
         from scipy.special import erf

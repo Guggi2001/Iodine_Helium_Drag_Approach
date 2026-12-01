@@ -111,7 +111,7 @@ HISTORY_TAGS = ("thesis-final", "pre-docs-cleanup")
 UNTRACKED_PREFIXES = ("data/runs/", "data/figures_regenerated/", "legacy_matlab_repository/")
 SCORES_CSV = "data/runs/h2b_forward_model/g13_decoupled_table.csv"
 SCORE_COLUMNS = ("n1_solv", "w1_solv", "KE1_mean", "chi2_med", "S")
-SCORE_LAWS = ("B2", "B3", "h405")
+SCORE_LAWS = ("LQ", "LQ_eff", "CC")
 
 
 # --- the repository ---------------------------------------------------------
@@ -496,7 +496,7 @@ def test_links_are_resolved_relative_to_the_doc():
 
 def test_span_paths_and_their_exemptions():
     doc = doc_of("`tests/test_docs.py:12` `tests/test_docs.py::test_x` `amu·Å/ps²` "
-                 "`data/runs/B2_N1000_s1/cfg.json` `data/reference/*/README.md` `nowhere/x.py` "
+                 "`data/runs/LQ_N1000_s1/cfg.json` `data/reference/*/README.md` `nowhere/x.py` "
                  "`physics/baoab.md`")
     assert span_path_problems(doc) == ["docs/x.md:1: path `nowhere/x.py` does not exist"]
 
@@ -522,11 +522,11 @@ def test_retired_options_only_in_the_listed_section():
 
 def test_score_cells_are_compared_at_their_precision():
     with open(ROOT / SCORES_CSV, newline="", encoding="utf-8") as fh:
-        b2 = next(r for r in csv.DictReader(fh) if r["label"] == "B2")
-    good = " | ".join(f"{float(b2[c]):.3f}" for c in SCORE_COLUMNS)
+        lq = next(r for r in csv.DictReader(fh) if r["label"] == "LQ")
+    good = " | ".join(f"{float(lq[c]):.3f}" for c in SCORE_COLUMNS)
     rows = [f"| `{law}` | {good} |" for law in SCORE_LAWS]
     text = "## Scores\n\n| law | " + " | ".join(SCORE_COLUMNS) + " |\n|---|" + "---|" * 5 + "\n"
     text += "\n".join(rows)
     problems = score_problems(doc_of(text))
-    assert problems and all(" B2 " not in p for p in problems)   # B3, h405 carry B2's numbers
+    assert problems and all(" LQ " not in p for p in problems)   # LQ_eff, CC carry LQ's numbers
     assert score_problems(doc_of("## Scores\n\nnone")) == ["docs/x.md: no table under '## Scores'"]

@@ -2,8 +2,8 @@
 
 Reads the thesis pools (``{law}_N6000``: members s1-s6 merged into
 one run with every artifact, ``simulation/pooling``;
-``self_bound_gate_release = decoupled``, docs/physics.md §4) of B2 and, as
-contrast, B3 and the re-landed h405. Runs no MD.
+``self_bound_gate_release = decoupled``, docs/physics.md §4) of LQ and, as
+contrast, LQ_eff and the re-landed CC. Runs no MD.
 THESIS_DISCUSSION.md §16 (tag thesis-final).
 
 Every He shed of every scored ion over the whole flight is timed, from two
@@ -75,9 +75,9 @@ Outputs (commit with ``git add -f``):
   the log split into mass and speed terms, speed ratios;
 * figures ``data/figures/thesis_results_discussion/g13_shed_timing.png`` and
   ``g13_exit_vs_detection.png`` (``FIG_LAW`` only; not committed; style
-  of ``tier2_b2_thesis_figure``: text width, B2 red). No experimental
+  of ``production_lq_thesis_figure``: text width, LQ red). No experimental
   curve: these figures compare readout times within the model; the
-  experiment comparison of the detected sizes is §15 / B2-1. The spatial
+  experiment comparison of the detected sizes is §15 / LQ-1. The spatial
   coordinate is written r - R (positive outside), not d, because the
   thesis uses d = R - r.
 
@@ -89,7 +89,7 @@ after 400 ps".
 
 Usage::
 
-    python scripts/post_processing/thesis/tier2_g13_shed_timing.py
+    python scripts/post_processing/thesis/production_g13_shed_timing.py
 """
 
 from __future__ import annotations
@@ -109,12 +109,12 @@ if str(PROJECT_ROOT) not in sys.path:
 # =============================================================================
 # USER SETTINGS
 # =============================================================================
-LAWS: tuple[str, ...] = ("B2", "B3", "h405")
-FIG_LAW: str = "B2"                       # the law drawn in the figures
+LAWS: tuple[str, ...] = ("LQ", "LQ_eff", "CC")
+FIG_LAW: str = "LQ"                       # the law drawn in the figures
 ANCHOR_CHECK: bool = True
 LATE_PS: tuple[float, ...] = (50.0, 100.0, 400.0, 500.0)    # 400 = the paper's bound
 LONG_PS: tuple[float, ...] = (1e3, 1e4, 1e5, 1e6)           # per-ion last-shed tail
-GATE_WIDTH_A: float = 3.5                 # erf density-gate width (B2 cfg drag_gate_steepness)
+GATE_WIDTH_A: float = 3.5                 # erf density-gate width (LQ cfg drag_gate_steepness)
 DEPTH_MARKS_A: tuple[float, ...] = (GATE_WIDTH_A, 3 * GATE_WIDTH_A)
 KE_TOL_EV: float = 1e-12                  # identity anchors are exact (measured ≤ 3e-16 eV)
 CHORD_EDGES_A: tuple[float, ...] =(0.0, 30.0, 40.0, 50.0, 60.0, 70.0, np.inf)
@@ -181,7 +181,7 @@ CLASS_NAMES = {"all": "All scored ions", "bare": r"$n_\mathrm{det} = 0$",
 
 
 # =============================================================================
-# Pure helpers (unit-tested in tests/test_tier2_g13_shed_timing.py)
+# Pure helpers (unit-tested in tests/test_production_g13_shed_timing.py)
 # =============================================================================
 def exit_columns(depth_angstrom: np.ndarray) -> np.ndarray:
     """Stored column of the droplet exit state, per ion (§12.2).
@@ -711,7 +711,7 @@ def plot_exit(r: LawRead, law: str, *, name: str | None = None) -> plt.Figure:
     fe = np.array([x["frac_at_exit"] for x in rows]) * 100      # percent of scored ions
     fd = np.array([x["frac_at_detection"] for x in rows]) * 100
     if name is None:
-        name = THESIS_NAMES[law]                                 # printed name (B2 -> LQ)
+        name = THESIS_NAMES[law]                                 # printed name
     ax["a"].bar(n - 0.2, fd, width=0.4, color=STYLE["sim"], label=f"{name}, at detection")
     ax["a"].bar(n + 0.2, fe, width=0.4, color=STYLE["sim_exit"],
                 label=f"{name}, at droplet exit")

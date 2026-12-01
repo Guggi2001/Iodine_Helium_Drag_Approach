@@ -1,4 +1,4 @@
-"""Tests for i2_helium_md/physics/evaporation.py (Tier-2 Phase-B Slice Q).
+"""Tests for i2_helium_md/physics/evaporation.py (Production Phase-B Slice Q).
 
 The energy-gated, RRK-rate-limited He-evaporation loss channel. Deterministic
 oracles: the mode-count ``effective_dof(n)``, the saturating RRK rate ``k`` with the

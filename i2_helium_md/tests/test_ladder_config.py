@@ -1,4 +1,4 @@
-"""Tier-2 Phase-A Slice L -- SimConfig ladder surface + config-load guard.
+"""production Phase-A Slice L -- SimConfig ladder surface + config-load guard.
 
 Config-construction + guard tests only (no run, no trajectory), mirroring
 ``test_drag_config.py``. The ladder guard is a load-time fail-loud check (it does

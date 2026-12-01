@@ -1,4 +1,4 @@
-"""Pure helpers of scripts/post_processing/thesis/tier2_g13_shed_timing.py.
+"""Pure helpers of scripts/post_processing/thesis/production_g13_shed_timing.py.
 
 Synthetic arrays only (no run directories): the exit-column rule of
 THESIS_DISCUSSION.md §12.2 (tag thesis-final) (last outward crossing, first stored column after
@@ -8,7 +8,7 @@ it) and the one-event-per-unit-change reading of the n_shell history.
 import numpy as np
 import pytest
 
-from scripts.post_processing.thesis.tier2_g13_shed_timing import (
+from scripts.post_processing.thesis.production_g13_shed_timing import (
     exit_columns,
     exit_from_crossings,
     ke_log_split,

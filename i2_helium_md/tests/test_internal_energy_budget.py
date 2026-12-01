@@ -1,4 +1,4 @@
-r"""Tests for i2_helium_md/physics/internal_energy_budget.py (Tier-2 Phase-A Slice U).
+r"""Tests for i2_helium_md/physics/internal_energy_budget.py (Production Phase-A Slice U).
 
 Slice U is the pure, stateless per-channel ``E_int`` bookkeeping layer (no reservoir
 state, no RNG, no integrator, no mass and no velocity). Every test is an oracle /

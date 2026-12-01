@@ -9,9 +9,9 @@ escape penalty that steers the optimizer away from trapping binding depths
 (TIER0_FINDINGS.md (tag thesis-final) -> "Correct drag traps the ions"). Driver:
 ``scripts/extraction/method_b_g412_ridge.py`` (the m = 21 ridge and the 9 A
 exit bound); :func:`evaluate_form_objective` also scores the thesis laws in
-``scripts/post_processing/thesis/tier0_thesis_figure.py``.
+``scripts/post_processing/thesis/calibration_thesis_figure.py``.
 
-Method spec: ``docs/calibration.md`` (Tier-0 ridge). Key properties:
+Method spec: ``docs/calibration.md`` (Calibration ridge). Key properties:
 
 * **From-onset objective** -- each evaluation is a full ion-stage forward
   integration from the explosion onset (t=0 on the reference clock), scored
@@ -110,12 +110,12 @@ def build_case_setup(
         ``"9A"`` or ``"18A"``.
     num_molecules : int
         Ensemble size for each forward integration. N=50 is the committed
-        Tier-0 evidence point (N=50 vs N=2000 in-window RMSE identical to
+        calibration evidence point (N=50 vs N=2000 in-window RMSE identical to
         0.001 A/ps; the test that held it, ``tests/test_tier0_drag_comparison.py``,
         was removed in commit 1a84092).
     seed : int
         Neutral-stage RNG seed (the ion drag path is RNG-free). 20260604 is
-        the Tier-0 run-generation seed (``scripts/gen_tier0_runs.py``).
+        the calibration run-generation seed (``scripts/gen_calibration_runs.py``).
     ion_time_ps, dt_ion_ps : float
         Ion-stage duration / timestep [ps]. 20 ps covers the [t*, ~14 ps]
         window with escape margin at the production dt of 0.01 ps.
@@ -124,7 +124,7 @@ def build_case_setup(
         extended same-smoothed reference by default.
     cfg_overrides : mapping, optional
         Extra ``SimConfig`` fields applied to the case preset before
-        validation and before the neutral run -- the Tier-0 refit's spatial
+        validation and before the neutral run -- the calibration refit's spatial
         gate pass-through (``drag_spatial_gate`` / ``drag_gate_steepness``,
         docs/calibration.md). ``_run_and_score`` derives every
         candidate config from ``cfg_base``, so the overrides reach every
@@ -316,7 +316,7 @@ _VARIANT_FORM = {LQ_FIXED_C: LINEAR_QUADRATIC}
 
 
 # Anchor keys required per variant (pre-registered constants from the driver's
-# USER SETTINGS, docs/calibration.md (Tier-0 ridge) -- never a runtime bundle read).
+# USER SETTINGS, docs/calibration.md (Calibration ridge) -- never a runtime bundle read).
 _VARIANT_ANCHOR_KEYS = {LQ_FIXED_C: ("a0", "c_fixed")}
 
 

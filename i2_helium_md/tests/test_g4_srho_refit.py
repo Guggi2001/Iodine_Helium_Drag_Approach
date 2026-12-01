@@ -1,4 +1,4 @@
-"""THESIS_FINAL_GOALS.md G4 (tag thesis-final): Tier-0 refit surface at the sourced density width.
+"""THESIS_FINAL_GOALS.md G4 (tag thesis-final): Calibration refit surface at the sourced density width.
 
 Covers the G4.3 code changes, all without production MD:
 
@@ -265,7 +265,7 @@ class TestSelector:
         (out / "fit_parameters.json").write_text(json.dumps(legacy), encoding="utf-8")
 
     def test_build_drag_cfg_brings_the_stamped_gate(self, tmp_path, monkeypatch):
-        from scripts.tier0_runs import build_drag_cfg
+        from scripts.calibration_runs import build_drag_cfg
 
         bid = "LQ"
         self._write_stamped_bundle(tmp_path, bid, bid)
@@ -279,7 +279,7 @@ class TestSelector:
         cfg.validate()
 
     def test_build_drag_cfg_legacy_unchanged(self):
-        from scripts.tier0_runs import build_drag_cfg
+        from scripts.calibration_runs import build_drag_cfg
 
         cfg = build_drag_cfg("9A", "CC", num_molecules=2,
                              ion_time_ps=1.0, dt_ion_ps=0.01, seed=1)

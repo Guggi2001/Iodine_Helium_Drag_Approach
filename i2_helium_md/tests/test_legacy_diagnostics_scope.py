@@ -2,7 +2,7 @@
 
 The MATLAB paper ports, the run summary and the experimental VMI comparison
 read ``ion.npz``, the state at the end of the MD window. In a biphasic run
-about a third of the ions still change mass before detection (B2_N1000_s1:
+about a third of the ions still change mass before detection (LQ_N1000_s1:
 68 % keep their mass between t = 500 ps and detection), so their mass gates
 would select a different population than the detector sees. The detected
 ensemble is drawn by ``diagnostics/plot_detection_summary``.

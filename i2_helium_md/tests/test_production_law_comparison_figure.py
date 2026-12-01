@@ -1,9 +1,9 @@
-"""``tier2_law_comparison_figure.py`` — the B2 / B3 / h405 discussion figures.
+"""``production_law_comparison_figure.py`` — the LQ / LQ_eff / CC discussion figures.
 
-The script re-uses the B2 script's data layer, so recipe parity is locked in
-``test_tier2_b2_thesis_figure``; here: the law table, the legend label
-plumbing (``sim_label``, default B2), the display offsets and that the three
-builders render one series per law. Synthetic detections only (the B2 test
+The script re-uses the LQ script's data layer, so recipe parity is locked in
+``test_production_lq_thesis_figure``; here: the law table, the legend label
+plumbing (``sim_label``, default LQ), the display offsets and that the three
+builders render one series per law. Synthetic detections only (the LQ test
 fixture); committed ihe_ked / abundance references; Agg backend, figures
 closed, nothing written to disk.
 """
@@ -21,16 +21,16 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pytest  # noqa: E402
 
-from tests.test_tier2_b2_thesis_figure import inputs  # noqa: E402,F401  (shared fixture)
+from tests.test_production_lq_thesis_figure import inputs  # noqa: E402,F401  (shared fixture)
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = PROJECT_ROOT / "scripts" / "post_processing" / "thesis" / "tier2_law_comparison_figure.py"
+SCRIPT = PROJECT_ROOT / "scripts" / "post_processing" / "thesis" / "production_law_comparison_figure.py"
 IHE_KED_DIR = PROJECT_ROOT / "data" / "reference" / "ihe_ked"
 
 
 @pytest.fixture(scope="module")
 def mod():
-    spec = importlib.util.spec_from_file_location("tier2_law_comparison_under_test", SCRIPT)
+    spec = importlib.util.spec_from_file_location("production_law_comparison_under_test", SCRIPT)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = module
@@ -53,9 +53,9 @@ def _labels(fig) -> list[str]:
 
 class TestSettings:
     def test_law_table_is_the_three_thesis_pools(self, mod):
-        assert list(mod.LAWS) == ["B2", "B3", "h405"]
+        assert list(mod.LAWS) == ["LQ", "LQ_eff", "CC"]
         assert [v[0] for v in mod.LAWS.values()] == [
-            "B2_N6000", "B3_N6000", "h405_N6000"]
+            "LQ_N6000", "LQ_eff_N6000", "CC_N6000"]
 
     def test_colours_markers_dashes_slots_are_distinct(self, mod):
         for col in (2, 3, 4, 5):
@@ -75,11 +75,11 @@ class TestSettings:
     def test_short_legend_labels(self, mod, label, short):
         assert mod._short_label(label, mod.FIG_L_2) == short
 
-    def test_variants_lead_with_b2_at_slot_zero(self, mod):
-        assert mod.VARIANTS == {"lq": ("B2",), "h405": ("B2", "h405"),
-                                "b3": ("B2", "B3")}
+    def test_variants_lead_with_lq_at_slot_zero(self, mod):
+        assert mod.VARIANTS == {"lq": ("LQ",), "CC": ("LQ", "CC"),
+                                "lq_eff": ("LQ", "LQ_eff")}
         for keys in mod.VARIANTS.values():
-            assert keys[0] == "B2" and mod.LAWS["B2"][5] == 0
+            assert keys[0] == "LQ" and mod.LAWS["LQ"][5] == 0
             assert set(keys) <= set(mod.LAWS)
 
     def test_figure_variants(self, mod):
@@ -130,13 +130,13 @@ class TestBareIonInputs:
 
 class TestBuilders:
     def test_printed_names_come_from_thesis_style(self, mod):
-        # B2 / h405 are repo labels; the figures print LQ / CC5.4 (thesis_style.THESIS_NAMES)
-        b2 = sys.modules["scripts.post_processing.thesis.tier2_b2_thesis_figure"]
-        assert b2.COMMON_STYLE["sim_label"] == mod.THESIS_NAMES["B2"] == "LQ"
-        assert mod.THESIS_NAMES["B3"] == r"LQ$_\mathrm{eff}$"
+        # the figures print CC as CC5.4 (thesis_style.THESIS_NAMES)
+        lq = sys.modules["scripts.post_processing.thesis.production_lq_thesis_figure"]
+        assert lq.COMMON_STYLE["sim_label"] == mod.THESIS_NAMES["LQ"] == "LQ"
+        assert mod.THESIS_NAMES["LQ_eff"] == r"LQ$_\mathrm{eff}$"
         assert {k: v[1] for k, v in mod.LAWS.items()} == mod.THESIS_NAMES
 
-    @pytest.mark.parametrize("keys", [("B2", "h405"), ("B2", "B3", "h405")])
+    @pytest.mark.parametrize("keys", [("LQ", "CC"), ("LQ", "LQ_eff", "CC")])
     def test_l_1_draws_one_line_per_law(self, mod, laws, keys):
         sub = [law for law in laws if law.key in keys]
         fig = mod.build_l_1(sub)
@@ -145,7 +145,7 @@ class TestBuilders:
             assert len(lin.lines) == len(sub) and log.get_yscale() == "log"
             labels = _labels(fig)
             assert all(law.name in labels for law in sub) and labels[0] == "Experiment"
-            assert (mod.THESIS_NAMES["B3"] in labels) == ("B3" in keys)
+            assert (mod.THESIS_NAMES["LQ_eff"] in labels) == ("LQ_eff" in keys)
         finally:
             plt.close(fig)
 
@@ -176,10 +176,10 @@ class TestBuilders:
             labels = _labels(fig)
             for law in laws:
                 assert f"Simulation ({law.name})" in labels
-            # every law on B2-3's kinetic-energy axis (P(E) via ked_traces)
+            # every law on LQ-3's kinetic-energy axis (P(E) via ked_traces)
             ax = fig.axes[0]
-            t = mod.ked_traces(panels["h405"][0], "E", mod.FIG_B2_3["e_min_eV"])
-            assert ax.get_xlim() == mod.FIG_B2_3["e_xlim_by_n"][1]
+            t = mod.ked_traces(panels["CC"][0], "E", mod.FIG_LQ_3["e_min_eV"])
+            assert ax.get_xlim() == mod.FIG_LQ_3["e_xlim_by_n"][1]
             np.testing.assert_array_equal(ax.lines[-1].get_xdata(), t.x_sim)
         finally:
             plt.close(fig)

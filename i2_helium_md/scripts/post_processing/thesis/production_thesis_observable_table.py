@@ -1,8 +1,8 @@
-"""THESIS_DISCUSSION.md §15 (tag thesis-final) — per-n profile and extra observables, B2 / B3 / h405 vs experiment.
+"""THESIS_DISCUSSION.md §15 (tag thesis-final) — per-n profile and extra observables, LQ / LQ_eff / CC vs experiment.
 
-Zero-MD. Reads the thesis production pools (``data/runs/{B2,B3,h405}_N6000``,
+Zero-MD. Reads the thesis production pools (``data/runs/{LQ,LQ_eff,CC}_N6000``,
 ``self_bound_gate_release = decoupled``, docs/physics.md §4) with the
-scorer's reader (``read_confirmation_detection``, ``solvated_renormalized``)
+scorer's reader (``read_production_detection``, ``solvated_renormalized``)
 and the v2 references the scorer uses (``integrated_i_he_abundance.csv``,
 ``IHe_KED_reference.csv``). Writes the two blocks of THESIS_DISCUSSION.md §15 (tag thesis-final)
 that are not columns of ``g13_decoupled_table.csv``:
@@ -26,7 +26,7 @@ Output (commit with ``git add -f``):
 
 Invocation::
 
-    python scripts/post_processing/thesis/tier2_thesis_observable_table.py
+    python scripts/post_processing/thesis/production_thesis_observable_table.py
 """
 
 from __future__ import annotations
@@ -49,8 +49,8 @@ from i2_helium_md.postprocess.scoring.battery_score import (  # noqa: E402
     write_rows_csv,
 )
 from i2_helium_md.postprocess.references.ihe_ked import load_ihe_ked_reference  # noqa: E402
-from i2_helium_md.postprocess.scoring.tier2_confirmation import (  # noqa: E402
-    read_confirmation_detection,
+from i2_helium_md.postprocess.scoring.production_scores import (  # noqa: E402
+    read_production_detection,
     solvated_renormalized,
 )
 from i2_helium_md.simulation.detection_stage import load_detection_result  # noqa: E402
@@ -69,7 +69,7 @@ from scripts.post_processing.thesis.anchors import (  # noqa: E402
 # USER SETTINGS
 # ---------------------------------------------------------------------------
 
-LAWS = ("B2", "B3", "h405")
+LAWS = ("LQ", "LQ_eff", "CC")
 N_MAX = 20                          # the abundance reference ends at n = 20
 SCORE_TABLE_CSV = TABLES_ROOT / "g13_decoupled_table.csv"
 OUT_PER_N_CSV = TABLES_ROOT / "thesis_observables_per_n.csv"
@@ -110,7 +110,7 @@ def build_tables() -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     exp_n, exp_f = _solvated(ab.n, ab.ion_fraction)
     ref = {name: {int(k): float(v) for k, v in zip(ked.n, getattr(ked, name))}
            for name in ("mean_KE_eV", "median_KE_eV", "mode_KE_eV")}
-    reads = {law: read_confirmation_detection(
+    reads = {law: read_production_detection(
         load_detection_result(require_run(pool_dir(law) / "detection.npz", "gen_thesis_laws.py")), label=law)
         for law in LAWS}
 

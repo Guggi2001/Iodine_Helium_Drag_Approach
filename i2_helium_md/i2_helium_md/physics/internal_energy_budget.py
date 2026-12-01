@@ -1,4 +1,4 @@
-r"""Per-channel ``E_int`` budget bookkeeping for the I+He_n complex (Tier-2 Phase-A
+r"""Per-channel ``E_int`` budget bookkeeping for the I+He_n complex (Production Phase-A
 Slice U).
 
 Pure, stateless energetics: the closed-form ``E_int`` heating/draining increments and
@@ -35,7 +35,7 @@ no downstream slice reconstructs ``E_int`` inside the early window.
 **The f_int floor is advisory, not a constraint**: at the floor ``E_int(0) = Sigma(n*)``.
 Above it a full-shell ion is born net self-unbound (the self-bound gate holds the
 shell until cooling brings ``E_int`` below ``Sigma``; every thesis law is above it);
-a sub-floor ``f_int`` gives a self-bound start that may shed at once. Tier 2 may probe
+a sub-floor ``f_int`` gives a self-bound start that may shed at once. Production may probe
 either side -- so
 :func:`e_int_onset_eV` performs no floor check, and :func:`f_int_floor` is a diagnostic
 helper only.

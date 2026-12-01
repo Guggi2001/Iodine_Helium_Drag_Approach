@@ -63,7 +63,7 @@ def test_renders_one_log_panel_without_a_run_directory(script_module, ked_ref):
     fig = script_module.build_reference_mean_energy_figure(ked_ref)
     try:
         assert len(fig.axes) == 1
-        assert fig.axes[0].get_yscale() == "log"   # default YSCALE, as b2_2_mean_ke (a)
+        assert fig.axes[0].get_yscale() == "log"   # default YSCALE, as lq_2_mean_ke (a)
         # The panel carries the experiment series and both correlated
         # bands -- and no simulation series at all.
         labels = fig.axes[0].get_legend_handles_labels()[1]

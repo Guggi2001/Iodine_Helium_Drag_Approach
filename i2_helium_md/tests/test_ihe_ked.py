@@ -415,8 +415,8 @@ class TestRunSummaryIHeKedSections:
             plt.close("all")
 
     def test_ked_shapes_n3_range_keeps_the_legacy_tail(self):
-        # n = 3 to 2.0 eV as legacy_ked_shapes_figure (B2-3's 1.5 eV cut the
-        # legacy tail at ~1.8 eV); the other n as B2-3, n = 0 and 7 own values
+        # n = 3 to 2.0 eV as legacy_ked_shapes_figure (LQ-3's 1.5 eV cut the
+        # legacy tail at ~1.8 eV); the other n as LQ-3, n = 0 and 7 own values
         _load_run_summary_module()               # puts the repo on sys.path for scripts.*
         from scripts.post_processing.common.thesis_panels import KED_SHAPES_STYLE
         from scripts.post_processing.thesis.legacy_ked_shapes_figure import FIG_LEGACY_KED
@@ -425,7 +425,7 @@ class TestRunSummaryIHeKedSections:
         assert sorted(xlim) == list(range(8))
 
     def test_ked_shapes_page_builds_n0_to_n7(self):
-        # the run summary draws the B2-3 KED shapes (3-D P(E)) for n = 0-7,
+        # the run summary draws the LQ-3 KED shapes (3-D P(E)) for n = 0-7,
         # legend named after the run; the smoke ion fills the n = 0-2 gates
         import matplotlib.pyplot as plt
         mod = _load_run_summary_module()

@@ -1,17 +1,17 @@
 """Thesis figure: KED shapes of the legacy hard-sphere model, n = 0-3.
 
-The B2-3 figure (``tier2_b2_thesis_figure``, ``b2_3_ked_shapes``) for the
+The LQ-3 figure (``production_lq_thesis_figure``, ``lq_3_ked_shapes``) for the
 legacy collision run ``data/runs/legacy_droplet_N20000`` (hard-sphere
 Mode 3, sigma ~ v^-2, ``E_coulomb_scale`` 0.8): experiment raw + movmean vs
 simulation, 3-D P(E) on a kinetic-energy axis (the committed P(v) recipe
 through the Jacobian P(E) = P(v) / (m v), ``ked_traces``), peak-normalized,
 <E> markers, per-n range, here for n = 0-3 (2 x 2).
 
-The run has no Tier-2 detection stage: the ion checkpoint (``ion.npz``) is
+The run has no production detection stage: the ion checkpoint (``ion.npz``) is
 read directly -- ``pv_data`` takes any ``IonCheckpoint`` (the detected view
-of the B2 figures is a stand-in for one). The mass gate is the shared
+of the LQ figures is a stand-in for one). The mass gate is the shared
 ``select_final_mass_gate`` (final mass within 0.5 amu, outside the droplet).
-Data and draw layer are imported from the B2 script; nothing is re-derived.
+Data and draw layer are imported from the LQ script; nothing is re-derived.
 
 There is no committed score table for this run, so the quoted numbers are
 written next to the figure as ``legacy_ked_shapes_points.csv`` (n, ions in
@@ -49,7 +49,7 @@ DPI: int = 200
 SHOW_FIGURE: bool = False
 
 FIG_LEGACY_KED: dict = {
-    # B2-3 (FIG_B2_3) with these keys overridden
+    # LQ-3 (FIG_LQ_3) with these keys overridden
     "stem": "legacy_ked_shapes",
     "n_values": (0, 1, 2, 3),
     "ncols": 2,
@@ -57,7 +57,7 @@ FIG_LEGACY_KED: dict = {
     "sim": dict(color=LEGACY_COLOR),
     "sim_label": "Hard-sphere model",
     # n = 0: exp. 3-D columns NaN below 0.4 eV (Abel-centre spike), end at the
-    # 6.1 eV edge of the speed window; n = 3 widened past B2-3's 1.5 eV so the
+    # 6.1 eV edge of the speed window; n = 3 widened past LQ-3's 1.5 eV so the
     # legacy tail (to ~1.8 eV) is not cut
     "e_xlim_by_n": {0: (0.0, 6.0), 1: (0.0, 3.5), 2: (0.0, 2.5), 3: (0.0, 2.0)},
 }
@@ -74,21 +74,21 @@ import matplotlib.pyplot as plt  # noqa: E402
 from i2_helium_md.postprocess import load_ihe_ked_reference  # noqa: E402
 from i2_helium_md.simulation.run_directory import RunDirectory  # noqa: E402
 from i2_helium_md.presets import require_run  # noqa: E402
-from scripts.post_processing.thesis.tier2_b2_thesis_figure import (  # noqa: E402
-    FIG_B2_3,
+from scripts.post_processing.thesis.production_lq_thesis_figure import (  # noqa: E402
+    FIG_LQ_3,
     PvData,
-    build_b2_3,
+    build_lq_3,
     pv_data,
 )
 
 
 def legacy_style() -> dict:
-    """``FIG_B2_3`` with the legacy overrides (one level, as ``merged_style``)."""
-    return FIG_B2_3 | FIG_LEGACY_KED
+    """``FIG_LQ_3`` with the legacy overrides (one level, as ``merged_style``)."""
+    return FIG_LQ_3 | FIG_LEGACY_KED
 
 
 def legacy_panels(ion, ked_ref, n_values) -> list[PvData]:
-    """The B2-3 panels of an ion checkpoint (3-D representation)."""
+    """The LQ-3 panels of an ion checkpoint (3-D representation)."""
     return [pv_data(ion, IHE_KED_REFERENCE_DIR, ked_ref, n, "3d") for n in n_values]
 
 
@@ -111,7 +111,7 @@ def main() -> int:
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     with plt.rc_context(FIG_RC):                  # thesis_style font (Palatino)
-        fig = build_b2_3(panels, st)
+        fig = build_lq_3(panels, st)
         for ext in FORMATS:
             path = OUT_DIR / f"{st['stem']}.{ext}"
             fig.savefig(path, dpi=DPI)

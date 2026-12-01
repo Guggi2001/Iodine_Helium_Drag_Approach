@@ -1,10 +1,10 @@
-"""Shared style of the Tier-2 thesis figures (``data/figures/thesis_results_discussion/``).
+"""Shared style of the production thesis figures (``data/figures/thesis_results_discussion/``).
 
 One palette, font and size for every thesis figure script
-(``tier2_g13_shed_timing``, ``tier2_g6_chord_map``, ``tier2_b2_thesis_figure``):
+(``production_g13_shed_timing``, ``production_g6_chord_map``, ``production_lq_thesis_figure``):
 
 * simulation colours are samples of matplotlib's ``viridis`` (hex =
-  ``viridis(x)``, x in the key; B2 blue 0.30); the experiment is one warm
+  ``viridis(x)``, x in the key; LQ blue 0.30); the experiment is one warm
   accent outside viridis, so measurement and model never share a hue; time
   and literature reference marks are black / grey;
 * text and math in Palatino (the thesis font) via ``FIG_RC``, applied with
@@ -24,19 +24,19 @@ VIRIDIS: dict[float, str] = {             # viridis(x) as hex
     0.50: "#21918c", 0.60: "#22a884", 0.70: "#44bf70", 0.85: "#9bd93c",
     1.00: "#fde725",
 }
-SIM_COLOR: str = VIRIDIS[0.30]            # production law B2 (simulation)
-CONTRAST_COLOR: str = VIRIDIS[0.70]       # contrast law h405 / second simulation series
-B3_COLOR: str = VIRIDIS[0.50]             # effective high-tail variant B3 (between B2 and h405)
+SIM_COLOR: str = VIRIDIS[0.30]            # production law LQ (simulation)
+CONTRAST_COLOR: str = VIRIDIS[0.70]       # contrast law CC / second simulation series
+LQ_EFF_COLOR: str = VIRIDIS[0.50]             # effective high-tail variant LQ_eff (between LQ and CC)
 LEGACY_COLOR: str = VIRIDIS[0.10]         # legacy hard-sphere model (thesis_legacy figures)
 EXP_COLOR: str = "#b2182b"                # experiment: crimson, outside viridis
 
 # Law names as printed in the thesis figures. Keys are the repo / file-name
-# labels (B2, B3, h405 stay in code, run dirs and file stems; they are
+# labels (LQ, LQ_eff, CC stay in code, run dirs and file stems; they are
 # historical); values are what a reader sees.
 THESIS_NAMES: dict[str, str] = {
-    "B2": "LQ",                           # production law: linear-quadratic ridge, c 1.6
-    "B3": r"LQ$_\mathrm{eff}$",           # effective high-tail variant of LQ
-    "h405": r"CC$_{5.4}$",                # re-landed contrast law: capped cubic, v_c 5.40 A/ps
+    "LQ": "LQ",                           # production law: linear-quadratic ridge, c 1.6
+    "LQ_eff": r"LQ$_\mathrm{eff}$",           # effective high-tail variant of LQ
+    "CC": r"CC$_{5.4}$",                # re-landed contrast law: capped cubic, v_c 5.40 A/ps
 }
 LIT_COLOR: str = "0.55"                   # literature marks, shaded windows
 

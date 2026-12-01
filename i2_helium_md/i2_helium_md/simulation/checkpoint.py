@@ -59,7 +59,7 @@ from ..physics.constants import MASS_HE_AMU, MASS_I_ION_AMU, U
 #          * droplet_radii_angstrom (2N,)   -- droplet radius per atom
 #          * mass_history_kg        (2N, T) -- mass over time (helium
 #                                              attaches OR sheds; NOT
-#                                              monotone under the Tier-1a
+#                                              monotone under the anchored-schedule
 #                                              anchored_discrete scenario)
 #          * E_dissip_eV            (2N, T) -- cumulative energy dissipated
 #                                              per atom (matches neutral)
@@ -78,7 +78,7 @@ from ..physics.constants import MASS_HE_AMU, MASS_I_ION_AMU, U
 #        averaged over the colliding atoms in each stored step. NaN
 #        in any row where no collision happened in that stored step.
 #          * temperature_diagnostic (T, 3)
-#   6 -- Tier-1a mass-dynamics. The mass-transfer channel now covers He
+#   6 -- anchored-schedule mass-dynamics. The mass-transfer channel now covers He
 #        shedding (anchored_discrete), not only attachment, so:
 #          * RENAME E_mass_attach_defect_eV -> E_mass_transfer_eV (same
 #            (2N, T); positive for continuous-velocity shedding).
@@ -89,14 +89,14 @@ from ..physics.constants import MASS_HE_AMU, MASS_I_ION_AMU, U
 #        Back-compat: load_ion_checkpoint migrates legacy v5 files (maps the
 #        renamed field, synthesizes n_shell from mass_history_kg, defaults
 #        mass_scenario='fixed') so existing v5 ion.npz run dirs still load.
-#   7 -- Tier-2 internal-energy reservoir (Phase C Slice X):
+#   7 -- production internal-energy reservoir (Phase C Slice X):
 #          * ADD E_int_eV (2N, T) -- per-atom internal energy [eV]; all-zero
 #            under fixed / anchored_discrete, evolved by the biphasic
 #            generative driver via the S1/S2/K1/K2 budget.
 #        Back-compat: the migration shim is a stepwise cascade (v5->v6->v7);
 #        the v6->v7 arm synthesizes an all-zero E_int_eV and emits a
 #        UserWarning that the file predates the reservoir.
-#   8 -- Tier-2 atlas (C) design (OQ-E: granted-scoped to exactly THREE
+#   8 -- production atlas (C) design (OQ-E: granted-scoped to exactly THREE
 #        per-ion static fields; scope creep re-opens the OQ):
 #          * ADD ce_channel     (2N,) int   -- CE channel code (-1 none /
 #            0 single / 1 Q2 / 2 Q3 / 3 q3_partner; sampling/ce_channels.py)
@@ -198,8 +198,8 @@ class IonCheckpoint:
     * ``E_kin_eV``           : (2 * num_molecules, num_steps)  eV (per-atom)
     * ``E_pot_eV``           : (2 * num_molecules, num_steps)  eV (per-atom)
     * ``E_dissip_eV``        : (2 * num_molecules, num_steps)  eV (per-atom, cumulative)
-    * ``E_mass_transfer_eV`` : (2 * num_molecules, num_steps) eV (per-atom, cumulative; mass-transfer bookkeeping, positive for Tier-1a continuous-velocity shedding; formerly ``E_mass_attach_defect_eV``)
-    * ``E_int_eV``           : (2 * num_molecules, num_steps) eV (per-atom; the Tier-2 internal-energy reservoir added at schema v7. All-zero for ``fixed`` runs and for v6-origin files migrated on load; evolves only under the ``biphasic`` generative driver via the S1/S2/K1/K2 budget)
+    * ``E_mass_transfer_eV`` : (2 * num_molecules, num_steps) eV (per-atom, cumulative; mass-transfer bookkeeping, positive for anchored-schedule continuous-velocity shedding; formerly ``E_mass_attach_defect_eV``)
+    * ``E_int_eV``           : (2 * num_molecules, num_steps) eV (per-atom; the production internal-energy reservoir added at schema v7. All-zero for ``fixed`` runs and for v6-origin files migrated on load; evolves only under the ``biphasic`` generative driver via the S1/S2/K1/K2 budget)
     * ``n_shell``            : (2 * num_molecules, num_steps) int-valued (per-atom He-shell count over time; constant under ``fixed``, genuine channel-written state under ``biphasic``)
     * ``mass_scenario``      : scalar str                     (the run's mass scenario tag: ``fixed`` / ``biphasic``)
     * ``b_ion_outside``      : (num_molecules,) bool           True if ion exited droplet
@@ -213,11 +213,11 @@ class IonCheckpoint:
         ``diagnostic_array`` accumulator in
         ``vmi_sim_3d_ion_propa.m:683``.
 
-    Schema v6 differs from v5 by the Tier-1a mass-dynamics changes: it
+    Schema v6 differs from v5 by the anchored-schedule mass-dynamics changes: it
     renames ``E_mass_attach_defect_eV`` to ``E_mass_transfer_eV`` (the
     channel now also covers shedding), adds ``n_shell`` and the
     ``mass_scenario`` tag, and drops the non-decreasing-mass assumption.
-    Schema v7 adds the Tier-2 ``E_int_eV`` internal-energy reservoir.
+    Schema v7 adds the production ``E_int_eV`` internal-energy reservoir.
     Schema v8 (the current version) adds the three (C)-design per-ion static
     fields granted under OQ-E:
 
@@ -375,7 +375,7 @@ def _migrate_ion_checkpoint(
     up to the current schema (v5 -> v6 -> v7 -> v8); the arms are chained (each
     falls through to the next) rather than exclusive.
 
-    **v5 -> v6** (the Tier-1a mass-dynamics bump):
+    **v5 -> v6** (the anchored-schedule mass-dynamics bump):
 
     * maps ``E_mass_attach_defect_eV`` -> ``E_mass_transfer_eV`` (the
       mass-transfer channel now also covers shedding; the array is
@@ -386,9 +386,9 @@ def _migrate_ion_checkpoint(
       construction. For a legacy fixed-mass run this is constant
       (~19 He at ``m_eff``);
     * defaults ``mass_scenario`` to ``"fixed"`` (every existing v5 run is
-      a fixed / Tier-0 run).
+      a fixed / calibration run).
 
-    **v6 -> v7** (the Tier-2 internal-energy reservoir): synthesizes an
+    **v6 -> v7** (the production internal-energy reservoir): synthesizes an
     all-zero ``E_int_eV`` (same shape as ``E_mass_transfer_eV``) because the
     file predates the reservoir, and emits a ``UserWarning`` recording that
     provenance. A file that predates ``E_int`` is 4-term-equivalent: an
@@ -417,7 +417,7 @@ def _migrate_ion_checkpoint(
                 np.asarray(raw["E_mass_transfer_eV"], dtype=float)
             )
             warnings.warn(
-                "ion checkpoint predates the Tier-2 E_int internal-energy "
+                "ion checkpoint predates the production E_int internal-energy "
                 "reservoir (schema v6); synthesizing an all-zero E_int_eV. "
                 "The energy-ledger closure for this file stays 4-term-"
                 "equivalent.",

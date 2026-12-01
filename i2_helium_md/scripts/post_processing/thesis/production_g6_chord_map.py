@@ -1,8 +1,8 @@
-"""G6 chord-map figure (THESIS_FINAL_GOALS.md G6 (tag thesis-final)): chord -> (n, KE) at B2.
+"""G6 chord-map figure (THESIS_FINAL_GOALS.md G6 (tag thesis-final)): chord -> (n, KE) at LQ.
 
-Three panels, per ion at the thesis production law B2 (pooled s1-s6), written
-twice: ``g6_chord_map_b2_only`` (B2 alone) and ``g6_chord_map_with_h405`` (the
-contrast law h405 overlaid in every panel, on the same chord bins).
+Three panels, per ion at the thesis production law LQ (pooled s1-s6), written
+twice: ``g6_chord_map_lq_only`` (LQ alone) and ``g6_chord_map_with_cc`` (the
+contrast law CC overlaid in every panel, on the same chord bins).
 
 Both laws use ``self_bound_gate_release="decoupled"`` (docs/physics.md §4):
 the self-bound gate is lifted wherever the ion is outside the droplet
@@ -17,11 +17,11 @@ Binned curves in (a) / (b) are plotted at the mean chord of each bin's ions.
 (b) detected KE [eV] vs chord, n = 1 ions highlighted, bare ions marked
     (co-moving sheds keep the speed); one binned mean KE per law over all
     scored ions: across the bare / n = 1 edge the speed is continuous and
-    the KE step is only m(I+)/m(I+He) ~ 0.97. The B2 n = 1 window (chord
+    the KE step is only m(I+)/m(I+He) ~ 0.97. The LQ n = 1 window (chord
     q05-q95 of the n = 1 ions) shaded, experimental KE1 mean / median as
     horizontal lines;
 (c) chord distribution: geometry reweights the chord axis only; the law
-    does not enter (B2 and the re-landed h405 share seeds and sampler, so
+    does not enter (LQ and the re-landed CC share seeds and sampler, so
     their chords coincide ion by ion).
 
 Chord = straight path from the birth point along the explosion axis to the
@@ -30,9 +30,9 @@ edge). "Scored" = the detection stage's ``detected_mask``.
 
 Runs no MD.
 
-Also writes the G7 numbers (from the decoupled B2 read: n = 1 window, KE1
+Also writes the G7 numbers (from the decoupled LQ read: n = 1 window, KE1
 spread, KE slope along the chord) to ``data/runs/h2b_forward_model/g6_chord_stats.csv`` and the KE
-width at fixed n = 1-6 (model vs experiment, IQR / median; the B2-3 KED
+width at fixed n = 1-6 (model vs experiment, IQR / median; the LQ-3 KED
 panels) to ``g7_ke_width.csv``. Experimental quantiles come from the
 unsmoothed 3-D P(E) of the corrected (v2, G12) ``IHe_KED_curves_n{n}.csv``
 (dE-weighted). They do not reproduce the reference median column exactly
@@ -40,13 +40,13 @@ unsmoothed 3-D P(E) of the corrected (v2, G12) ``IHe_KED_curves_n{n}.csv``
 applies cuts not re-done here), so only the relative width is taken from
 them; central values stay the reference columns.
 
-Writes ``data/figures/thesis_results_discussion/g6_chord_map_b2_only.jpg`` and
-``g6_chord_map_with_h405.jpg`` (not committed). Colours follow
-``thesis_style`` (experiment crimson, B2 / h405 viridis).
+Writes ``data/figures/thesis_results_discussion/g6_chord_map_lq_only.jpg`` and
+``g6_chord_map_with_cc.jpg`` (not committed). Colours follow
+``thesis_style`` (experiment crimson, LQ / CC viridis).
 
 Usage::
 
-    python scripts/post_processing/thesis/tier2_g6_chord_map.py
+    python scripts/post_processing/thesis/production_g6_chord_map.py
 """
 
 from __future__ import annotations
@@ -111,13 +111,13 @@ KED_CURVE_TEMPLATE = IHE_KED_REFERENCE_CSV.parent / "IHe_KED_curves_n{n}.csv"
 WIDTH_N = (1, 2, 3, 4, 5, 6)
 SUPPRESSED = "suppressed"
 # shared thesis palette (thesis_style); experiment = thesis_style.EXP_COLOR
-STYLE = {"B2": dict(color=SIM_COLOR, ls="-"),
-         "h405": dict(color=CONTRAST_COLOR, ls="-")}
+STYLE = {"LQ": dict(color=SIM_COLOR, ls="-"),
+         "CC": dict(color=CONTRAST_COLOR, ls="-")}
 BARE_COLOR = VIRIDIS[0.00]
-N1_COLOR = VIRIDIS[1.00]                               # on top of the B2 cloud
+N1_COLOR = VIRIDIS[1.00]                               # on top of the LQ cloud
 FIG_HEIGHT_IN = 5.4
-NAMES = {k: THESIS_NAMES[k] for k in ("B2", "h405")}   # printed names (B2 -> LQ, h405 -> CC5.4)
-VARIANTS = (("g6_chord_map_b2_only", False), ("g6_chord_map_with_h405", True))
+NAMES = {k: THESIS_NAMES[k] for k in ("LQ", "CC")}   # printed names (CC prints as CC5.4)
+VARIANTS = (("g6_chord_map_lq_only", False), ("g6_chord_map_with_cc", True))
 
 
 def _binned_from_ions(d: dict[str, np.ndarray]) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -199,7 +199,7 @@ def _exp_quartiles(n: int) -> tuple[float, float, float]:
 
 
 def _width_rows(d: dict[str, np.ndarray], ked) -> list[dict[str, float]]:
-    """KE width at fixed n: model (B2 per ion) vs experiment, IQR / median."""
+    """KE width at fixed n: model (LQ per ion) vs experiment, IQR / median."""
     s = d["scored"] & np.isfinite(d["ke"])
     rows = []
     for n in WIDTH_N:
@@ -220,18 +220,18 @@ def _width_rows(d: dict[str, np.ndarray], ked) -> list[dict[str, float]]:
 def main() -> int:
     warnings.simplefilter("ignore", RuntimeWarning)   # documented pairing warning
     ked = load_ihe_ked_reference(IHE_KED_REFERENCE_CSV)
-    b2, h405 = _decoupled_read("B2"), _decoupled_read("h405")
-    binned = {"B2": _binned_from_ions(b2), "h405": _binned_from_ions(h405)}
+    lq, CC = _decoupled_read("LQ"), _decoupled_read("CC")
+    binned = {"LQ": _binned_from_ions(lq), "CC": _binned_from_ions(CC)}
 
-    stats = _g7_stats(b2)
+    stats = _g7_stats(lq)
     stats["exp_KE1_sigma_eV"] = _exp_ke1(ked)[2]
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     with STATS_CSV.open("w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=["arm", *stats])
         w.writeheader()
-        w.writerow({"arm": "B2", **stats})
+        w.writerow({"arm": "LQ", **stats})
     print(f"CSV -> {STATS_CSV}")
-    width = _width_rows(b2, ked)
+    width = _width_rows(lq, ked)
     with WIDTH_CSV.open("w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(width[0]))
         w.writeheader()
@@ -245,9 +245,9 @@ def main() -> int:
 
     ke1 = _exp_ke1(ked)[:2]
     win = (stats["n1_chord_q05_A"], stats["n1_chord_q95_A"])
-    for stem, with_h405 in VARIANTS:
+    for stem, with_cc in VARIANTS:
         with plt.rc_context(FIG_RC):       # g13 thesis font (Palatino)
-            fig = _draw(b2, h405 if with_h405 else None, binned, win, ke1)
+            fig = _draw(lq, CC if with_cc else None, binned, win, ke1)
             jpg = OUT_DIR / f"{stem}.jpg"
             fig.savefig(jpg, dpi=200, pil_kwargs={"quality": 95})   # high quality: fine scatter dots
         print(f"figure -> {jpg}")
@@ -256,23 +256,23 @@ def main() -> int:
     return 0
 
 
-def _draw(b2: dict[str, np.ndarray], h405: dict[str, np.ndarray] | None,
+def _draw(lq: dict[str, np.ndarray], CC: dict[str, np.ndarray] | None,
           binned: dict[str, tuple[np.ndarray, np.ndarray, np.ndarray]],
           win: tuple[float, float], ke1: tuple[float, float], *,
           sim_name: str | None = None) -> plt.Figure:
     """The three-panel chord map plus a shared legend cell, at thesis text
-    width (G13 decoupled reads); ``h405 = None`` leaves
+    width (G13 decoupled reads); ``CC = None`` leaves
     the overlay out. Panel (b) draws one binned mean KE per law.
-    ``sim_name`` replaces the printed name of the ``b2`` arm (``None``: LQ)."""
-    names = {**NAMES, **({"B2": sim_name} if sim_name else {})}
-    arms = ("B2",) if h405 is None else ("B2", "h405")
-    s = b2["scored"] & np.isfinite(b2["ke"])
+    ``sim_name`` replaces the printed name of the ``lq`` arm (``None``: LQ)."""
+    names = {**NAMES, **({"LQ": sim_name} if sim_name else {})}
+    arms = ("LQ",) if CC is None else ("LQ", "CC")
+    s = lq["scored"] & np.isfinite(lq["ke"])
     idx = np.flatnonzero(s)
     rng = np.random.default_rng(SCATTER_SEED)
     if idx.size > SCATTER_MAX:
         idx = np.sort(rng.choice(idx, SCATTER_MAX, replace=False))
-    is1 = b2["n"][idx] == 1
-    isS = b2["n"][idx] == 0
+    is1 = lq["n"][idx] == 1
+    isS = lq["n"][idx] == 0
     lo, hi = CHORD_RANGE_A
 
     # thesis text width (as g13): (a) chord -> n, (b) chord -> KE, (c) chord
@@ -285,26 +285,26 @@ def _draw(b2: dict[str, np.ndarray], h405: dict[str, np.ndarray] | None,
     line = dict(marker="o", ms=3, lw=1.3)
 
     for a in (axn, axk, axc):
-        a.axvspan(*win, color="0.92", zorder=0, lw=0, label=f"{names['B2']} $n = 1$ window (q05–q95)")
+        a.axvspan(*win, color="0.92", zorder=0, lw=0, label=f"{names['LQ']} $n = 1$ window (q05–q95)")
     jit = rng.uniform(-0.25, 0.25, idx.size)
-    axn.scatter(b2["chord"][idx][~isS], b2["n_scorer"][idx][~isS] + jit[~isS],
-                s=2, alpha=0.25, color=STYLE["B2"]["color"], lw=0, rasterized=True)
-    axn.scatter(b2["chord"][idx][isS], b2["n_scorer"][idx][isS] + jit[isS], s=2,
+    axn.scatter(lq["chord"][idx][~isS], lq["n_scorer"][idx][~isS] + jit[~isS],
+                s=2, alpha=0.25, color=STYLE["LQ"]["color"], lw=0, rasterized=True)
+    axn.scatter(lq["chord"][idx][isS], lq["n_scorer"][idx][isS] + jit[isS], s=2,
                 alpha=0.35, color=BARE_COLOR, lw=0, rasterized=True,
-                label=names["B2"] + r" bare $\mathrm{I}^+$ (shell boiled off outside)")
+                label=names["LQ"] + r" bare $\mathrm{I}^+$ (shell boiled off outside)")
     for arm in arms:
         x, y, _ = binned[arm]
         axn.plot(x, y, **line, **STYLE[arm], label=f"{names[arm]} binned mean")
     axn.set(xlim=CHORD_RANGE_A, ylim=(-0.7, 18), xlabel=xlabel, ylabel="Scored $n$")
     axn.yaxis.set_major_locator(MaxNLocator(integer=True))   # n is an integer
 
-    axk.scatter(b2["chord"][idx][isS], b2["ke"][idx][isS], s=2, alpha=0.35,
+    axk.scatter(lq["chord"][idx][isS], lq["ke"][idx][isS], s=2, alpha=0.35,
                 color=BARE_COLOR, lw=0, rasterized=True)
     rest = ~is1 & ~isS
-    axk.scatter(b2["chord"][idx][rest], b2["ke"][idx][rest], s=2, alpha=0.2,
-                color=STYLE["B2"]["color"], lw=0, rasterized=True, label=names["B2"] + r" ions, $n \geq 2$")
-    axk.scatter(b2["chord"][idx][is1], b2["ke"][idx][is1], s=3, alpha=0.6,
-                color=N1_COLOR, lw=0, rasterized=True, label=f"{names['B2']} ions, $n = 1$")
+    axk.scatter(lq["chord"][idx][rest], lq["ke"][idx][rest], s=2, alpha=0.2,
+                color=STYLE["LQ"]["color"], lw=0, rasterized=True, label=names["LQ"] + r" ions, $n \geq 2$")
+    axk.scatter(lq["chord"][idx][is1], lq["ke"][idx][is1], s=3, alpha=0.6,
+                color=N1_COLOR, lw=0, rasterized=True, label=f"{names['LQ']} ions, $n = 1$")
     for arm in arms:
         x, _, y = binned[arm]
         axk.plot(x, y, **line, **STYLE[arm])
@@ -316,12 +316,12 @@ def _draw(b2: dict[str, np.ndarray], h405: dict[str, np.ndarray] | None,
     axk.set(xlim=CHORD_RANGE_A, ylim=(0, 1.4), xlabel=xlabel, ylabel="Detected KE / eV")
 
     edges = np.arange(lo, hi + HIST_BIN_A, HIST_BIN_A)
-    axc.hist(b2["chord"], bins=edges, density=True, histtype="step", lw=1.2,
-             **STYLE["B2"], label=f"{names['B2']} chord distribution ($N = {b2['chord'].size}$)")
-    if h405 is not None:   # coincides with B2 bin for bin: dash-dot keeps B2 visible
-        axc.hist(h405["chord"], bins=edges, density=True, histtype="step", lw=1.2,
-                 **{**STYLE["h405"], "ls": "-."},
-                 label=f"{names['h405']} chord distribution ($N = {h405['chord'].size}$)")
+    axc.hist(lq["chord"], bins=edges, density=True, histtype="step", lw=1.2,
+             **STYLE["LQ"], label=f"{names['LQ']} chord distribution ($N = {lq['chord'].size}$)")
+    if CC is not None:   # coincides with LQ bin for bin: dash-dot keeps LQ visible
+        axc.hist(CC["chord"], bins=edges, density=True, histtype="step", lw=1.2,
+                 **{**STYLE["CC"], "ls": "-."},
+                 label=f"{names['CC']} chord distribution ($N = {CC['chord'].size}$)")
     axc.set_ylim(0, 1.1 * axc.get_ylim()[1])
     axc.set(xlim=CHORD_RANGE_A, xlabel=xlabel, ylabel=r"Probability density / Å$^{-1}$")
 

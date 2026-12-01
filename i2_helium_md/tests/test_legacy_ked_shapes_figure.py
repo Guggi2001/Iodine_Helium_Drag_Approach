@@ -1,7 +1,7 @@
-"""``legacy_ked_shapes_figure.py`` -- B2-3 on a legacy ion checkpoint, n = 0-3.
+"""``legacy_ked_shapes_figure.py`` -- LQ-3 on a legacy ion checkpoint, n = 0-3.
 
-The script reuses the B2 data and draw layer (recipe parity is locked in
-``test_tier2_b2_thesis_figure``); here: the legacy overrides (panels, ranges,
+The script reuses the LQ data and draw layer (recipe parity is locked in
+``test_production_lq_thesis_figure``); here: the legacy overrides (panels, ranges,
 colour, legend name), that ``pv_data`` reads a plain ``IonCheckpoint`` (no
 detection stage), and the points rows. Synthetic checkpoint, committed ihe_ked
 reference, Agg backend, figures closed, nothing written to disk.
@@ -85,17 +85,17 @@ def ked_ref():
 
 
 class TestSettings:
-    def test_legacy_overrides_on_b2_3(self, mod):
+    def test_legacy_overrides_on_lq_3(self, mod):
         st = mod.legacy_style()
         assert st["n_values"] == (0, 1, 2, 3)
         assert st["sim_label"] == "Hard-sphere model"
         assert st["sim"]["color"] == mod.LEGACY_COLOR
         assert set(st["e_xlim_by_n"]) == set(st["n_values"])
-        # the B2-3 recipe keys are inherited, not redefined
+        # the LQ-3 recipe keys are inherited, not redefined
         for key in ("representation", "x_axis", "e_min_eV", "ylim"):
-            assert st[key] == mod.FIG_B2_3[key]
+            assert st[key] == mod.FIG_LQ_3[key]
 
-    def test_legacy_colour_is_not_the_b2_colour(self, mod):
+    def test_legacy_colour_is_not_the_lq_colour(self, mod):
         from scripts.post_processing.common.thesis_style import SIM_COLOR
         assert mod.LEGACY_COLOR != SIM_COLOR
 
@@ -118,7 +118,7 @@ class TestFigure:
 
     def test_four_panels_with_legacy_ranges_and_label(self, mod, ion, ked_ref):
         st = mod.legacy_style()
-        fig = mod.build_b2_3(mod.legacy_panels(ion, ked_ref, st["n_values"]), st)
+        fig = mod.build_lq_3(mod.legacy_panels(ion, ked_ref, st["n_values"]), st)
         try:
             axes = fig.axes
             assert len(axes) == 4

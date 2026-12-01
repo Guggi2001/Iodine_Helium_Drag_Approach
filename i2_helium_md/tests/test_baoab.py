@@ -267,7 +267,7 @@ class TestGateOff:
 
 
 # ===========================================================================
-# Noise dormant at Tier 0
+# Noise dormant at calibration
 # ===========================================================================
 class TestNoiseDormant:
     def test_T_eff_zero_draws_no_rng_and_is_deterministic(self):

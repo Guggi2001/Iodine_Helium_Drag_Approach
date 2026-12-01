@@ -31,9 +31,9 @@ from scripts.post_processing.common.thesis_style import EXP_COLOR, TEXTWIDTH_IN 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS_DIR = PROJECT_ROOT / "data" / "reference" / "scripts"
 N_MAX = 20    # largest n of integrated_i_he_abundance.csv
-TIER0_SCORES_CSV = (
+CALIBRATION_SCORES_CSV = (
     PROJECT_ROOT / "data" / "figures" / "thesis_microscopic_calibration"
-    / "tier0_B2_B3_h405_scores.csv"
+    / "calibration_LQ_LQ_eff_CC_scores.csv"
 )
 
 
@@ -56,11 +56,11 @@ def histogram() -> ModuleType:
 
 
 class TestTddftReference:
-    def test_exit_bound_is_the_committed_tier0_value(self, tddft):
-        with open(TIER0_SCORES_CSV, newline="", encoding="utf-8") as fh:
+    def test_exit_bound_is_the_committed_calibration_value(self, tddft):
+        with open(CALIBRATION_SCORES_CSV, newline="", encoding="utf-8") as fh:
             committed = float(next(csv.DictReader(fh))["v_exit_atom1_Aps"])
         bound = tddft.exit_speed_bound_Aps(load_hedft_trajectory(tddft.HEDFT_9A_PATH))
-        # same data and window as the Tier-0 scoring; only CSV rounding may differ
+        # same data and window as the calibration scoring; only CSV rounding may differ
         assert bound == pytest.approx(committed, rel=1e-9)
 
     def test_exit_bound_rejects_an_empty_window(self, tddft, monkeypatch):

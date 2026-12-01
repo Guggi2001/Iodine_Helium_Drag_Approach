@@ -61,7 +61,7 @@ def _constant_coeffs(*, a=13.86, b=2.58, m_eff=_M_EFF, binding=0.3) -> DragCoeff
 
 
 def _form_coeffs(form: str, coefficients: dict, *, binding=0.3) -> DragCoefficients:
-    """A constant-mass bundle of an arbitrary realised form (docs/calibration.md (Tier-0 ridge))."""
+    """A constant-mass bundle of an arbitrary realised form (docs/calibration.md (Calibration ridge))."""
     return DragCoefficients(
         form=form,
         coefficients=coefficients,
@@ -116,7 +116,7 @@ class TestExistingPresetsUnaffected:
 
 
 # ---------------------------------------------------------------------------
-# Guard: per-form dissipativity (§3.3, relaxed to a >= 0 per docs/calibration.md (Tier-0 ridge))
+# Guard: per-form dissipativity (§3.3, relaxed to a >= 0 per docs/calibration.md (Calibration ridge))
 # ---------------------------------------------------------------------------
 class TestDissipativityGuard:
     def test_linear_cubic_positive_a_passes(self):
@@ -129,7 +129,7 @@ class TestDissipativityGuard:
             check_drag_config(cfg)
 
     def test_linear_cubic_zero_a_positive_b_passes(self):
-        # docs/calibration.md (Tier-0 ridge) pure-cubic variant: gamma = g*b*v^2 >= 0 vanishes only
+        # docs/calibration.md (Calibration ridge) pure-cubic variant: gamma = g*b*v^2 >= 0 vanishes only
         # at v = 0 where no energy can be added -> strictly dissipative.
         cfg = _drag_cfg(drag_coefficients=_constant_coeffs(a=0.0, b=2.58))
         check_drag_config(cfg)
@@ -149,7 +149,7 @@ class TestDissipativityGuard:
 
 
 # ---------------------------------------------------------------------------
-# Guard: §10.3 dissipativity arms for the form-phase families (docs/calibration.md (Tier-0 ridge))
+# Guard: §10.3 dissipativity arms for the form-phase families (docs/calibration.md (Calibration ridge))
 # ---------------------------------------------------------------------------
 class TestFormPhaseDissipativityGuard:
     def _cfg(self, form, coefficients):
@@ -186,7 +186,7 @@ class TestFormPhaseDissipativityGuard:
 
 # ---------------------------------------------------------------------------
 # Guard: capped_cubic dissipativity + adjudicated-tail restriction
-# (Tier-2 Addendum I §I.10 Slice T1: b > 0, v_c > 0; tail range widened to
+# (Production Addendum I §I.10 Slice T1: b > 0, v_c > 0; tail range widened to
 # -4 <= p_tail <= 0 by the §3.5h low-n-KE-axis adjudication, 2026-07-29 —
 # the Step-1c set {0, -1} is a subset)
 # ---------------------------------------------------------------------------
@@ -379,7 +379,7 @@ class TestBindingPairingGuard:
         check_drag_config(cfg)
 
     def test_rewired_drag_presets_validate_silently(self):
-        # Method-B re-wiring (docs/calibration.md (Tier-0 ridge), 2026-06-12): the presets carry the
+        # Method-B re-wiring (docs/calibration.md (Calibration ridge), 2026-06-12): the presets carry the
         # stamped shared_pure_cubic bundle and wire its jointly calibrated
         # binding into binding_energy_I_ion_eV, so the §6.5.1 pairing passes
         # with no escape hatch and no warning (warnings escalate to errors
@@ -446,7 +446,7 @@ class TestLoader:
 
 # ---------------------------------------------------------------------------
 # Method-B (trajectory_matching) loader mode -- legacy files load unchanged,
-# Method-B files must carry the joint-calibration provenance (docs/calibration.md (Tier-0 ridge))
+# Method-B files must carry the joint-calibration provenance (docs/calibration.md (Calibration ridge))
 # ---------------------------------------------------------------------------
 _LEGACY_JSON = {
     "a": 1.0, "b": 2.0, "a_err": 0.1, "b_err": 0.1, "meff_amu": _M_EFF,
@@ -511,7 +511,7 @@ class TestLoaderMethodB:
 
 
 # ---------------------------------------------------------------------------
-# Form-generic loader (docs/calibration.md (Tier-0 ridge)): per-form keys, legacy contract intact
+# Form-generic loader (docs/calibration.md (Calibration ridge)): per-form keys, legacy contract intact
 # ---------------------------------------------------------------------------
 _METHOD_B_PROVENANCE = {
     k: _METHOD_B_JSON[k]
@@ -629,7 +629,7 @@ class TestDragPresets:
         cfg = preset()
         assert cfg.drag_coefficients is not None
         assert cfg.drag_coefficients.form == LINEAR_CUBIC
-        # Re-wired (docs/calibration.md (Tier-0 ridge)): both presets carry the one shared
+        # Re-wired (docs/calibration.md (Calibration ridge)): both presets carry the one shared
         # pure-cubic Method-B bundle (a = 0 exactly) with its stamped binding
         # wired into the config -- the §6.5.1 identity holds by construction.
         assert cfg.drag_coefficients.extraction_method == "trajectory_matching"

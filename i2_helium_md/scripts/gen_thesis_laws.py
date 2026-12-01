@@ -1,4 +1,4 @@
-"""Run the thesis laws B2 ("LQ" in the thesis), B3 and h405: members, pool, score.
+"""Run the thesis laws LQ, LQ_eff and CC: members, pool, score.
 
 Set the options below, then: ``python scripts/gen_thesis_laws.py``.
 
@@ -44,7 +44,7 @@ from i2_helium_md import presets  # noqa: E402
 # =============================================================================
 # USER SETTINGS
 # =============================================================================
-LAWS = ("B2", "B3", "h405")
+LAWS = ("LQ", "LQ_eff", "CC")
 MEMBERS = "all"                              # or a list such as ["s1"]; a subset is not pooled
 RUN_SIZE = "production"                      # "smoke": N = 20, 1 ps, pooled under smoke/, no score
 CONCURRENCY = 2                              # members at a time

@@ -1,9 +1,9 @@
 """Form-U dissociation ladder ``D_0(n)`` and the integrated self-bound gate
-threshold ``Sigma(n)`` for the I+He_n complex (Tier-2 Phase-A Slice L).
+threshold ``Sigma(n)`` for the I+He_n complex (Production Phase-A Slice L).
 
 Pure, stateless energetics: no physics state, no RNG, no integrator, no mass and
 no velocity (Phase A is mass-agnostic; the friction/force-coefficient ``gamma`` is
-never touched here). This is the Tier-2 analog of the Tier-1a ``shell_schedule.py``
+never touched here). This is the production analog of the anchored-schedule ``shell_schedule.py``
 "first, fully-independent build unit" -- everything stateful (the pickup /
 evaporation channels, Phase B) and composed (the generative driver, Phase C)
 *consumes* this module and lives later.
@@ -24,7 +24,7 @@ cliff). ``Sigma(n)`` is the cumulative cost an evaporation must overcome to stay
 self-bound; ``Sigma(21)`` is ~kappa-independent (~11% over kappa in [0.3, 5]) and
 is therefore pinnable ahead of the kappa fit (the decoupling property).
 
-Electronic picture (the Tier-2 co-fit knob, OQ1 carry-both)
+Electronic picture (the production co-fit knob, OQ1 carry-both)
 -----------------------------------------------------------
 ``picture`` selects the first rung ``D_0(1)``:
 
@@ -120,7 +120,7 @@ def d0_of_n(n, *, picture: str = "statistical_mixture", kappa: float, ladder=Non
     picture : str, optional
         Electronic picture selecting ``D_0(1)`` (default ``statistical_mixture``).
     kappa : float
-        Cliff steepness (per-unit-``n``); the Free Tier-2 knob.
+        Cliff steepness (per-unit-``n``); the Free production knob.
     ladder : TabulatedLadder, optional
         Injected non-parametric ladder (Slice T2, §I.10): when set, the lookup
         delegates to ``ladder.d0_of_n(n)`` and **``picture``/``kappa`` are

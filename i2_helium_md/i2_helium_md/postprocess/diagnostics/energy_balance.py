@@ -49,7 +49,7 @@ class EnergyTotals:
     # ``E_mass_attach_defect_eV`` at checkpoint schema v6 (the channel now
     # also covers He shedding, not only attachment).
     E_mass_transfer_eV: np.ndarray | None = None
-    # The Tier-2 internal-energy reservoir summed over atoms, added to
+    # The production internal-energy reservoir summed over atoms, added to
     # ``E_system`` at checkpoint schema v7 (the fifth invariant term). Only
     # populated for the ion stage; ``None`` for neutral. All-zero for
     # ``fixed`` and v6-origin runs, so the 5-term
@@ -83,10 +83,10 @@ def ion_energy_totals(ckpt: IonCheckpoint) -> EnergyTotals:
 
     Mirrors ``vmi_sim_3d_ion_propa.m`` line 898 where each component
     is plotted as ``sum(E_*, 1) / num_molecules``. ``E_system``
-    includes ``E_mass_transfer`` and the Tier-2 ``E_int`` reservoir so the
+    includes ``E_mass_transfer`` and the production ``E_int`` reservoir so the
     five-term total is conserved up to Verlet drift (docs/physics.md §4).
     For ``fixed`` and v6-origin runs ``E_int`` is
-    all-zero, so the sum reduces to the Tier-1a four-term total.
+    all-zero, so the sum reduces to the anchored-schedule four-term total.
     """
     n = float(ckpt.num_molecules)
     e_kin = np.sum(ckpt.E_kin_eV, axis=0) / n
@@ -106,7 +106,7 @@ def ion_energy_totals(ckpt: IonCheckpoint) -> EnergyTotals:
 
 
 # ===========================================================================
-# Energy-ledger closure (Tier-1a Slice B four-term; Tier-2 Slice X five-term)
+# Energy-ledger closure (Anchored-schedule Slice B four-term; production Slice X five-term)
 # ===========================================================================
 @dataclass
 class LedgerClosure:
@@ -117,15 +117,15 @@ class LedgerClosure:
     constant over the run up to Verlet drift (docs/physics.md §4).
     ``residual_eV`` is the per-step deviation of that summed system energy
     from its t=0 value; ``max_abs_residual_eV`` is its peak. The fifth
-    ``E_int`` term (checkpoint schema v7, Tier 2) is all-zero for ``fixed``
+    ``E_int`` term (checkpoint schema v7, production) is all-zero for ``fixed``
     and v6-origin runs, so the closure reduces to
-    the Tier-1a four-term invariant for those.
+    the anchored-schedule four-term invariant for those.
 
     This is a **wiring-correctness gate, not a physics result**: closure
     is "by construction" once the mass-transfer term matches the selected
-    shed primitive (continuous-velocity in production Tier 1a; cold-shed
+    shed primitive (continuous-velocity in production anchored-schedule; cold-shed
     only as a diagnostic bound) and the ``E_int`` increments match the
-    S1/S2/K1/K2 budget (Tier 2). Its job is to *catch a miswire* -- a
+    S1/S2/K1/K2 budget (Production). Its job is to *catch a miswire* -- a
     mass/velocity change with no matching ``E_mass_transfer`` increment, or
     an ``E_int`` deposit/drain with no offsetting term, makes the residual
     diverge.
@@ -140,9 +140,9 @@ def ion_ledger_closure(ckpt: IonCheckpoint) -> LedgerClosure:
     """Ledger closure trace for an ion run (Slice B / Slice X gate).
 
     Reuses :func:`ion_energy_totals` (so the summed components match the
-    MATLAB energy-balance panel and include the Tier-2 ``E_int`` reservoir)
+    MATLAB energy-balance panel and include the production ``E_int`` reservoir)
     and reports the running residual of the system energy against its
-    initial value. The machinery is unchanged from the Tier-1a four-term
+    initial value. The machinery is unchanged from the anchored-schedule four-term
     gate -- ``ion_energy_totals`` folds ``E_int`` into ``E_system_eV`` --
     so this extends the invariant to five terms in place.
 

@@ -2,7 +2,7 @@
 
 The per-n numbers come from the shared mass-gate helpers
 (``fragment_mean_kinetic_energy`` / ``fragment_gate_counts``) and the KE panel
-is the B2-2 ``draw_ke_mean``; here: the data products on a synthetic ion
+is the LQ-2 ``draw_ke_mean``; here: the data products on a synthetic ion
 checkpoint (n = 0 present, a fragment beyond the window), the window
 normalisation, and that the figure starts both panels at n = 0. Committed
 ihe_ked / abundance references; Agg backend, figures closed, nothing written.
@@ -80,7 +80,7 @@ class TestData:
             ref = fragment_mean_kinetic_energy(ion, int(k))
             assert mean == pytest.approx(ref.mean_KE_eV, rel=1e-12)
             assert se == pytest.approx(ref.stat_err_mean_KE_eV, rel=1e-12)
-        # single-ion bin is a display-only thin bin (B2-2 convention)
+        # single-ion bin is a display-only thin bin (LQ-2 convention)
         assert ke.scored_mask.tolist() == [True, True, True, False]
 
     def test_size_fractions_over_the_window(self, mod, ion, refs):

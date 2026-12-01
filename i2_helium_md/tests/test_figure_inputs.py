@@ -17,7 +17,7 @@ from i2_helium_md.presets import (
     member_dir,
     pool_dir,
 )
-from scripts.tier0_runs import tier0_runs
+from scripts.calibration_runs import calibration_runs
 
 ROOT = Path(__file__).resolve().parents[1]
 README = ROOT / "data" / "figures" / "README.md"
@@ -62,7 +62,7 @@ def made_by_a_driver():
     # gen_thesis_laws also writes the score table, the members' work folder
     # and, at RUN_SIZE = "smoke", the smoke folder.
     names |= {gen_thesis_laws.scores_csv().name, ".members", "smoke"}
-    return names | set(LEGACY_THESIS_RUNS) | set(tier0_runs()) | {TABLES_ROOT.name}
+    return names | set(LEGACY_THESIS_RUNS) | set(calibration_runs()) | {TABLES_ROOT.name}
 
 
 def named_runs(path):
@@ -71,15 +71,15 @@ def named_runs(path):
 
 
 def test_expand():
-    assert expand("{B2,h405}_x") == ["B2_x", "h405_x"]
-    assert expand("B2_N1000_s1…s3") == ["B2_N1000_s1", "B2_N1000_s2", "B2_N1000_s3"]
-    assert "h405_N1000_s6" in expand("{law}_N1000_s1…s6")
+    assert expand("{LQ,CC}_x") == ["LQ_x", "CC_x"]
+    assert expand("LQ_N1000_s1…s3") == ["LQ_N1000_s1", "LQ_N1000_s2", "LQ_N1000_s3"]
+    assert "CC_N1000_s6" in expand("{law}_N1000_s1…s6")
     assert expand("<law>_N6000") == [f"{law}_N6000" for law in THESIS_PRESETS]
 
 
 def test_readme_names_are_found():
     # the README names pools, not members (s1…s6 expansion: test_expand)
-    assert {"B2_N6000", "h405_N6000", "legacy_droplet_N20000"} <= named_runs(README)
+    assert {"LQ_N6000", "CC_N6000", "legacy_droplet_N20000"} <= named_runs(README)
 
 
 @pytest.mark.parametrize("item", ["data/figures/README.md", *SECTION7_DOCS, *kept_scripts()])
@@ -95,20 +95,20 @@ def test_run_tables_built_in_code_name_runs_a_driver_makes():
     from scripts import gen_thesis_laws
     from scripts.post_processing.thesis import (
         legacy_continuum_drag_figure,
-        tier0_calibration_figures,
-        tier2_g13_shed_timing,
-        tier2_law_comparison_figure,
-        tier2_thesis_observable_table,
+        calibration_figures,
+        production_g13_shed_timing,
+        production_law_comparison_figure,
+        production_thesis_observable_table,
     )
 
-    for module in (gen_thesis_laws, tier2_g13_shed_timing, tier2_thesis_observable_table):
+    for module in (gen_thesis_laws, production_g13_shed_timing, production_thesis_observable_table):
         assert set(module.LAWS) <= set(THESIS_PRESETS), module.__name__
-    for law, (pool, *_) in tier2_law_comparison_figure.LAWS.items():
+    for law, (pool, *_) in production_law_comparison_figure.LAWS.items():
         assert pool == pool_dir(law).name
     for _, name, _, _ in legacy_continuum_drag_figure.CASES.values():
         assert name in LEGACY_THESIS_RUNS
-    for run in tier0_calibration_figures.RUNS:
-        assert run.sim.name in tier0_runs()
+    for run in calibration_figures.RUNS:
+        assert run.sim.name in calibration_runs()
 
 
 def test_continuum_drag_compares_with_the_seeded_presets():

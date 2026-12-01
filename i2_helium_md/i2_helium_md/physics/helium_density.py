@@ -1,4 +1,4 @@
-"""Helium density gate ``rho_He(depth)/rho_bulk in [0, 1]`` (Tier-2 Phase-B Slice rho).
+"""Helium density gate ``rho_He(depth)/rho_bulk in [0, 1]`` (Production Phase-B Slice rho).
 
 The occupancy field that gates the pickup channel (Slice P): the local He density,
 normalised to bulk, as a function of the ion's depth below the droplet surface. It

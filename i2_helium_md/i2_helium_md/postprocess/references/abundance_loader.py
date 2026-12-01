@@ -1,6 +1,6 @@
-"""Loader for the experimental I+He_n abundance reference (Tier-2 Phase E, Slice E3).
+"""Loader for the experimental I+He_n abundance reference (Production Phase E, Slice E3).
 
-Reads ``data/reference/integrated_i_he_abundance.csv`` -- the Tier-2 arbiter:
+Reads ``data/reference/integrated_i_he_abundance.csv`` -- the production arbiter:
 the measured I+He_n integer-n size distribution the generative mechanism is
 falsified against (scored by the E4 Wasserstein comparison).
 

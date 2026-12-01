@@ -1,4 +1,4 @@
-"""Tier-2 drag-port -- SimConfig cooling-spatial-gate arm + guard.
+"""production drag-port -- SimConfig cooling-spatial-gate arm + guard.
 
 Config-construction + guard tests only (no run, no trajectory), mirroring
 ``test_helium_density_config.py``. The guard is a load-time fail-loud enum reject

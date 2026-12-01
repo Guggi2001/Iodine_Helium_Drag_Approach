@@ -177,7 +177,7 @@ def continuous_velocity_shed(
     m_he_amu: float = MASS_HE_AMU,
     n_removed: int = 1,
 ) -> ShedResult:
-    """Apply one production Tier-1a co-moving He shed to a velocity.
+    """Apply one production anchored-schedule co-moving He shed to a velocity.
 
     The velocity is copied unchanged, the complex mass drops by ``n_removed`` He,
     and the mass-transfer channel receives the positive kinetic energy carried
@@ -213,7 +213,7 @@ def cold_shed_velocity_components(
     reset applied independently to every atom's velocity. ``m_minus_amu`` may be a
     **uniform scalar** (the kick factor and ``m+`` are then scalar across atoms; only
     the per-atom ``|v_i|^2`` -- and hence the defect -- differs) **or a per-ion array**
-    (the Tier-2 generative evaporation channel fires per ion independently, so masses
+    (the production generative evaporation channel fires per ion independently, so masses
     diverge -- the symmetric counterpart of :func:`capture_velocity_components`). The
     arithmetic (``m+``, ``kick``, the reduced-mass coefficient) broadcasts either way,
     so the scalar path is byte-identical to before. Reuses
@@ -226,8 +226,8 @@ def cold_shed_velocity_components(
     vx, vy, vz : np.ndarray, shape (2N,)
         Pre-shed velocity components [A/ps].
     m_minus_amu : float or np.ndarray
-        Pre-shed complex mass(es) [amu]; a uniform scalar (Tier-1a) or a per-ion
-        ``(2N,)`` array (Tier-2 evaporation). Finite and ``> m_he_amu`` (every element).
+        Pre-shed complex mass(es) [amu]; a uniform scalar (Anchored-schedule) or a per-ion
+        ``(2N,)`` array (Production evaporation). Finite and ``> m_he_amu`` (every element).
     m_he_amu : float, optional
         Shed He mass [amu] (default :data:`MASS_HE_AMU`).
 
@@ -265,7 +265,7 @@ def capture(
     m_he_amu: float = MASS_HE_AMU,
     u_he: float = 0.0,
 ) -> CaptureResult:
-    """Apply one momentum-conserving He capture to a velocity (Tier-2 pickup reset).
+    """Apply one momentum-conserving He capture to a velocity (Production pickup reset).
 
     The +He counterpart of :func:`cold_shed`: an incoming He atom (velocity ``u_he``,
     zero: He is captured at rest, the one implemented law) merges with the complex, the centre of
@@ -289,7 +289,7 @@ def capture(
     u_he : float, optional
         Incoming He velocity [A/ps], broadcast against ``v_minus`` (default ``0.0`` --
         the production capture at rest). A ``thermal`` He velocity
-        is a Tier-3 rule-2 arm resolved by the caller, not here. NB a *scalar* ``u_he``
+        is an ensemble-width rule-2 arm resolved by the caller, not here. NB a *scalar* ``u_he``
         broadcasts per-component, i.e. an He velocity vector ``(u, u, u)`` -- inert at
         ``u = 0`` but wrong for a thermal speed; the ``thermal`` arm must pass a
         per-component He velocity *vector*, not a scalar speed.
@@ -409,7 +409,7 @@ def continuous_velocity_shed_components(
     the co-moving He carries away (no reduced-mass correction: the He leaves
     at exactly ``v_i``).
 
-    ``m_minus_amu`` may be a **uniform scalar** or a **per-ion array** (the Tier-2 generative evaporation channel under the
+    ``m_minus_amu`` may be a **uniform scalar** or a **per-ion array** (the production generative evaporation channel under the
     ``co_moving`` OQ-J arm — fires diverge, so masses differ across ions), the
     same contract as :func:`cold_shed_velocity_components`. The scalar path is
     byte-identical to the pre-generalization behaviour (the arithmetic
@@ -475,7 +475,7 @@ def _check_masses_shed(m_minus_amu, m_he_amu: float) -> None:
     for **every** ion (CLAUDE.md principle 4). ``m_minus_amu`` may be a scalar or a
     per-ion array; the scalar path reduces to exactly the :func:`_check_masses` checks,
     so :func:`cold_shed_velocity_components` stays byte-identical for uniform scalar mass
-    (the Tier-1a contract) while also accepting the per-ion masses the Tier-2 generative
+    (the anchored-schedule contract) while also accepting the per-ion masses the production generative
     evaporation channel produces (fires diverge, so masses differ across ions).
     """
     m = np.asarray(m_minus_amu, dtype=float)

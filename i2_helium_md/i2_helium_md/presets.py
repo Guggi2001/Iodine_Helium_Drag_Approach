@@ -78,7 +78,7 @@ _FIT_PARAM_REQUIRED_KEYS = {
 }
 
 # Additional keys a Method-B (trajectory_matching) fit_parameters.json must
-# carry (docs/calibration.md (Tier-0 ridge)): the §6.5.1 coupled binding, the mass model it ran
+# carry (docs/calibration.md (Calibration ridge)): the §6.5.1 coupled binding, the mass model it ran
 # under, the calibration window, and the reference it was fit against.
 _FIT_PARAM_METHOD_B_KEYS = (
     "extraction_mass_model",
@@ -340,8 +340,8 @@ _DRAG_M_EFF_AMU = 202.953908
 # Named drag-bundle catalog (docs/calibration.md): bundle id ->
 # directory relative to ``REFERENCE_DRAG_ROOT``. The id is what
 # ``SimConfig.drag_bundle`` selects (key set == ``config._DRAG_BUNDLES``, enforced
-# by a test). The three thesis laws: LQ = B2 (production), LQ_eff = B3 (effective
-# variant), CC = h405 (contrast law; the file holds the uncapped cubic b, see
+# by a test). The three thesis laws: law LQ uses bundle LQ (production), law LQ_eff bundle LQ_eff (effective
+# variant), law CC bundle CC (contrast law; the file holds the uncapped cubic b, see
 # :func:`load_capped_cc`).
 DRAG_BUNDLE_CATALOG: dict[str, str] = {
     "LQ": "LQ",
@@ -349,7 +349,7 @@ DRAG_BUNDLE_CATALOG: dict[str, str] = {
     "CC": "CC",
 }
 
-# The Tier-0 ridge at m = I+ + 21 He and its 9 A exit bound.
+# The calibration ridge at m = I+ + 21 He and its 9 A exit bound.
 CALIBRATION_RIDGE_ROOT = REFERENCE_DRAG_ROOT / "calibration_ridge"
 
 def resolve_drag_bundle_dir(bundle_id: str) -> Path:
@@ -444,7 +444,7 @@ def load_capped_cc(*, expected_m_eff_amu: float = _DRAG_M_EFF_AMU) -> DragCoeffi
     )
 
 
-# Validated preset drag bundle (docs/calibration.md (Tier-0 ridge),
+# Validated preset drag bundle (docs/calibration.md (Calibration ridge),
 # 2026-06-12): the cross-case shared-form joint refit passed every
 # pre-registered band, and the pure-cubic variant (a = 0 exactly,
 # gamma = g*b*v**2) is the chosen production candidate. One size-independent
@@ -465,7 +465,7 @@ def single_pulse_N2000_drag(**overrides) -> SimConfig:
     """:func:`single_pulse_N2000` (9 A) wired with the validated drag law.
 
     Loads the shared Method-B ``CC`` bundle, uncapped (trajectory-matching
-    joint refit over both HeDFT cases, docs/calibration.md (Tier-0 ridge)) and exposes it via
+    joint refit over both HeDFT cases, docs/calibration.md (Calibration ridge)) and exposes it via
     ``drag_coefficients`` + the mass surface; the ion stage dispatches to the
     BAOAB drag path. The jointly calibrated effective binding stamped in the
     bundle is wired into ``binding_energy_I_ion_eV`` directly from the loaded
@@ -518,7 +518,7 @@ def single_pulse_N2000_18Angst_drag(**overrides) -> SimConfig:
 
 
 # =============================================================================
-# Thesis production laws: B2 ("LQ" in the thesis), B3, h405
+# Thesis production laws: LQ, LQ_eff, CC
 # =============================================================================
 
 #: Battery members -> RNG seeds; the three laws share them.
@@ -533,7 +533,7 @@ _THESIS_COULOMB_AVAILABLE_EV = 2.7
 
 
 def _thesis_battery_base(member: str) -> SimConfig:
-    """Everything B2, B3 and h405 share: source, mass model, cooling, detection."""
+    """Everything LQ, LQ_eff and CC share: source, mass model, cooling, detection."""
     if member not in THESIS_MEMBER_SEEDS:
         raise KeyError(f"unknown member {member!r}; expected one of {list(THESIS_MEMBER_SEEDS)}")
     return single_pulse_N2000(
@@ -549,7 +549,7 @@ def _thesis_battery_base(member: str) -> SimConfig:
         drag_spatial_gate="erf_independent",
         drag_gate_steepness=3.5,
         # Mass model: 21 He at birth, pickup + RRK evaporation. The drag
-        # coefficients were extracted at constant mass; B2 passes Tier 0
+        # coefficients were extracted at constant mass; LQ passes calibration
         # unchanged at 21 He, hence the accepted mass pairing.
         mass_scenario="biphasic",
         mass_initial_amu=complex_mass_amu(21),
@@ -594,8 +594,8 @@ def _with_thesis_law(
     )
 
 
-def drag_production_B2(member: str = "s1", **overrides) -> SimConfig:
-    """B2, the thesis production law ("LQ"): the TDDFT ridge point c = 1.6 amu/A.
+def drag_LQ(member: str = "s1", **overrides) -> SimConfig:
+    """LQ, the thesis production law ("LQ"): the TDDFT ridge point c = 1.6 amu/A.
 
     Parameters
     ----------
@@ -615,10 +615,10 @@ def drag_production_B2(member: str = "s1", **overrides) -> SimConfig:
     return replace(cfg, **overrides)
 
 
-def drag_effective_B3(member: str = "s1", **overrides) -> SimConfig:
-    """B3, the effective high-tail variant (a = 19.8 amu/ps, 48.2 meV well).
+def drag_LQ_eff(member: str = "s1", **overrides) -> SimConfig:
+    """LQ_eff, the effective high-tail variant (a = 19.8 amu/ps, 48.2 meV well).
 
-    Not a TDDFT (Tier-0) law. Arguments as :func:`drag_production_B2`.
+    Not a TDDFT (Calibration) law. Arguments as :func:`drag_LQ`.
     """
     coeffs = load_drag_bundle("LQ_eff", expected_m_eff_amu=_DRAG_M_EFF_AMU)
     cfg = _with_thesis_law(_thesis_battery_base(member), coeffs, "LQ_eff",
@@ -626,11 +626,11 @@ def drag_effective_B3(member: str = "s1", **overrides) -> SimConfig:
     return replace(cfg, **overrides)
 
 
-def drag_contrast_h405(member: str = "s1", **overrides) -> SimConfig:
-    """h405, the capped-cubic contrast law, re-landed at the 3.5 A gate.
+def drag_CC(member: str = "s1", **overrides) -> SimConfig:
+    """CC, the capped-cubic contrast law, re-landed at the 3.5 A gate.
 
     The bundle was extracted at the 14.2 A gate, hence the accepted gate
-    pairing. Arguments as :func:`drag_production_B2`.
+    pairing. Arguments as :func:`drag_LQ`.
     """
     coeffs = load_capped_cc()
     cfg = _with_thesis_law(_thesis_battery_base(member), coeffs, "CC",
@@ -641,9 +641,9 @@ def drag_contrast_h405(member: str = "s1", **overrides) -> SimConfig:
 
 #: Thesis law name -> preset.
 THESIS_PRESETS: dict[str, Callable[..., SimConfig]] = {
-    "B2": drag_production_B2,
-    "B3": drag_effective_B3,
-    "h405": drag_contrast_h405,
+    "LQ": drag_LQ,
+    "LQ_eff": drag_LQ_eff,
+    "CC": drag_CC,
 }
 
 
@@ -751,7 +751,7 @@ def same_model(a: SimConfig, b: SimConfig) -> list[str]:
 
     The labels ``drag_bundle`` and ``drag_coefficients.bundle_id`` are ignored:
     the coefficients are stored inline, so the labels carry no physics (the
-    stored B3 runs are labelled ``LQ``, finished runs keep historical ids).
+    stored LQ_eff runs are labelled ``LQ``, finished runs keep historical ids).
 
     Parameters
     ----------

@@ -1,4 +1,4 @@
-"""Tier-2 confirmation-matrix scorer (§I.11.4 Stage 0 — the T4-absorbed build).
+"""production confirmation-matrix scorer (§I.11.4 Stage 0 — the T4-absorbed build).
 
 Repo-ization of the T9 leg-scoring conventions (findings §4m–§4r) plus the
 experimental scoring layer against the two committed references. Scope:
@@ -13,7 +13,7 @@ Conventions (frozen as scored throughout the §I.11 oracle chain):
   both members — ``droplet_retained`` (physics: provably cannot escape) and
   ``droplet_retained_marginal`` (modelling exclusion under
   ``exclude_all_coupled``) — are excluded by **one** shared constant, while
-  :class:`ConfirmationDetectionRead` reports their fractions separately;
+  :class:`ProductionDetectionRead` reports their fractions separately;
 - ``suppressed`` ions score in **bin 0** (the RQ3 bare-candidate class —
   the never-opened side of the Δ× race, counted not evolved);
 - histograms live on the integer support ``0..n_max`` (default ``N_STAR``);
@@ -52,7 +52,7 @@ from ..references.ihe_ked import IHeKedReference
 from .size_distribution import N_STAR
 
 __all__ = [
-    "ConfirmationDetectionRead",
+    "ProductionDetectionRead",
     "KEPerBin",
     "HistogramScore",
     "KECurveScore",
@@ -62,9 +62,9 @@ __all__ = [
     "ke_band_ratio",
     "midhot_ratio",
     "deep_bin_ke_ratio",
-    "read_confirmation_detection",
-    "load_confirmation_run",
-    "pool_confirmation_reads",
+    "read_production_detection",
+    "load_production_run",
+    "pool_production_reads",
     "knob_columns_from_cfg",
     "wasserstein_between",
     "solvated_renormalized",
@@ -108,7 +108,7 @@ class KEPerBin:
 
 
 @dataclass(frozen=True)
-class ConfirmationDetectionRead:
+class ProductionDetectionRead:
     """One run's detection artifact reduced under the §4r scoring conventions.
 
     Attributes
@@ -194,12 +194,12 @@ class ConfirmationDetectionRead:
         )
 
 
-def read_confirmation_detection(
+def read_production_detection(
     detection: DetectionResult,
     *,
     label: str = "",
     n_max: int = N_STAR,
-) -> ConfirmationDetectionRead:
+) -> ProductionDetectionRead:
     """Reduce one ``DetectionResult`` under the §4r scoring conventions.
 
     Retained ions of **either** class are excluded from every read (the
@@ -248,7 +248,7 @@ def read_confirmation_detection(
     counts = np.bincount(n_scored, minlength=n_max + 1).astype(float)
     fraction = counts / counts.sum()
 
-    return ConfirmationDetectionRead(
+    return ProductionDetectionRead(
         label=label,
         num_ions=num_ions,
         num_scored=int(n_scored.size),
@@ -269,12 +269,12 @@ def read_confirmation_detection(
     )
 
 
-def load_confirmation_run(
+def load_production_run(
     run_dir: str | Path,
     *,
     label: str | None = None,
     n_max: int = N_STAR,
-) -> ConfirmationDetectionRead:
+) -> ProductionDetectionRead:
     """Load ``detection.npz`` from a finished run dir and reduce it.
 
     Parameters
@@ -292,14 +292,14 @@ def load_confirmation_run(
             f"scorer reads the detected ensemble only."
         )
     detection = load_detection_result(detection_path)
-    return read_confirmation_detection(
+    return read_production_detection(
         detection, label=p.name if label is None else label, n_max=n_max,
     )
 
 
-def pool_confirmation_reads(
-    reads: Sequence[ConfirmationDetectionRead], *, label: str
-) -> ConfirmationDetectionRead:
+def pool_production_reads(
+    reads: Sequence[ProductionDetectionRead], *, label: str
+) -> ProductionDetectionRead:
     """Pool member reads into one read (the §4cc battery convention).
 
     Equivalent to reducing the concatenated detection arrays: scored ions
@@ -322,7 +322,7 @@ def pool_confirmation_reads(
         On an empty member list or mismatched histogram supports.
     """
     if not reads:
-        raise ValueError("pool_confirmation_reads: no member reads.")
+        raise ValueError("pool_production_reads: no member reads.")
     base = reads[0].n_values
     for r in reads[1:]:
         if r.n_values.shape != base.shape or not np.array_equal(r.n_values, base):
@@ -339,7 +339,7 @@ def pool_confirmation_reads(
     suppressed = sum(int(round(r.suppressed_frac * r.num_scored)) for r in reads)
     counts = np.bincount(n_scored, minlength=base.size).astype(float)
     fraction = counts / counts.sum()
-    return ConfirmationDetectionRead(
+    return ProductionDetectionRead(
         label=label,
         num_ions=num_ions,
         num_scored=int(n_scored.size),
@@ -442,7 +442,7 @@ DEEP_KE_BAND: tuple[int, int] = (10, 17)
 
 
 def ke_band_ratio(
-    read: ConfirmationDetectionRead,
+    read: ProductionDetectionRead,
     ref: IHeKedReference,
     *,
     n_lo: int,
@@ -460,7 +460,7 @@ def ke_band_ratio(
     Parameters
     ----------
     read
-        Reduced detection read (:func:`load_confirmation_run`).
+        Reduced detection read (:func:`load_production_run`).
     ref
         Committed KE reference (:func:`..ihe_ked.load_ihe_ked_reference`).
     n_lo, n_hi
@@ -474,7 +474,7 @@ def ke_band_ratio(
         atlas Axis A pre-read), so every table states which one it used.
     min_count
         Minimum ions per sim bin, passed to
-        :meth:`ConfirmationDetectionRead.ke_by_n`.
+        :meth:`ProductionDetectionRead.ke_by_n`.
 
     Returns
     -------
@@ -522,7 +522,7 @@ def ke_band_ratio(
 
 
 def midhot_ratio(
-    read: ConfirmationDetectionRead,
+    read: ProductionDetectionRead,
     ref: IHeKedReference,
     *,
     aggregate: str = "geometric",
@@ -540,7 +540,7 @@ def midhot_ratio(
 
 
 def deep_bin_ke_ratio(
-    read: ConfirmationDetectionRead,
+    read: ProductionDetectionRead,
     ref: IHeKedReference,
     *,
     aggregate: str = "arithmetic",
@@ -601,7 +601,7 @@ class HistogramScore:
 
 
 def score_histogram_vs_reference(
-    read: ConfirmationDetectionRead,
+    read: ProductionDetectionRead,
     ref: HeAbundanceReference,
     *,
     n_min: int = 1,
@@ -676,7 +676,7 @@ class KECurveScore:
 
 
 def score_ke_curve_vs_reference(
-    read: ConfirmationDetectionRead,
+    read: ProductionDetectionRead,
     ref: IHeKedReference,
     *,
     n_min: int = 1,

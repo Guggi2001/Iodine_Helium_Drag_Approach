@@ -1,4 +1,4 @@
-"""Biphasic (Tier-2) surface of the simulation configuration.
+"""Biphasic (Production) surface of the simulation configuration.
 
 The enums and config-load guards of the generative mass mechanism and the
 detection stage: dissociation ladder, solvation cooling and its spatial gate,
@@ -17,7 +17,7 @@ if TYPE_CHECKING:
     from .sim_config import SimConfig
 
 
-# Tier-2 drag-port cooling spatial gate. Selects whether the K2 Newton-cooling drain
+# Production drag-port cooling spatial gate. Selects whether the K2 Newton-cooling drain
 # (``physics.solvation_cooling.newton_cool_step``) is attenuated by the local He
 # density: ``none`` (default) is the locked ungated bath dissipation (``-E_int/tau``
 # everywhere, byte-identical to the pre-arm code); ``density_scaled`` scales the drain
@@ -28,12 +28,12 @@ if TYPE_CHECKING:
 # steepness knob. A residual out-of-bubble floor ``rho_min`` is a deferred OQ.
 CoolingSpatialGate = Literal["none", "density_scaled"]
 
-# Tier-2 Phase-A dissociation ladder (Slice L). ``LadderForm`` selects the Form-U
+# Production Phase-A dissociation ladder (Slice L). ``LadderForm`` selects the Form-U
 # sigmoid vs the tabulated fallback; the electronic picture is fixed
 # (``physics.dissociation_ladder.LADDER_PICTURE``).
 LadderForm = Literal["form_u", "tabulated"]
 
-# T9 leg A′ (Tier-2 plan §I.11): what the detection stage does with an ion
+# T9 leg A′ (Production plan §I.11): what the detection stage does with an ion
 # that is energetically bound in the droplet well at handover (the V0-2
 # droplet-retained class). ``refuse`` keeps the delivered loud guard;
 # ``exclude`` classifies bound ions as ``droplet_retained`` and excludes
@@ -78,7 +78,7 @@ DetectionCoulombClosure = Literal["none", "partner_aware"]
 # detection stage alike. epsilon = 0, so a lifted cascade runs to bare I+.
 SelfBoundGateRelease = Literal["never", "decoupled"]
 
-# OQ-J adjudication (2026-07-17; Tier-2 plan §I.11.2 item 1, findings §4n/I59):
+# OQ-J adjudication (2026-07-17; production plan §I.11.2 item 1, findings §4n/I59):
 # the velocity/momentum convention of the generative evaporation channel.
 # ``cold`` (byte-inert default) leaves the shed He at rest in the LAB frame —
 # the complex keeps its full momentum, ``v -> m/(m - m_He)*v``, and the ledger
@@ -87,13 +87,13 @@ SelfBoundGateRelease = Literal["never", "decoupled"]
 # for a complex at rest — the [Nat23] regime). ``co_moving`` is the physical
 # zeroth order for thermal evaporation from a moving complex: the He leaves
 # co-moving, the velocity is unchanged, and the ledger books the (positive)
-# ``+0.5*m_He*|v|^2`` the He carries away (Tier-1a's continuous-velocity
+# ``+0.5*m_He*|v|^2`` the He carries away (Anchored-schedule's continuous-velocity
 # path). Read by evaporation_step(_components) via biphasic_step (ion
 # stage) and by the detection-stage event loop — one field, two stages.
 # RQ10 (co-moving + thermal recoil ε, coupled to RQ2) stays open.
 EvaporationShedConvention = Literal["cold", "co_moving"]
 
-# Slice T5 (Tier-2 plan §I.11; revives H.3b): the t = 0 shell-dressing law of
+# Slice T5 (Production plan §I.11; revives H.3b): the t = 0 shell-dressing law of
 # the biphasic seed. ``full`` (byte-inert default) keeps the delivered
 # 21-for-all convention — every ion born with the complete n* = 21 first
 # shell. ``density_tied`` dresses each ion by the local He availability at
@@ -113,7 +113,7 @@ EvaporationShedConvention = Literal["cold", "co_moving"]
 # stay on a bare ion.
 InitialShellModel = Literal["full", "density_tied", "bare"]
 
-# Slice T6 (Tier-2 plan §I.11; the D2 p-law): how the S2 Coulomb onset E_int(0)
+# Slice T6 (Production plan §I.11; the D2 p-law): how the S2 Coulomb onset E_int(0)
 # couples to the T5 initial-shell dressing. ``constant`` (byte-inert default,
 # p = 0) keeps the delivered per-ion onset E_int(0) = f_int * E_avail (no
 # coupling). ``sigma_proportional`` (p = 1) scales the onset by the
@@ -127,7 +127,7 @@ InternalEnergyPartitionLaw = Literal["constant", "sigma_proportional"]
 
 
 # ---------------------------------------------------------------------------
-# Tier-2 Phase-A dissociation-ladder config-load guard (Slice L)
+# Production Phase-A dissociation-ladder config-load guard (Slice L)
 # ---------------------------------------------------------------------------
 # Known ladder selector forms (mirrors _KNOWN_DRAG_FORMS): Literal is not
 # runtime-enforced, so this is the typo-recovery set the guard rejects against.
@@ -198,7 +198,7 @@ def check_ladder_config(cfg: "SimConfig") -> None:
 
 
 # ---------------------------------------------------------------------------
-# Tier-2 drag-port cooling-spatial-gate config-load guard
+# Production drag-port cooling-spatial-gate config-load guard
 # ---------------------------------------------------------------------------
 # Known cooling-gate selectors (mirrors _KNOWN_LADDER_FORMS): Literal is
 # not runtime-enforced, so this is the typo-recovery set the guard rejects against.
@@ -232,7 +232,7 @@ def check_cooling_spatial_gate_config(cfg: "SimConfig") -> None:
 
 
 # ---------------------------------------------------------------------------
-# Tier-2 Phase-B evaporation-channel config-load guard (Slice Q)
+# Production Phase-B evaporation-channel config-load guard (Slice Q)
 # ---------------------------------------------------------------------------
 def check_evaporation_config(cfg: "SimConfig") -> None:
     """Validate the evaporation-channel surface of ``cfg`` at config-load (Slice Q).
@@ -278,7 +278,7 @@ def check_evaporation_config(cfg: "SimConfig") -> None:
 
 
 # ---------------------------------------------------------------------------
-# Tier-2 Slice T5 initial-shell-model config-load guard (plan §I.11)
+# Production Slice T5 initial-shell-model config-load guard (plan §I.11)
 # ---------------------------------------------------------------------------
 _KNOWN_INITIAL_SHELL_MODELS = ("full", "density_tied", "bare")
 
@@ -343,7 +343,7 @@ def check_initial_shell_config(cfg: "SimConfig") -> None:
 
 
 # ---------------------------------------------------------------------------
-# Tier-2 Slice T6 E_int(0)-dressing p-law config-load guard (plan §I.11)
+# Production Slice T6 E_int(0)-dressing p-law config-load guard (plan §I.11)
 # ---------------------------------------------------------------------------
 _KNOWN_INTERNAL_ENERGY_PARTITION_LAWS = ("constant", "sigma_proportional")
 
@@ -385,7 +385,7 @@ def check_internal_energy_partition_config(cfg: "SimConfig") -> None:
 
 
 # ---------------------------------------------------------------------------
-# Tier-2 Phase-A solvation-cooling config-load guard (Slice K)
+# Production Phase-A solvation-cooling config-load guard (Slice K)
 # ---------------------------------------------------------------------------
 def check_solvation_cooling_config(cfg: "SimConfig") -> None:
     """Validate the solvation-cooling surface of ``cfg`` at config-load (Slice K).
@@ -423,7 +423,7 @@ def check_solvation_cooling_config(cfg: "SimConfig") -> None:
 
 
 # ---------------------------------------------------------------------------
-# Tier-2 Phase-A internal-energy-budget config-load guard (Slice U)
+# Production Phase-A internal-energy-budget config-load guard (Slice U)
 # ---------------------------------------------------------------------------
 def check_internal_energy_budget_config(cfg: "SimConfig") -> None:
     """Validate the E_int-budget surface of ``cfg`` at config-load (Slice U).
@@ -440,7 +440,7 @@ def check_internal_energy_budget_config(cfg: "SimConfig") -> None:
 
     The soft ~0.2 ``f_int`` ceiling and the self-unbound floor ``Sigma(n*)/E_avail``
     are **advisory, not constraints** (docs/calibration.md (parameter provenance)) and are deliberately NOT enforced --
-    Tier 2 may probe sub-floor / above-ceiling values.
+    production may probe sub-floor / above-ceiling values.
 
     Raises
     ------
@@ -464,12 +464,12 @@ def check_internal_energy_budget_config(cfg: "SimConfig") -> None:
 
 
 # ---------------------------------------------------------------------------
-# Biphasic generative-driver config-load guard (Tier-2 Phase-C Slice G)
+# Biphasic generative-driver config-load guard (Production Phase-C Slice G)
 # ---------------------------------------------------------------------------
 def check_biphasic_config(cfg: "SimConfig") -> None:
     """Validate the ``biphasic`` generative-driver surface at config-load (Slice G).
 
-    Fires **only** when ``cfg.mass_scenario == "biphasic"`` (the Tier-2 production
+    Fires **only** when ``cfg.mass_scenario == "biphasic"`` (the production
     scenario); a no-op for ``fixed``. Four checks:
 
     1. **Required partition fractions (fail-loud).** ``internal_energy_partition_
@@ -586,7 +586,7 @@ _KNOWN_SELF_BOUND_GATE_RELEASES = ("never", "decoupled")
 
 
 def check_detection_config(cfg: "SimConfig") -> None:
-    """Validate the Tier-2 Slice-DS detection-stage surface at config-load.
+    """Validate the production Slice-DS detection-stage surface at config-load.
 
     Fires **only** when ``cfg.detection_stage_enabled`` is True; a no-op
     otherwise, so the default

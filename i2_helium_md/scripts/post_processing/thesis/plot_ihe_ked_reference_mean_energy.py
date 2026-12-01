@@ -7,8 +7,8 @@ no detected-ensemble points, no chi^2 annotation, hence no run directory
 is needed. Only ``data/reference/ihe_ked/IHe_KED_reference.csv`` is read.
 
 Layout: one full-width panel over all n on a logarithmic energy axis
-(``YSCALE``), as panel (a) of the B2 thesis figure ``b2_2_mean_ke``
-(``tier2_b2_thesis_figure.py``). Error model as the detection-summary
+(``YSCALE``), as panel (a) of the LQ thesis figure ``lq_2_mean_ke``
+(``production_lq_thesis_figure.py``). Error model as the detection-summary
 panel -- per-point ``sqrt(stat^2 + sys^2)`` error bars, the two
 *correlated* fractional scale bands (calibration, condition) drawn as
 multiplicative envelopes, never folded into the per-point bars -- and the
@@ -68,7 +68,7 @@ VARIANTS: dict[str, int] = {
 # Draw the n = 1 median-KE marker (I77 operative anchor) alongside <E>.
 SHOW_MEDIAN_ANCHOR: bool = True
 
-# Energy axis scale: "log" (as b2_2_mean_ke panel (a)) or "linear".
+# Energy axis scale: "log" (as lq_2_mean_ke panel (a)) or "linear".
 YSCALE: str = "log"
 
 # Figure title; None = untitled (the thesis caption carries the title).
@@ -100,7 +100,7 @@ def build_reference_mean_energy_figure(
     show_median_anchor
         Draw the n = 1 median-KE marker (I77 operative anchor).
     yscale
-        ``"log"`` (plain-number tick labels, as b2_2_mean_ke panel (a)) or
+        ``"log"`` (plain-number tick labels, as lq_2_mean_ke panel (a)) or
         ``"linear"``.
     title
         Figure suptitle; ``None`` leaves the figure untitled.

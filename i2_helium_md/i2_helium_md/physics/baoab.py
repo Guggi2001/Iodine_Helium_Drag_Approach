@@ -46,9 +46,9 @@ Because Slice 1 guarantees ``gamma >= 0`` for ``linear_cubic`` (a, b > 0), the
 damping factor ``e^(-gamma*dt/m)`` lies in ``(0, 1]`` and the O-step can never
 *add* kinetic energy -- the dissipativity is exact.
 
-Noise -- dormant at Tier 0
+Noise -- dormant at calibration
 --------------------------
-At ``T_eff = 0`` (the Tier-0 default) the Ornstein-Uhlenbeck step collapses to
+At ``T_eff = 0`` (the calibration default) the Ornstein-Uhlenbeck step collapses to
 pure multiplicative damping and **no random number is drawn**. The Langevin
 fluctuation term (docs/physics.md §1) slots in at the
 single marked site in the O-step without touching B, A, or the energy return.
@@ -66,7 +66,7 @@ import numpy as np
 from .leapfrog import AccelFn, Positions, Velocities, _drift, _kick
 
 # A gamma_fn maps (speed, depth) -> friction force-coefficient gamma [amu/ps],
-# each array of shape (2N,). In Tier-0 production this is Slice 1's
+# each array of shape (2N,). In calibration production this is Slice 1's
 # ``drag_gamma`` closed over the coefficient bundle and gate steepness.
 GammaFn = Callable[[np.ndarray, np.ndarray], np.ndarray]
 
@@ -94,7 +94,7 @@ def make_ion_baoab_step(
     driver (as ``ion_propagation_step.py`` does ``dt = cfg.dt_ion``). Slice 4
     rebuilds this closure every step because **mass** changes under future mass
     scenarios, exactly as ``ion_propagation_step.py`` rebuilds ``make_ion_step``;
-    the factory is built to support that even though Tier-0 mass is fixed.
+    the factory is built to support that even though calibration mass is fixed.
 
     Parameters
     ----------
@@ -110,9 +110,9 @@ def make_ion_baoab_step(
         the existing ``leapfrog._ion_accel_fn`` closure. Evaluated twice per step.
     gamma_fn : callable
         Friction force-coefficient ``(speed, depth) -> gamma`` in amu/ps, each
-        shape (2N,). Tier-0: Slice 1 ``drag_gamma`` closed over coeffs + steepness.
+        shape (2N,). Calibration: Slice 1 ``drag_gamma`` closed over coeffs + steepness.
     T_eff : float, optional
-        Effective temperature for the Langevin noise. Tier-0 default ``0.0``
+        Effective temperature for the Langevin noise. Calibration default ``0.0``
         (noise dormant). ``> 0`` raises :class:`NotImplementedError` (Slice >=3).
     rng : np.random.Generator, optional
         Reserved for the future noise draw. Never consumed at ``T_eff = 0``.
@@ -137,7 +137,7 @@ def make_ion_baoab_step(
         raise NotImplementedError(
             "active Langevin noise (T_eff > 0) is Slice >=3: it requires the FDT "
             "amplitude, RNG draw-order pinning, and the separate noise-energy "
-            "accumulator. Tier-0 runs deterministically at T_eff = 0."
+            "accumulator. Calibration runs deterministically at T_eff = 0."
         )
 
     def step(
@@ -174,7 +174,7 @@ def _o_step(
     gamma_fn: GammaFn,
     dt: float,
 ) -> tuple[Velocities, np.ndarray]:
-    """The O-step: multiplicative drag damping (Tier-0, noise off).
+    """The O-step: multiplicative drag damping (Calibration, noise off).
 
     ``v_out = e^(-gamma*dt/m) * v``, with ``gamma`` frozen at the input speed
     ``|v|`` (velocity argument) and the current position's depth (gate argument)
@@ -200,7 +200,7 @@ def _o_step(
     # NOTE (noise site): when T_eff > 0 (Slice >=3) the Langevin term
     #   + sqrt((kB*T_eff/m)*(1 - decay**2)) * xi   (xi ~ N(0, 1), gate already in gamma)
     # is added here, and its injected energy is tracked in a *separate*
-    # accumulator from dE_dissip below. Dormant at Tier 0 -> no RNG drawn.
+    # accumulator from dE_dissip below. Dormant at calibration -> no RNG drawn.
     new_vel = (decay * vx, decay * vy, decay * vz)
 
     dE_dissip = 0.5 * m * speed_in_sq * (1.0 - decay ** 2)

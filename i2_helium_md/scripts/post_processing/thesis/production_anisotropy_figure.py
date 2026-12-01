@@ -1,10 +1,10 @@
-"""Thesis figure: anisotropy parameter beta per fragment, LQ (B2) vs experiment.
+"""Thesis figure: anisotropy parameter beta per fragment, LQ vs experiment.
 
-One panel, written to ``data/figures/thesis_results_discussion/b2_5_anisotropy``:
+One panel, written to ``data/figures/thesis_results_discussion/lq_5_anisotropy``:
 beta of I+He_n against n for
 
-* the production law B2 (printed as LQ), pooled N = 6000 container
-  ``B2_N6000`` (``self_bound_gate_release = decoupled``), and
+* the production law LQ (printed as LQ), pooled N = 6000 container
+  ``LQ_N6000`` (``self_bound_gate_release = decoupled``), and
 * the experiment, ``data/reference/ihe_ked/IHe_KED_beta.csv`` (v2, corrected
   inversion about the polarisation axis), column ``beta_mean``.
 
@@ -15,7 +15,7 @@ experiment); beta = 2 pure cos², 0 isotropic. Reference lines at both limits.
 Model beta: 5·<P2(v_x / |v|)> over the ions of one fragment, from the terminal
 detected velocities. Fragment selection is the shared mass gate
 (``detected_ensemble_view`` + ``select_final_mass_gate`` at m(n)), the same
-detected ensemble as every other B2 thesis figure (droplet-retained ions
+detected ensemble as every other LQ thesis figure (droplet-retained ions
 excluded, suppressed ions scored at n = 0). Error bar: standard error of the
 mean of 5·P2. Bins with fewer than ``MIN_COUNT`` ions are not drawn.
 
@@ -29,7 +29,7 @@ committed values of THESIS_DISCUSSION.md §13.3 (tag thesis-final) (2 dp); a dif
 
 Edit the ``USER SETTINGS`` block and run::
 
-    python scripts/post_processing/thesis/tier2_anisotropy_figure.py
+    python scripts/post_processing/thesis/production_anisotropy_figure.py
 """
 
 from __future__ import annotations
@@ -48,10 +48,10 @@ if str(PROJECT_ROOT) not in sys.path:
 # =============================================================================
 # USER SETTINGS
 # =============================================================================
-RUN_DIR: Path = PROJECT_ROOT / "data" / "runs" / "B2_N6000"
+RUN_DIR: Path = PROJECT_ROOT / "data" / "runs" / "LQ_N6000"
 BETA_REF_PATH: Path = PROJECT_ROOT / "data" / "reference" / "ihe_ked" / "IHe_KED_beta.csv"
 OUT_DIR: Path = PROJECT_ROOT / "data" / "figures" / "thesis_results_discussion"
-STEM: str = "b2_5_anisotropy"
+STEM: str = "lq_5_anisotropy"
 FORMATS: tuple[str, ...] = ("png",)
 DPI: int = 200
 SHOW_FIGURE: bool = False
@@ -59,7 +59,7 @@ SHOW_FIGURE: bool = False
 N_MAX_MODEL: int = 17          # highest n considered for the model
 MIN_COUNT: int = 20            # model bins with fewer ions are not drawn
 ANCHOR_CHECK: bool = True
-# THESIS_DISCUSSION.md §13.3 (tag thesis-final), model beta (B2), n = 0..7
+# THESIS_DISCUSSION.md §13.3 (tag thesis-final), model beta (LQ), n = 0..7
 ANCHOR_BETA_MODEL: dict[int, float] = {
     0: 1.88, 1: 2.04, 2: 1.97, 3: 1.98, 4: 1.98, 5: 1.83, 6: 1.93, 7: 2.04,
 }
@@ -206,8 +206,8 @@ def anchor_differences(model: BetaSeries, anchor: dict[int, float]) -> list[str]
 # =============================================================================
 def build_figure(model: BetaSeries, exp: BetaSeries, *, sim_name: str | None = None) -> plt.Figure:
     """beta vs n, model with SE bars and experiment, cos² / isotropic limits.
-    ``sim_name`` is the model's legend name (``None``: the B2 printed name)."""
-    sim_name = THESIS_NAMES["B2"] if sim_name is None else sim_name
+    ``sim_name`` is the model's legend name (``None``: the LQ printed name)."""
+    sim_name = THESIS_NAMES["LQ"] if sim_name is None else sim_name
     fig, ax = plt.subplots(figsize=(WIDTH_FRACTION * TEXTWIDTH_IN, FIG_HEIGHT_CM / 2.54),
                            constrained_layout=True)
 

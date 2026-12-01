@@ -14,8 +14,8 @@ import pytest
 
 from i2_helium_md.presets import (
     THESIS_PRESETS,
-    drag_effective_B3,
-    drag_production_B2,
+    drag_LQ_eff,
+    drag_LQ,
     same_model,
 )
 from i2_helium_md.simulation import battery
@@ -40,7 +40,7 @@ pytestmark = pytest.mark.filterwarnings("ignore::RuntimeWarning")
 RUNS = Path(__file__).resolve().parents[1] / "data" / "runs"
 
 
-def smoke_cfg(member="s1", build=drag_production_B2, **overrides):
+def smoke_cfg(member="s1", build=drag_LQ, **overrides):
     return build(member, num_molecules=4, ion_simulation_time=0.5, **overrides)
 
 
@@ -55,7 +55,7 @@ def mtimes(run_dir):
 @pytest.fixture(scope="module")
 def finished(tmp_path_factory):
     """One finished smoke member; tests that change it work on a copy."""
-    run_dir = tmp_path_factory.mktemp("finished") / "B2_N4_s1"
+    run_dir = tmp_path_factory.mktemp("finished") / "LQ_N4_s1"
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", RuntimeWarning)
         run_member(smoke_cfg(), run_dir, smoke=True)
@@ -148,18 +148,18 @@ def test_a_failed_run_releases_its_claim(tmp_path, monkeypatch):
 
 def test_a_list_override_is_the_same_model_on_the_second_call(tmp_path):
     cfg = smoke_cfg(tabulated_ladder_rungs_eV=list(
-        drag_production_B2().tabulated_ladder_rungs_eV))
+        drag_LQ().tabulated_ladder_rungs_eV))
     run_member(cfg, tmp_path / "m", smoke=True)
     run_member(cfg, tmp_path / "m", smoke=True)
 
 
 def test_historical_bundle_label_is_the_same_model(member_dir):
-    b3 = smoke_cfg(build=drag_effective_B3)
+    lq_eff = smoke_cfg(build=drag_LQ_eff)
     RunDirectory(member_dir).save_cfg(dataclasses.replace(
-        b3, drag_bundle="LQ",
-        drag_coefficients=dataclasses.replace(b3.drag_coefficients, bundle_id="LQ")))
+        lq_eff, drag_bundle="LQ",
+        drag_coefficients=dataclasses.replace(lq_eff.drag_coefficients, bundle_id="LQ")))
     before = contents(member_dir)
-    run_member(b3, member_dir, smoke=True)
+    run_member(lq_eff, member_dir, smoke=True)
     assert contents(member_dir) == before
 
 
@@ -170,12 +170,12 @@ def test_production_run_refuses_a_window_that_misses_the_handover(tmp_path):
 
 
 def test_thesis_handover_alignment():
-    assert verify_handover_alignment(drag_production_B2()) == (50001, 16)
+    assert verify_handover_alignment(drag_LQ()) == (50001, 16)
 
 
 def test_handover_alignment_refuses_another_stride():
     with pytest.raises(ValueError, match="stride"):
-        verify_handover_alignment(drag_production_B2(num_molecules=500))
+        verify_handover_alignment(drag_LQ(num_molecules=500))
 
 
 # --- run_battery -------------------------------------------------------------
@@ -194,7 +194,7 @@ def test_failure_stops_new_members_and_names_it(member_dir, tmp_path):
 def test_parallel_battery_finishes_started_members_and_starts_no_more(member_dir, tmp_path):
     """One slot fails at once while the other still runs: queued members stay unstarted."""
     dirs = [tmp_path / f"m{k}" for k in range(3)]
-    slow = drag_production_B2("s2", num_molecules=1000, ion_simulation_time=2.0)
+    slow = drag_LQ("s2", num_molecules=1000, ion_simulation_time=2.0)
     cfgs = {member_dir: smoke_cfg(evap_rrk_dof=10.0), dirs[0]: slow,
             dirs[1]: smoke_cfg("s3"), dirs[2]: smoke_cfg("s4")}
     with pytest.raises(RuntimeError, match=rf"^failed: {member_dir.name}: ") as failure:
@@ -237,7 +237,7 @@ def differing_fields(a, b):
 
 @pytest.fixture(scope="module")
 def two_members(finished, tmp_path_factory):
-    other = tmp_path_factory.mktemp("other") / "B2_N4_s2"
+    other = tmp_path_factory.mktemp("other") / "LQ_N4_s2"
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", RuntimeWarning)
         run_member(smoke_cfg("s2"), other, smoke=True)
@@ -471,7 +471,7 @@ def test_partial_pool_is_refused(two_members, tmp_path):
         pool_battery(two_members, out)
 
 
-# --- neutral + ion runs (legacy and Tier-0) ------------------------------------
+# --- neutral + ion runs (legacy and calibration) ------------------------------------
 
 def _two_stage_cfg(seed):
     from i2_helium_md.presets import single_pulse_N2000

@@ -1,7 +1,7 @@
 """Vectorised mass-shed operators of the biphasic channels.
 
 The per-ion component forms of the cold shed and the co-moving
-(continuous-velocity) shed against their scalar oracles. The Tier-1a schedule
+(continuous-velocity) shed against their scalar oracles. The anchored-schedule schedule
 pre-step these tests also covered was removed in handover P5.
 """
 

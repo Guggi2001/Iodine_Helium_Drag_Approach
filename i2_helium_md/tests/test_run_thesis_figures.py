@@ -21,7 +21,7 @@ SOURCES = {
                "open('data/figures/ch/input.csv', 'rb').read())"),
     "missing": "raise FileNotFoundError('runs/gone is missing; make it with scripts/run_x.py')",
     "anchor": ("open('data/figures/ch/e.csv', 'wb').write(b'old\\n')\n"
-               f"print('{PREFIX}B2 nbar_det: 1 vs 2')"),
+               f"print('{PREFIX}LQ nbar_det: 1 vs 2')"),
     "table": "open('data/runs/h2b_forward_model/t.csv', 'wb').write(b'changed')",
     # sees the committed table, not the one another script has just written
     "reader": "print(open('data/runs/h2b_forward_model/t.csv').read())\n"
@@ -112,7 +112,7 @@ def test_anchor_difference_is_repeated_and_fails(project, monkeypatch, capsys):
     assert run(monkeypatch, "anchor") == 1
     out = capsys.readouterr().out
     assert "identical" in out
-    assert "B2 nbar_det: 1 vs 2" in out
+    assert "LQ nbar_det: 1 vs 2" in out
 
 
 def test_all_runs_every_script(project, capsys):

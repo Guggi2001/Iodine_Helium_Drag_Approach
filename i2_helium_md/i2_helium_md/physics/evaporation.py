@@ -1,5 +1,5 @@
 r"""Energy-gated, RRK-rate-limited He-evaporation channel for the I+He_n complex
-(Tier-2 Phase-B Slice Q).
+(Production Phase-B Slice Q).
 
 The **loss** channel of the biphasic mass mechanism: the parameter-free self-bound
 gate, then the saturating RRK shed of the top rung. Like the pickup channel this is a

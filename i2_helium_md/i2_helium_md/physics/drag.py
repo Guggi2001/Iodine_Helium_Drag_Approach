@@ -38,8 +38,8 @@ outside -- the same convention as :func:`i2_helium_md.physics.potentials.droplet
                    # [b*v_c**2] = amu/ps, tail factor dimensionless -> OK
         # continuous at v_c (both branches -> b*v_c**2); p_tail = 0 is a
         # Stokes-like linear-force tail, p_tail = -1 a saturated (constant-
-        # force) tail. Tier-2 Addendum I §I.3/§I.10 Slice T1: the in-band law
-        # is byte-identical to linear_cubic(a=0, b) -- the Tier-0 lock rides
+        # force) tail. Production Addendum I §I.3/§I.10 Slice T1: the in-band law
+        # is byte-identical to linear_cubic(a=0, b) -- the calibration lock rides
         # on it -- and only the high-v tail (above the TDDFT-calibrated band)
         # is new.
 
@@ -69,8 +69,8 @@ from ._gates import _erf_complement
 
 
 # Drag-form tags: LINEAR_CUBIC (Slice 1; the CC bundle), LINEAR_QUADRATIC
-# (docs/calibration.md (Tier-0 ridge); B2 and B3) and CAPPED_CUBIC (Tier-2 Addendum I
-# §I.10 Slice T1: locked pure cubic in-band + a softened high-v tail; h405).
+# (docs/calibration.md (Calibration ridge); LQ and LQ_eff) and CAPPED_CUBIC (Production Addendum I
+# §I.10 Slice T1: locked pure cubic in-band + a softened high-v tail; CC).
 LINEAR_CUBIC = "linear_cubic"
 LINEAR_QUADRATIC = "linear_quadratic"
 CAPPED_CUBIC = "capped_cubic"
@@ -88,7 +88,7 @@ REALIZED_FORMS: tuple[str, ...] = (LINEAR_CUBIC, LINEAR_QUADRATIC, CAPPED_CUBIC)
 
 _VALID_MASS_MODELS = ("constant", "time_resolved")
 
-# How the coefficients were extracted (provenance, docs/calibration.md (Tier-0 ridge)):
+# How the coefficients were extracted (provenance, docs/calibration.md (Calibration ridge)):
 # "force_balance" = Method A (direct F_drag-vs-v regression, the original
 # pipeline); "trajectory_matching" = Method B (joint {a, b, E_bind} fit by
 # forward-integrated trajectory RMSE); "free_form" = NOT extracted -- a
@@ -264,7 +264,7 @@ def spatial_gate(depth, steepness: float) -> np.ndarray:
     Notes
     -----
     Routed through the single-source :func:`i2_helium_md.physics._gates._erf_complement`
-    (Slice rho) so this drag gate and the Tier-2 ``rho_He/rho_bulk`` density gate are
+    (Slice rho) so this drag gate and the production ``rho_He/rho_bulk`` density gate are
     one formula in one place (CLAUDE.md rule 1). No-behaviour-change refactor:
     arithmetic and the ``steepness > 0`` guard are identical to the former in-lined
     form, locked by the parity regression tests.
@@ -339,7 +339,7 @@ def _capped_cubic_tail_factor(v, v_c: float, p_tail: float):
 
     The singularity guard lives ONLY here so the two closed forms cannot
     drift apart (a one-sided edit would silently break the gamma = |F|/v
-    identity the Tier-3 FDT amplitude and BAOAB O-step both ride on): any
+    identity the ensemble-width FDT amplitude and BAOAB O-step both ride on): any
     tail sample implies a finite v_c, and ``np.where`` evaluates BOTH
     branches, so the tail expression must be regular on the whole array --
     ``max(v, v_c) >= v_c > 0`` is a safe stand-in below the cap (discarded by

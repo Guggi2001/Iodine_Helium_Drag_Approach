@@ -35,14 +35,14 @@ class Retired:
 #: adds its row in the commit that removes the field. The table goes once no
 #: stored run predates the removals (handover P5 Q1).
 RETIRED_FIELDS: dict[str, Retired] = {
-    # Task 3a: the depth-graded exit strip (Tier-2 atlas (C) design, off in every thesis run).
+    # Task 3a: the depth-graded exit strip (Production atlas (C) design, off in every thesis run).
     "exit_strip_mode": Retired("off"),
     "exit_strip_v_ref": Retired(9.9, ignored_when=("exit_strip_mode", "off")),
     "exit_strip_exponent": Retired(2.0, ignored_when=("exit_strip_mode", "off")),
     "exit_strip_protect_j0": Retired(1.75, ignored_when=("exit_strip_mode", "off")),
     "exit_strip_width_rungs": Retired(0.75, ignored_when=("exit_strip_mode", "off")),
     "exit_strip_carry_eV": Retired(0.025, ignored_when=("exit_strip_mode", "off")),
-    # Task 3b: the CE channel mixture (Tier-2 atlas (C) design, off in every thesis run).
+    # Task 3b: the CE channel mixture (Production atlas (C) design, off in every thesis run).
     # Tuples are stored as JSON arrays.
     "ce_channel_mode": Retired("off"),
     "ce_channel_weights": Retired([0.3, 0.5, 0.2], ignored_when=("ce_channel_mode", "off")),
@@ -52,19 +52,19 @@ RETIRED_FIELDS: dict[str, Retired] = {
     "ce_q3_partner_mask": Retired(True, ignored_when=("ce_channel_mode", "off")),
     "ce_internal_energy_partition_fractions": Retired(
         None, ignored_when=("ce_channel_mode", "off")),
-    # Task 3c: the drag-shell state coupling s(n) (Tier-2 atlas §3.5i, off in every thesis run).
+    # Task 3c: the drag-shell state coupling s(n) (Production atlas §3.5i, off in every thesis run).
     "drag_state_coupling": Retired("off"),
     "state_coupling_R_core_angstrom": Retired(3.2, ignored_when=("drag_state_coupling", "off")),
     "state_coupling_rho_shell_per_A3": Retired(0.03, ignored_when=("drag_state_coupling", "off")),
     # Task 4: the E2 relaxation stage (C1). Production skips it since 2026-09-30; the
-    # Tier-2 thesis cfgs store relaxation_time_ps 8000 and landau_gated_drag with it off.
+    # production thesis cfgs store relaxation_time_ps 8000 and landau_gated_drag with it off.
     "relaxation_stage_enabled": Retired(False),
     "relaxation_time_ps": Retired(None, ignored_when=("relaxation_stage_enabled", False)),
     "relaxation_dt_ps": Retired(None, ignored_when=("relaxation_stage_enabled", False)),
     "relaxation_forces": Retired("coulomb", ignored_when=("relaxation_stage_enabled", False)),
     "relaxation_dissipation": Retired("zero_gamma",
                                       ignored_when=("relaxation_stage_enabled", False)),
-    # Task 5a: the Tier-3 noise stubs (never built) and the histogram-metric selector
+    # Task 5a: the ensemble-width noise stubs (never built) and the histogram-metric selector
     # (only "wasserstein" was ever implemented).
     "noise_form": Retired("none"),
     "noise_calibration": Retired("hard_sphere_variance", ignored_when=("noise_form", "none")),
@@ -74,7 +74,7 @@ RETIRED_FIELDS: dict[str, Retired] = {
     # Task 5b: the diagnostic self-bound gate-onset override (never set in a thesis run).
     "gate_onset_override_eV": Retired(None),
     "allow_gate_onset_override": Retired(False),
-    # Task 5c: the Tier-1a anchored schedule (read only under mass_scenario
+    # Task 5c: the anchored schedule (read only under mass_scenario
     # "anchored_discrete", a removed value; the thesis cfgs store the defaults).
     "t_star_ps": Retired(5.0),
     "anchor_mode": Retired("time"),
@@ -155,7 +155,7 @@ def migrate_drag_surface(payload: dict, source: object = "cfg.json") -> dict:
 #: Live field -> values it can no longer take. A stored run that used one cannot
 #: be rebuilt, so it does not load (handover P5).
 RETIRED_VALUES: dict[str, tuple] = {
-    "mass_scenario": ("anchored_discrete",),   # Tier 1a, retired 2026-10-13
+    "mass_scenario": ("anchored_discrete",),   # anchored-schedule, retired 2026-10-13
     # Task 6b: drag forms no thesis law uses (counterfactual instruments).
     "drag_form": ("power_law", "pure_linear", "capped_linear_quadratic", "threshold"),
 }

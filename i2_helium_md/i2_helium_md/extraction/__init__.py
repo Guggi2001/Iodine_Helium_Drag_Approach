@@ -4,7 +4,7 @@ Extraction is its own concern: it *runs* simulations to fit model parameters,
 so it belongs neither in ``physics/`` (pure science, no I/O or orchestration)
 nor in ``postprocess/`` (analysis of finished runs) nor ``simulation/``
 (orchestration of a single run). See
-``docs/calibration.md`` (Tier-0 ridge).
+``docs/calibration.md`` (Calibration ridge).
 """
 
 from .trajectory_matching import (

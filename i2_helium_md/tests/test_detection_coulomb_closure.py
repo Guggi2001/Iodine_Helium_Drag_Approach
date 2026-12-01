@@ -78,11 +78,11 @@ class TestTwoBodyAsymptote:
             s = sol.y[:, -1]
             a1, a2 = two_body_coulomb_asymptote(
                 r1[None], v1[None], [M1], r2[None], v2[None], [M2], [K_MD])
-            b1, b2 = two_body_coulomb_asymptote(
+            b1, lq = two_body_coulomb_asymptote(
                 s[None, :3], s[None, 6:9], [M1], s[None, 3:6], s[None, 9:],
                 [M2], [K_MD])
             np.testing.assert_allclose(a1, b1, rtol=0, atol=1e-9)
-            np.testing.assert_allclose(a2, b2, rtol=0, atol=1e-9)
+            np.testing.assert_allclose(a2, lq, rtol=0, atol=1e-9)
 
     def test_integrated_velocity_approaches_the_asymptote(self):
         # Magnitude AND direction: after a long flight the integrated velocity
@@ -148,10 +148,10 @@ class TestTwoBodyAsymptote:
         np.testing.assert_array_equal(a1[dead], v1[dead])
         np.testing.assert_array_equal(a2[dead], v2[dead])
         for p in np.flatnonzero(~dead):
-            b1, b2 = two_body_coulomb_asymptote(
+            b1, lq = two_body_coulomb_asymptote(
                 r1[[p]], v1[[p]], m1[[p]], r2[[p]], v2[[p]], m2[[p]], k[[p]])
             np.testing.assert_allclose(a1[p], b1[0], rtol=1e-14, atol=0)
-            np.testing.assert_allclose(a2[p], b2[0], rtol=1e-14, atol=0)
+            np.testing.assert_allclose(a2[p], lq[0], rtol=1e-14, atol=0)
 
     def test_near_radial_orbit_is_continuous_with_the_radial_limit(self):
         # h -> 0 must not blow up (u_hat is written with e x h, not h_hat).

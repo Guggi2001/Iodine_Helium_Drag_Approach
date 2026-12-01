@@ -1,4 +1,4 @@
-"""Tests for simulation/detection_stage.py (Tier-2 Slice DS).
+"""Tests for simulation/detection_stage.py (Production Slice DS).
 
 Follows the seven-step validation plan of the detection-stage design
 (TIER2_DETECTION_STAGE_DESIGN.md §5, in git before de7fa5f, an ancestor of tag thesis-final;
@@ -31,8 +31,8 @@ from i2_helium_md.postprocess.scoring.detected_view import detected_ensemble_vie
 from i2_helium_md.postprocess.scoring.size_distribution import (
     compute_terminal_shell_distribution,
 )
-from i2_helium_md.postprocess.scoring.tier2_confirmation import (
-    read_confirmation_detection,
+from i2_helium_md.postprocess.scoring.production_scores import (
+    read_production_detection,
 )
 from i2_helium_md.simulation.checkpoint import IonCheckpoint
 from i2_helium_md.simulation.detection_stage import (
@@ -245,7 +245,7 @@ class TestPermanentLanes:
         # Ungated, suppression is cooling-reversible with rho_cool = 1: over
         # the flight K2 WOULD drain E_int below Sigma and re-open the gate,
         # so the guard must refuse rather than record 'suppressed' forever
-        # (the review-confirmed Tier-2 observable bias).
+        # (the review-confirmed production observable bias).
         cfg = _detect_cfg(cooling_spatial_gate="none")
         picture, kappa = _ladder(cfg)
         sigma21 = float(ladder_cumsum(21, picture=picture, kappa=kappa))
@@ -622,7 +622,7 @@ class TestExcludeAllCoupledPolicy:
             seed.mass_kg[1:2], np.array([fast]), np.array([0.0]),
             np.array([0.0]),
         )[0]
-        read = read_confirmation_detection(run_detection_stage(seed, cfg))
+        read = read_production_detection(run_detection_stage(seed, cfg))
         assert read.num_scored == 1
         assert read.trap_bound_frac == pytest.approx(0.25)
         assert read.trap_marginal_frac == pytest.approx(0.5)
@@ -741,7 +741,7 @@ class TestConfigValidation:
         # The Wave-7 acceptance criterion (probe plan Addendum C.2): a
         # cfg.json written before the two detection fields existed must load
         # with the defaults (stage disabled) -- no stale-artifact firing.
-        run = RunDirectory(tmp_path / "9A_drag_tier2probe_backcompat")
+        run = RunDirectory(tmp_path / "9A_drag_probe_backcompat")
         run.save_cfg(_biphasic_driver_cfg())
         payload = json.loads(run.cfg_path.read_text(encoding="utf-8"))
         assert payload.pop("detection_stage_enabled") is False
@@ -904,7 +904,7 @@ class TestSkipPath:
         # is live in-bubble, so this genuine ion.npz-shaped seed is exactly
         # the wrong input the skip path's guard exists to refuse loudly
         # (the pre-review code silently rode these ions to the detector at
-        # n = 21 -- the confirmed Tier-2 observable bias).
+        # n = 21 -- the confirmed production observable bias).
         cfg = _detect_cfg()
         ion = run_ion_propagation(cfg, _tiny_neutral())
 

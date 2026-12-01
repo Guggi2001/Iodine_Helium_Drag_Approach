@@ -157,7 +157,7 @@ class TestEnergyTotals:
 
 
 # ===========================================================================
-# Four-term ledger closure (Tier-1a Slice B, wiring-correctness gate)
+# Four-term ledger closure (Anchored-schedule Slice B, wiring-correctness gate)
 # ===========================================================================
 class TestLedgerClosure:
     @staticmethod
@@ -166,7 +166,7 @@ class TestLedgerClosure:
 
         ``e_int`` defaults to all-zero so existing four-term tests are
         unaffected (the fifth term reduces out); pass a stream to drive the
-        Tier-2 five-term closure.
+        production five-term closure.
         """
         two_n, t = e_kin.shape
         ck = _ion(n=two_n // 2, t=t)
@@ -267,7 +267,7 @@ class TestLedgerClosure:
     def test_E_int_deposit_without_offset_is_caught(self):
         """An E_int deposit with NO offsetting term makes the residual diverge.
 
-        This is the Tier-2 miswire the fifth term extends the gate to catch:
+        This is the production miswire the fifth term extends the gate to catch:
         depositing into the reservoir without draining another channel.
         """
         two_n, t = 4, 5

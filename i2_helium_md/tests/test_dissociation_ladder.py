@@ -1,4 +1,4 @@
-"""Tests for i2_helium_md/physics/dissociation_ladder.py (Tier-2 Phase-A Slice L).
+"""Tests for i2_helium_md/physics/dissociation_ladder.py (Production Phase-A Slice L).
 
 Slice L is pure, closed-form energetics, so every test is an oracle comparison
 against the golden values in TIER2_PHASE_A_IMPLEMENTATION_PLAN.md (git history before de7fa5f, an ancestor of tag thesis-final)

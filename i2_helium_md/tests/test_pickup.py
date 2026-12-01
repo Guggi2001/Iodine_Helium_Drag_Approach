@@ -1,4 +1,4 @@
-"""Tests for i2_helium_md/physics/pickup.py (Tier-2 Phase-B Slice P).
+"""Tests for i2_helium_md/physics/pickup.py (Production Phase-B Slice P).
 
 The Poisson He-pickup gain channel: the per-step Bernoulli attach probability, the
 Langmuir-capped rate, the momentum-conserving capture reset (delegated to

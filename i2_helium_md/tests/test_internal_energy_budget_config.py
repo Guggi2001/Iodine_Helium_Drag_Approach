@@ -1,4 +1,4 @@
-"""Tier-2 Phase-A Slice U -- SimConfig E_int-budget surface + config-load guard.
+"""production Phase-A Slice U -- SimConfig E_int-budget surface + config-load guard.
 
 Config-construction + guard tests only (no run, no trajectory), mirroring
 ``test_ladder_config.py`` / ``test_solvation_cooling_config.py``. Per OQ-U1

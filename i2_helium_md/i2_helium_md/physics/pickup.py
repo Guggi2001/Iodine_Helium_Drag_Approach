@@ -1,4 +1,4 @@
-r"""Poisson He-pickup channel for the I+He_n complex (Tier-2 Phase-B Slice P).
+r"""Poisson He-pickup channel for the I+He_n complex (Production Phase-B Slice P).
 
 The **gain** channel of the biphasic mass mechanism: one independent Bernoulli draw
 per ion per step and, on a fire, the momentum-conserving He **capture** reset plus the

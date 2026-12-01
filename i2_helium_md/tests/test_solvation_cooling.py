@@ -1,4 +1,4 @@
-r"""Tests for i2_helium_md/physics/solvation_cooling.py (Tier-2 Phase-A Slice K).
+r"""Tests for i2_helium_md/physics/solvation_cooling.py (Production Phase-A Slice K).
 
 Slice K is pure, closed-form energetics (no integrator state, no RNG, no mass and
 no velocity), so every test is an oracle / identity comparison against the golden

@@ -46,7 +46,7 @@ N = 4
 @pytest.fixture(scope="module")
 def member_dirs(tmp_path_factory):
     root = tmp_path_factory.mktemp("members")
-    dirs = [root / f"B2_N{N}_s1", root / f"B2_N{N}_s2"]
+    dirs = [root / f"LQ_N{N}_s1", root / f"LQ_N{N}_s2"]
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", RuntimeWarning)
         for d, m in zip(dirs, ("s1", "s2")):

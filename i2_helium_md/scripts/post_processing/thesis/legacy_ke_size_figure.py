@@ -4,22 +4,22 @@ Legacy collision run ``data/runs/legacy_droplet_N20000`` (hard-sphere
 Mode 3, sigma ~ v^-2, ``E_coulomb_scale`` 0.8) vs experiment, two panels on a
 shared n axis:
 
-* **(a) mean KE vs n** -- the B2-2 (a) panel (``draw_ke_mean``: correlated
+* **(a) mean KE vs n** -- the LQ-2 (a) panel (``draw_ke_mean``: correlated
   calibration / condition bands, per-point bars, n = 1 median; simulation
   with SE, open markers below ``DETECTED_KE_MIN_BIN_COUNT`` ions) on a log
   axis, here from n = 0 (bare I+) to n = 17, where the experimental KE
   reference ends (``ke_n_max``; the simulation is cut there too);
-* **(b) size distribution** -- the B2-1 (b) side-by-side bars over **all**
+* **(b) size distribution** -- the LQ-1 (b) side-by-side bars over **all**
   ions, n = 0 included, not renormalised: both sides as fractions of
   n = 0..``N_MAX`` (the experimental abundance window). The legacy run
   carries fragments above ``N_MAX``; their share of all ions is written to
   the points CSV (``frac_sim_all_ions``) for the caption.
 
-A second figure, ``legacy_ke_split_and_size``, splits (a) as B2-2 split
+A second figure, ``legacy_ke_split_and_size``, splits (a) as LQ-2 split
 does: n = 0..``split_n``-1 | n = ``split_n``..17, linear, each on its own
 scale, over the same size bars (c).
 
-The run has no Tier-2 detection stage; the ion checkpoint is read directly
+The run has no production detection stage; the ion checkpoint is read directly
 through the shared mass gate: per-n KE from ``fragment_mean_kinetic_energy``
 (E = m(n) v^2 / 2, SE ddof = 1), counts from ``fragment_gate_counts``. No
 committed score table exists for this run, so the plotted numbers go to
@@ -60,7 +60,7 @@ DPI: int = 200
 SHOW_FIGURE: bool = False
 
 FIG_LEGACY_KE_SIZE: dict = {
-    # B2-2 (FIG_B2_2) + the B2-1 bar keys, with these overrides
+    # LQ-2 (FIG_LQ_2) + the LQ-1 bar keys, with these overrides
     "stem": "legacy_ke_and_size",
     "figsize": (TEXTWIDTH_IN, 5.0),
     "height_ratios": (1.2, 1.0),
@@ -68,16 +68,16 @@ FIG_LEGACY_KE_SIZE: dict = {
     "sim_label": "Hard-sphere model",
     "yscale": "log",                     # (a)
     "n_xlim": (-0.7, N_MAX + 0.7),
-    "bar_width_pair": 0.4,               # (b), as B2-1 (b)
+    "bar_width_pair": 0.4,               # (b), as LQ-1 (b)
     "legend_loc": "upper right",         # (a)
     "legend_loc_size": "upper right",    # (b)
     "ylabel_size": "Fraction / %",
-    # split variant (B2-2 split): (a) n = 0..split-1 | (b) n = split..17,
+    # split variant (LQ-2 split): (a) n = 0..split-1 | (b) n = split..17,
     # linear, own scales, over (c) the size bars
     "stem_split": "legacy_ke_split_and_size",
     "figsize_split": (TEXTWIDTH_IN, 5.0),
     "height_ratios_split": (1.15, 1.0),
-    "split_n": 5,                        # = FIG_B2_2["split_n"]
+    "split_n": 5,                        # = FIG_LQ_2["split_n"]
     "titles_split": ("$n$ = 0–{hi}", "$n$ = {lo}–{n_max}"),
 }
 
@@ -99,9 +99,9 @@ from i2_helium_md.postprocess import (  # noqa: E402
 )
 from i2_helium_md.simulation.run_directory import RunDirectory  # noqa: E402
 from i2_helium_md.presets import require_run  # noqa: E402
-from scripts.post_processing.thesis.tier2_b2_thesis_figure import (  # noqa: E402
-    FIG_B2_1,
-    FIG_B2_2,
+from scripts.post_processing.thesis.production_lq_thesis_figure import (  # noqa: E402
+    FIG_LQ_1,
+    FIG_LQ_2,
     KEData,
     _finish_axis,
     _legend,
@@ -185,7 +185,7 @@ def points_rows(ke: KEData, size: LegacySizeData) -> list[dict]:
 # Draw layer + figure
 # =============================================================================
 def draw_size_all(ax, d: LegacySizeData, st: dict) -> None:
-    """B2-1 (b) bars over all ions, n = 0 included (fractions in %)."""
+    """LQ-1 (b) bars over all ions, n = 0 included (fractions in %)."""
     w = st["bar_width_pair"]
     ax.bar(d.n - w / 2, 100.0 * d.frac_exp, width=w, label="Experiment", **st["exp"])
     ax.bar(d.n + w / 2, 100.0 * d.frac_sim, width=w, label=st["sim_label"], **st["sim"])
@@ -197,7 +197,7 @@ def draw_size_all(ax, d: LegacySizeData, st: dict) -> None:
 def build_legacy_ke_size(ke: KEData, size: LegacySizeData,
                          style: dict | None = None) -> plt.Figure:
     """(a) mean KE vs n from n = 0, log axis, over (b) the all-ion size bars."""
-    st = merged_style(FIG_B2_1 | FIG_B2_2 | (FIG_LEGACY_KE_SIZE if style is None else style))
+    st = merged_style(FIG_LQ_1 | FIG_LQ_2 | (FIG_LEGACY_KE_SIZE if style is None else style))
     fig, (ax_e, ax_s) = plt.subplots(2, 1, figsize=st["figsize"], sharex=True,
                                      constrained_layout=True,
                                      gridspec_kw={"height_ratios": st["height_ratios"]})
@@ -212,10 +212,10 @@ def build_legacy_ke_size(ke: KEData, size: LegacySizeData,
 
 def build_legacy_ke_split_size(ke: KEData, size: LegacySizeData,
                                style: dict | None = None) -> plt.Figure:
-    """B2-2 split layout from n = 0: (a) n = 0..split-1 | (b) n = split..17
+    """LQ-2 split layout from n = 0: (a) n = 0..split-1 | (b) n = split..17
     (``ke_n_max``), both linear on their own scales, over (c) the all-ion
     size bars."""
-    st = merged_style(FIG_B2_1 | FIG_B2_2 | (FIG_LEGACY_KE_SIZE if style is None else style))
+    st = merged_style(FIG_LQ_1 | FIG_LQ_2 | (FIG_LEGACY_KE_SIZE if style is None else style))
     split, n_max = st["split_n"], ke_n_max(ke.ref)
     fig, axd = plt.subplot_mosaic([["a", "b"], ["c", "c"]], figsize=st["figsize_split"],
                                   constrained_layout=True,
@@ -229,7 +229,7 @@ def build_legacy_ke_split_size(ke: KEData, size: LegacySizeData,
     t_lo, t_hi = st["titles_split"]
     axd["a"].set_title(t_lo.format(hi=split - 1), fontsize=st["title_fontsize"])
     axd["b"].set_title(t_hi.format(lo=split, n_max=n_max), fontsize=st["title_fontsize"])
-    # one legend for (a) + (b) above the figure, as B2-2 split
+    # one legend for (a) + (b) above the figure, as LQ-2 split
     handles = {}
     for key in ("a", "b"):
         for h, lab in zip(*axd[key].get_legend_handles_labels()):

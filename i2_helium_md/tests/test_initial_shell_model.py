@@ -1,4 +1,4 @@
-"""Slice T5 (Tier-2 plan §I.11; revives H.3b): the initial-shell dressing arm.
+"""Slice T5 (Production plan §I.11; revives H.3b): the initial-shell dressing arm.
 
 Config enum ``initial_shell_model ∈ {"full" (byte-inert default),
 "density_tied"}``. Under ``density_tied`` the biphasic column-0 seed dresses
@@ -56,7 +56,7 @@ def small_neutral_run():
 
 
 def _biphasic_cfg(neutral_cfg, **extra):
-    """A valid Tier-2 biphasic config on the Tier-0 drag bundle.
+    """A valid production biphasic config on the calibration drag bundle.
 
     ``pickup_rate_coefficient=0.9`` (the bridge lambda_0) keeps
     ``check_biphasic_config`` warning-free so ``validate()`` runs clean.
@@ -156,7 +156,7 @@ class TestConfigSurface:
     def test_pre_slice_cfg_json_loads_with_default(self, tmp_path):
         # Slice-DS/T7 precedent: a cfg.json written before the field existed
         # must load with the byte-inert default.
-        run = RunDirectory(tmp_path / "9A_drag_tier2probe_backcompat_shell")
+        run = RunDirectory(tmp_path / "9A_drag_probe_backcompat_shell")
         run.save_cfg(SimConfig())
         payload = json.loads(run.cfg_path.read_text(encoding="utf-8"))
         assert payload.pop("initial_shell_model") == "full"
@@ -165,7 +165,7 @@ class TestConfigSurface:
 
     def test_cfg_json_roundtrip(self, tmp_path, small_neutral_run):
         cfg, _ = small_neutral_run
-        run = RunDirectory(tmp_path / "9A_drag_tier2probe_shell_roundtrip")
+        run = RunDirectory(tmp_path / "9A_drag_probe_shell_roundtrip")
         run.save_cfg(_biphasic_cfg(cfg, initial_shell_model="density_tied"))
         assert run.load_cfg().initial_shell_model == "density_tied"
 
@@ -318,7 +318,7 @@ class TestBareArm:
         bare = _biphasic_cfg(cfg, initial_shell_model="bare",
                              internal_energy_partition_law="sigma_proportional")
         bare.validate()
-        run = RunDirectory(tmp_path / "9A_drag_tier2probe_shell_bare")
+        run = RunDirectory(tmp_path / "9A_drag_probe_shell_bare")
         run.save_cfg(bare)
         assert run.load_cfg().initial_shell_model == "bare"
 

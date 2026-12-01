@@ -1,6 +1,6 @@
-"""Tests for the Tier-2 Phase-C biphasic driver config-load guard (Slice G).
+"""Tests for the production Phase-C biphasic driver config-load guard (Slice G).
 
-``check_biphasic_config`` fires only when ``mass_scenario == "biphasic"`` (the Tier-2
+``check_biphasic_config`` fires only when ``mass_scenario == "biphasic"`` (the production
 generative production scenario). It **hard-requires** the two partition fractions the
 onset / S1 heat cannot be computed without -- ``internal_energy_partition_fraction``
 (f_int) and ``internal_energy_retained_fraction`` (f_ret) -- plus (Slice-G review
@@ -32,7 +32,7 @@ from i2_helium_md.physics.drag import LINEAR_CUBIC, DragCoefficients
 def _drag_bundle() -> DragCoefficients:
     """A constant-mass linear_cubic bundle satisfying the biphasic bundle guard.
 
-    Values mirror ``test_drag_config._constant_coeffs`` (the Tier-0 extraction
+    Values mirror ``test_drag_config._constant_coeffs`` (the calibration extraction
     numbers); the §6.5 constant-vs-evolving pairing tension is bypassed by
     ``allow_inconsistent_mass_pairing=True`` in ``_biphasic_cfg`` (the §6.6
     mid-window defence, same as the production pairing).

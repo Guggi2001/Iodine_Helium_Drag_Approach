@@ -71,7 +71,7 @@ _PAIR_SPOTCHECK_SEED = 20260730
 #: Files of a complete member directory, in the order they are written.
 ARTIFACTS = ("cfg.json", "neutral.npz", "ion.npz", STAGE1_EVENTS_FILENAME, "detection.npz")
 
-#: Files of a complete neutral + ion run (legacy and Tier-0 runs).
+#: Files of a complete neutral + ion run (legacy and calibration runs).
 TWO_STAGE_ARTIFACTS = ("cfg.json", "neutral.npz", "ion.npz")
 
 

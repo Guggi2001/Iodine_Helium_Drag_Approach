@@ -14,17 +14,17 @@ import pytest
 from i2_helium_md.presets import RUNS_ROOT, TABLES_ROOT, pool_dir
 from scripts.post_processing.thesis import (
     anchors,
-    tier0_law_figure,
-    tier0_thesis_figure,
-    tier2_anisotropy_figure,
-    tier2_b2_thesis_figure,
-    tier2_g13_shed_timing,
-    tier2_law_comparison_figure,
-    tier2_thesis_observable_table,
+    calibration_law_figure,
+    calibration_thesis_figure,
+    production_anisotropy_figure,
+    production_lq_thesis_figure,
+    production_g13_shed_timing,
+    production_law_comparison_figure,
+    production_thesis_observable_table,
 )
-from scripts.tier0_runs import tier0_runs
+from scripts.calibration_runs import calibration_runs
 
-LAWS = tier2_thesis_observable_table.LAWS
+LAWS = production_thesis_observable_table.LAWS
 pytestmark = pytest.mark.filterwarnings("ignore::RuntimeWarning")
 needs_pools = pytest.mark.skipif(
     not all((pool_dir(law) / "detection.npz").is_file() for law in LAWS),
@@ -50,25 +50,25 @@ class TestAnchors:
     @pytest.fixture
     def table(self, tmp_path):
         path = tmp_path / "t.csv"
-        path.write_text("label,container,nbar_det,midHot\nB2,c,3.90284712,1.0016225\n")
+        path.write_text("label,container,nbar_det,midHot\nLQ,c,3.90284712,1.0016225\n")
         return path
 
     def test_equal_to_4_dp_is_no_difference(self, table):
         values = {"nbar_det": 3.90284, "midHot": 1.00162}
-        assert anchors.row_differences(values, table, "B2", "c") == []
+        assert anchors.row_differences(values, table, "LQ", "c") == []
 
     def test_a_difference_names_table_law_and_column(self, table):
-        bad = anchors.row_differences({"nbar_det": 3.9040, "midHot": 1.00162}, table, "B2")
-        assert bad == ["t.csv B2 nbar_det: 3.9040 vs 3.9028"]
+        bad = anchors.row_differences({"nbar_det": 3.9040, "midHot": 1.00162}, table, "LQ")
+        assert bad == ["t.csv LQ nbar_det: 3.9040 vs 3.9028"]
 
     def test_nan_is_a_difference(self, table):
-        assert anchors.row_differences({"nbar_det": float("nan")}, table, "B2")
+        assert anchors.row_differences({"nbar_det": float("nan")}, table, "LQ")
 
     def test_wrong_container_or_missing_row_raises(self, table):
         with pytest.raises(ValueError, match="belongs to"):
-            anchors.row_differences({"nbar_det": 3.9}, table, "B2", "other")
+            anchors.row_differences({"nbar_det": 3.9}, table, "LQ", "other")
         with pytest.raises(ValueError, match="expected one row"):
-            anchors.row_differences({"nbar_det": 3.9}, table, "B3")
+            anchors.row_differences({"nbar_det": 3.9}, table, "LQ_eff")
 
     def test_report_prints_each_difference_or_ok(self, capsys):
         anchors.report(["a", "b"], "fine")
@@ -83,7 +83,7 @@ class TestTableOnDisk:
 
     @staticmethod
     def committed_rows():
-        path = tier2_thesis_observable_table.OUT_EXTRA_CSV
+        path = production_thesis_observable_table.OUT_EXTRA_CSV
         with open(path, newline="", encoding="utf-8") as fh:
             rows = list(csv.DictReader(fh))
         return path, [{k: (float(v) if v and k != "label" else v) for k, v in r.items()}
@@ -95,22 +95,22 @@ class TestTableOnDisk:
 
     def test_one_changed_cell_gives_one_line_naming_law_and_column(self, tmp_path):
         path, rows = self.committed_rows()
-        changed = copy_with(path, tmp_path, "B3", "bare_share", "0.5")
+        changed = copy_with(path, tmp_path, "LQ_eff", "bare_share", "0.5")
         (text,) = anchors.table_differences(rows, changed, "label")
-        assert "B3 bare_share" in text and changed.name in text
+        assert "LQ_eff bare_share" in text and changed.name in text
 
     def test_blank_against_number_and_a_missing_row_are_differences(self, tmp_path):
         path, rows = self.committed_rows()
         changed = [rows[0], {**rows[1], "KE1_mode_eV": 1.0}, *rows[2:]]
         assert anchors.table_differences(changed, path, "label") == [
-            f"{path.name} B2 KE1_mode_eV: 1.0000 vs blank"]
+            f"{path.name} LQ KE1_mode_eV: 1.0000 vs blank"]
         assert anchors.table_differences(rows[:-1], path, "label") == [
             f"{path.name} {rows[-1]['label']}: row not written"]
 
     def test_main_reports_the_drift_before_it_writes(self, tmp_path, monkeypatch, capsys):
-        table = tier2_thesis_observable_table
+        table = production_thesis_observable_table
         path, rows = self.committed_rows()
-        changed = copy_with(path, tmp_path, "B2", "bare_share", "0.5")
+        changed = copy_with(path, tmp_path, "LQ", "bare_share", "0.5")
         per_n = [{"n": 1, "f_exp": 0.1}]
         monkeypatch.setattr(table, "build_tables", lambda: (per_n, rows))
         monkeypatch.setattr(table, "anchor_differences", lambda *a: [])
@@ -118,42 +118,42 @@ class TestTableOnDisk:
         monkeypatch.setattr(table, "OUT_PER_N_CSV", tmp_path / "per_n.csv")
         assert table.main() == 0
         out = capsys.readouterr().out
-        assert anchors.PREFIX + f"{changed.name} B2 bare_share: " in out
+        assert anchors.PREFIX + f"{changed.name} LQ bare_share: " in out
         assert anchors.table_differences(rows, changed, "label") == []   # then written
 
     def test_a_missing_file_has_nothing_to_compare(self, tmp_path):
-        assert anchors.table_differences([{"label": "B2", "x": 1.0}],
+        assert anchors.table_differences([{"label": "LQ", "x": 1.0}],
                                          tmp_path / "new.csv", "label") == []
 
 
 # --- a changed committed value is reported ------------------------------------
 
 def test_g13_reports_law_and_column(tmp_path, monkeypatch):
-    row = anchors.committed_row(TABLES_ROOT / "g13_decoupled_table.csv", "B2")
+    row = anchors.committed_row(TABLES_ROOT / "g13_decoupled_table.csv", "LQ")
     n_det = np.array([0.0, 1.0])
     read = SimpleNamespace(scored=np.array([True, True]), n_det=n_det,
                            ke_det_eV=np.array([0.0, float(row["KE1_mean"])]))
-    bad = tier2_g13_shed_timing.anchor_differences("B2", read)
-    assert any("B2 num_scored" in text for text in bad)
-    assert any("B2 nbar_det" in text for text in bad)
+    bad = production_g13_shed_timing.anchor_differences("LQ", read)
+    assert any("LQ num_scored" in text for text in bad)
+    assert any("LQ nbar_det" in text for text in bad)
     assert not any("KE1_mean" in text for text in bad)
 
 
 def test_anisotropy_reports_the_size():
-    series = tier2_anisotropy_figure.BetaSeries(n=np.array([0, 1]), beta=np.array([1.88, 2.1]))
-    assert tier2_anisotropy_figure.anchor_differences(series, {0: 1.88, 1: 2.04, 2: 1.97}) == [
+    series = production_anisotropy_figure.BetaSeries(n=np.array([0, 1]), beta=np.array([1.88, 2.1]))
+    assert production_anisotropy_figure.anchor_differences(series, {0: 1.88, 1: 2.04, 2: 1.97}) == [
         "THESIS_DISCUSSION.md §13.3 (tag thesis-final) beta n = 1: 2.1 vs 2.04",
         "THESIS_DISCUSSION.md §13.3 (tag thesis-final) beta n = 2: None vs 1.97"]
 
 
-def test_tier0_thesis_reports_law_and_quantity():
+def test_calibration_thesis_reports_law_and_quantity():
     def runs(rmse, margin):
-        return {"B2": {"rmse": rmse}}, {"B2": {"row": {"margin_Aps": margin}}}
+        return {"LQ": {"rmse": rmse}}, {"LQ": {"row": {"margin_Aps": margin}}}
 
-    rmse, margin = tier0_thesis_figure.committed_b2()
-    assert tier0_thesis_figure.anchor_differences(*runs(rmse, margin)) == []
-    bad = tier0_thesis_figure.anchor_differences(*runs(rmse * (1 + 1e-15), margin + 1.0))
-    assert len(bad) == 2 and all("B2" in text for text in bad)
+    rmse, margin = calibration_thesis_figure.committed_lq()
+    assert calibration_thesis_figure.anchor_differences(*runs(rmse, margin)) == []
+    bad = calibration_thesis_figure.anchor_differences(*runs(rmse * (1 + 1e-15), margin + 1.0))
+    assert len(bad) == 2 and all("LQ" in text for text in bad)
     assert "RMSE" in bad[0] and "margin" in bad[1]
 
 
@@ -162,31 +162,31 @@ def references(fig):
             fig.load_ihe_ked_reference(fig.IHE_KED_REFERENCE_DIR / "IHe_KED_reference.csv"))
 
 
-def b2_differences():
-    fig = tier2_b2_thesis_figure
+def lq_differences():
+    fig = production_lq_thesis_figure
     abundance, ked = references(fig)
     _, read = fig.load_pool()
     return fig.anchor_differences(fig.size_data(read, abundance), fig.ke_data(read, ked))
 
 
 def law_differences(law):
-    fig = tier2_law_comparison_figure
+    fig = production_law_comparison_figure
     return fig.anchor_differences(fig.load_law(law, *references(fig)))
 
 
 # --- the stored runs reproduce the committed numbers ----------------------------
 
 @needs_pools
-def test_b2_figure():
-    assert b2_differences() == []
+def test_lq_figure():
+    assert lq_differences() == []
 
 
 @needs_pools
-def test_b2_figure_reports_a_changed_value(tmp_path, monkeypatch):
-    changed = copy_with(tier2_b2_thesis_figure.WINNERS_CSV, tmp_path, "B2", "midHot", "9.0")
-    monkeypatch.setattr(tier2_b2_thesis_figure, "WINNERS_CSV", changed)
-    (text,) = b2_differences()
-    assert "B2 midHot" in text
+def test_lq_figure_reports_a_changed_value(tmp_path, monkeypatch):
+    changed = copy_with(production_lq_thesis_figure.WINNERS_CSV, tmp_path, "LQ", "midHot", "9.0")
+    monkeypatch.setattr(production_lq_thesis_figure, "WINNERS_CSV", changed)
+    (text,) = lq_differences()
+    assert "LQ midHot" in text
 
 
 @needs_pools
@@ -197,55 +197,55 @@ def test_law_comparison(law):
 
 @needs_pools
 def test_law_comparison_reports_a_changed_value(tmp_path, monkeypatch):
-    changed = copy_with(tier2_law_comparison_figure.EXTRA_CSV, tmp_path, "B3", "bare_share", "9")
-    monkeypatch.setattr(tier2_law_comparison_figure, "EXTRA_CSV", changed)
-    (text,) = law_differences("B3")
-    assert "B3 bare_share" in text
+    changed = copy_with(production_law_comparison_figure.EXTRA_CSV, tmp_path, "LQ_eff", "bare_share", "9")
+    monkeypatch.setattr(production_law_comparison_figure, "EXTRA_CSV", changed)
+    (text,) = law_differences("LQ_eff")
+    assert "LQ_eff bare_share" in text
 
 
 @needs_pools
 def test_anisotropy():
-    fig = tier2_anisotropy_figure
+    fig = production_anisotropy_figure
     model = fig.model_beta(fig.RUN_DIR, fig.N_MAX_MODEL, fig.MIN_COUNT)
     assert fig.anchor_differences(model, fig.ANCHOR_BETA_MODEL) == []
 
 
 @needs_pools
 def test_observable_table():
-    table = tier2_thesis_observable_table
+    table = production_thesis_observable_table
     per_n, extra = table.build_tables()
     assert table.anchor_differences(per_n, extra) == []
 
 
 @needs_pools
 def test_observable_table_reports_a_changed_value(tmp_path, monkeypatch):
-    table = tier2_thesis_observable_table
-    changed = copy_with(table.SCORE_TABLE_CSV, tmp_path, "h405", "KE2_med", "9.0")
+    table = production_thesis_observable_table
+    changed = copy_with(table.SCORE_TABLE_CSV, tmp_path, "CC", "KE2_med", "9.0")
     monkeypatch.setattr(table, "SCORE_TABLE_CSV", changed)
     (text,) = table.anchor_differences(*table.build_tables())
-    assert "h405 KE2_med" in text
+    assert "CC KE2_med" in text
 
 
 @pytest.mark.skipif(
     not all((pool_dir(law) / "stage1_events.npz").is_file()
-            for law in tier2_g13_shed_timing.LAWS),
+            for law in production_g13_shed_timing.LAWS),
     reason="merged thesis pools not on disk")
-@pytest.mark.parametrize("law", tier2_g13_shed_timing.LAWS)
+@pytest.mark.parametrize("law", production_g13_shed_timing.LAWS)
 def test_g13(law):
-    timing = tier2_g13_shed_timing
+    timing = production_g13_shed_timing
     assert timing.anchor_differences(law, timing.read_law(law)) == []
 
 
-@pytest.mark.skipif(not all((RUNS_ROOT / name / "ion.npz").is_file() for name in tier0_runs()),
-                    reason="Tier-0 runs not on disk")
-def test_tier0_thesis():
-    runs18, _ = tier0_thesis_figure.run_18a()
-    runs9, _ = tier0_thesis_figure.run_9a()
-    assert tier0_thesis_figure.anchor_differences(runs18, runs9) == []
+@pytest.mark.skipif(not all((RUNS_ROOT / name / "ion.npz").is_file() for name in calibration_runs()),
+                    reason="calibration runs not on disk")
+def test_calibration_thesis():
+    runs18, _ = calibration_thesis_figure.run_18a()
+    runs9, _ = calibration_thesis_figure.run_9a()
+    assert calibration_thesis_figure.anchor_differences(runs18, runs9) == []
 
 
-def test_tier0_law_figure():
-    fig = tier0_law_figure
+def test_calibration_law_figure():
+    fig = calibration_law_figure
     assert fig.anchor_differences(fig.read_scores(), fig.read_series()) == []
 
 
@@ -253,8 +253,8 @@ def test_missing_run_names_the_driver(tmp_path, monkeypatch):
     """Scripts that read one run directory name the driver that makes it."""
     from scripts.post_processing.thesis import legacy_ke_size_figure, legacy_ked_shapes_figure
 
-    for mod, driver in ((tier2_b2_thesis_figure, "gen_thesis_laws.py"),
-                        (tier2_anisotropy_figure, "gen_thesis_laws.py"),
+    for mod, driver in ((production_lq_thesis_figure, "gen_thesis_laws.py"),
+                        (production_anisotropy_figure, "gen_thesis_laws.py"),
                         (legacy_ke_size_figure, "gen_legacy_runs.py"),
                         (legacy_ked_shapes_figure, "gen_legacy_runs.py")):
         monkeypatch.setattr(mod, "RUN_DIR", tmp_path / "gone")
@@ -301,33 +301,33 @@ def test_diagnostics_name_the_driver_of_their_run(tmp_path, monkeypatch, state):
 
 def test_g13_refuses_an_unverified_pool(tmp_path, monkeypatch):
     """Review finding 3: merged files without pool.json were never verified."""
-    pool = tmp_path / "B2_N6000"
+    pool = tmp_path / "LQ_N6000"
     pool.mkdir()
     (pool / "stage1_events.npz").write_bytes(b"")
-    monkeypatch.setattr(tier2_g13_shed_timing, "pool_dir", lambda law: pool)
+    monkeypatch.setattr(production_g13_shed_timing, "pool_dir", lambda law: pool)
     with pytest.raises(FileNotFoundError, match="pool.json"):
-        tier2_g13_shed_timing.read_law("B2")
-    from scripts.post_processing.thesis import tier2_g6_chord_map
+        production_g13_shed_timing.read_law("LQ")
+    from scripts.post_processing.thesis import production_g6_chord_map
     (pool / "detection.npz").write_bytes(b"")
-    monkeypatch.setattr(tier2_g6_chord_map, "pool_dir", lambda law: pool)
+    monkeypatch.setattr(production_g6_chord_map, "pool_dir", lambda law: pool)
     with pytest.raises(FileNotFoundError, match="pool.json"):
-        tier2_g6_chord_map._decoupled_read("B2")
+        production_g6_chord_map._decoupled_read("LQ")
 
 
 def test_missing_pool_names_the_driver(tmp_path, monkeypatch):
-    from scripts.post_processing.thesis import legacy_continuum_drag_figure, tier2_g6_chord_map
+    from scripts.post_processing.thesis import legacy_continuum_drag_figure, production_g6_chord_map
 
     gone = tmp_path / "runs"
-    for mod in (tier2_g13_shed_timing, tier2_g6_chord_map):
+    for mod in (production_g13_shed_timing, production_g6_chord_map):
         monkeypatch.setattr(mod, "pool_dir", lambda law: gone / law)
         with pytest.raises(FileNotFoundError, match="gen_thesis_laws.py"):
             mod.main()
-    monkeypatch.setattr(tier2_thesis_observable_table, "pool_dir", lambda law: gone / law)
+    monkeypatch.setattr(production_thesis_observable_table, "pool_dir", lambda law: gone / law)
     with pytest.raises(FileNotFoundError, match="gen_thesis_laws.py"):
-        tier2_thesis_observable_table.main()
-    monkeypatch.setattr(tier2_law_comparison_figure, "RUNS_DIR", gone)
+        production_thesis_observable_table.main()
+    monkeypatch.setattr(production_law_comparison_figure, "RUNS_DIR", gone)
     with pytest.raises(FileNotFoundError, match="gen_thesis_laws.py"):
-        tier2_law_comparison_figure.main()
+        production_law_comparison_figure.main()
     monkeypatch.setattr(legacy_continuum_drag_figure, "RUNS_ROOT", gone)
     with pytest.raises(FileNotFoundError, match="gen_legacy_runs.py"):
         legacy_continuum_drag_figure.main()
@@ -339,25 +339,25 @@ def test_unfinished_run_names_the_driver(tmp_path, monkeypatch):
         legacy_continuum_drag_figure,
         legacy_ke_size_figure,
         legacy_ked_shapes_figure,
-        tier2_g6_chord_map,
+        production_g6_chord_map,
     )
 
     empty = tmp_path / "unfinished"
     empty.mkdir()
     laws, legacy = "gen_thesis_laws.py", "gen_legacy_runs.py"
-    monkeypatch.setattr(tier2_law_comparison_figure, "RUNS_DIR", tmp_path)
+    monkeypatch.setattr(production_law_comparison_figure, "RUNS_DIR", tmp_path)
     monkeypatch.setattr(legacy_continuum_drag_figure, "RUNS_ROOT", tmp_path)
-    for name in ("B2_N6000", "legacy_9A_N2000"):
+    for name in ("LQ_N6000", "legacy_9A_N2000"):
         (tmp_path / name).mkdir()
-    for mod in (tier2_g13_shed_timing, tier2_g6_chord_map):
+    for mod in (production_g13_shed_timing, production_g6_chord_map):
         monkeypatch.setattr(mod, "pool_dir", lambda law: empty)
-    monkeypatch.setattr(tier2_thesis_observable_table, "pool_dir", lambda law: empty)
-    for mod in (tier2_b2_thesis_figure, tier2_anisotropy_figure, legacy_ke_size_figure,
+    monkeypatch.setattr(production_thesis_observable_table, "pool_dir", lambda law: empty)
+    for mod in (production_lq_thesis_figure, production_anisotropy_figure, legacy_ke_size_figure,
                 legacy_ked_shapes_figure):
         monkeypatch.setattr(mod, "RUN_DIR", empty)
-    for mod, driver in ((tier2_g13_shed_timing, laws), (tier2_g6_chord_map, laws),
-                        (tier2_thesis_observable_table, laws), (tier2_b2_thesis_figure, laws),
-                        (tier2_anisotropy_figure, laws), (tier2_law_comparison_figure, laws),
+    for mod, driver in ((production_g13_shed_timing, laws), (production_g6_chord_map, laws),
+                        (production_thesis_observable_table, laws), (production_lq_thesis_figure, laws),
+                        (production_anisotropy_figure, laws), (production_law_comparison_figure, laws),
                         (legacy_ke_size_figure, legacy), (legacy_ked_shapes_figure, legacy),
                         (legacy_continuum_drag_figure, legacy)):
         with pytest.raises(FileNotFoundError, match=driver):

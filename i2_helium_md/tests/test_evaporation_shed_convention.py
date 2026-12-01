@@ -1,4 +1,4 @@
-"""OQ-J shed-convention enum (Tier-2 plan SI.11.2 item 1 adjudication, 2026-07-17).
+"""OQ-J shed-convention enum (Production plan SI.11.2 item 1 adjudication, 2026-07-17).
 
 ``evaporation_shed_convention`` selects the velocity/momentum convention of the
 generative evaporation channel:
@@ -73,7 +73,7 @@ class TestConfigSurface:
     def test_pre_enum_cfg_json_loads_with_default(self, tmp_path):
         # Slice-DS/T7 precedent: a cfg.json written before the field existed
         # must load with the byte-inert default.
-        run = RunDirectory(tmp_path / "9A_drag_tier2probe_backcompat_shed")
+        run = RunDirectory(tmp_path / "9A_drag_probe_backcompat_shed")
         run.save_cfg(SimConfig())
         payload = json.loads(run.cfg_path.read_text(encoding="utf-8"))
         assert payload.pop("evaporation_shed_convention") == "cold"
@@ -81,7 +81,7 @@ class TestConfigSurface:
         assert run.load_cfg().evaporation_shed_convention == "cold"
 
     def test_cfg_json_roundtrip(self, tmp_path):
-        run = RunDirectory(tmp_path / "9A_drag_tier2probe_shed_roundtrip")
+        run = RunDirectory(tmp_path / "9A_drag_probe_shed_roundtrip")
         run.save_cfg(SimConfig(evaporation_shed_convention="co_moving"))
         assert run.load_cfg().evaporation_shed_convention == "co_moving"
 

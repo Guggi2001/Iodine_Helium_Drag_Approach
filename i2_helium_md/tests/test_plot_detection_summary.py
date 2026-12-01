@@ -2,7 +2,7 @@
 (TIER2_DETECTION_SUMMARY_SPEC.md §2.2 / §4 (tag thesis-final), delivered 2026-07-22).
 
 Locks: the fail-loud no-legacy-mode contract, the §4 roster order, the
-metadata cover, the thesis B2 panels (per-bin mean-KE ratio, KED shapes for
+metadata cover, the thesis LQ panels (per-bin mean-KE ratio, KED shapes for
 n = 0-7 with the newly-populated n = 0 suppressed/bare channel, RQ3)
 rendered from the ``DetectedEnsembleView``, and the thesis style. Synthetic
 detections only; the committed ihe_ked reference directory is used for
@@ -32,8 +32,8 @@ from i2_helium_md.postprocess import (  # noqa: E402
     detected_ensemble_view,
     load_ihe_ked_reference,
 )
-from i2_helium_md.postprocess.scoring.tier2_confirmation import (  # noqa: E402
-    read_confirmation_detection,
+from i2_helium_md.postprocess.scoring.production_scores import (  # noqa: E402
+    read_production_detection,
 )
 from i2_helium_md.simulation.detection_stage import (  # noqa: E402
     save_detection_result,
@@ -102,7 +102,7 @@ class TestFailLoud:
 class TestRoster:
     def test_section_order_matches_spec(self, mod, tmp_path):
         det = _detection()
-        read = read_confirmation_detection(det, label="syn")
+        read = read_production_detection(det, label="syn")
         view = detected_ensemble_view(det)
         sections = mod._sections(
             run_dir=tmp_path, cfg=None, det=det, read=read, view=view,
@@ -113,7 +113,7 @@ class TestRoster:
 
     def test_reference_less_sections_skip(self, mod, tmp_path):
         det = _detection()
-        read = read_confirmation_detection(det, label="syn")
+        read = read_production_detection(det, label="syn")
         view = detected_ensemble_view(det)
         sections = dict(mod._sections(
             run_dir=tmp_path, cfg=None, det=det, read=read, view=view,
@@ -134,7 +134,7 @@ class TestRoster:
         det = _detection()
         sections = dict(mod._sections(
             run_dir=tmp_path, cfg=None, det=det,
-            read=read_confirmation_detection(det, label="syn"),
+            read=read_production_detection(det, label="syn"),
             view=detected_ensemble_view(det), ked_dir=None, ked_ref=None,
             abundance=None, paper_v2_ref_dir=None, paper_cov_ref_dir=None,
         ))
@@ -162,13 +162,13 @@ class TestMdArtifacts:
     def test_an_unverified_pool_skips(self, tmp_path):
         """Review finding 3: a pool directory without pool.json was never
         verified against its members and is not read."""
-        pool = tmp_path / "B2_N6000"
+        pool = tmp_path / "LQ_N6000"
         _touch_artifacts(pool, self.ARTS)
         with pytest.raises(thesis_panels._SectionSkipped, match="pool.json"):
             thesis_panels.require_artifacts(pool, self.ARTS)
 
     def test_a_detection_only_pool_skips_and_names_the_gap(self, tmp_path):
-        pool = tmp_path / "B2_N6000"
+        pool = tmp_path / "LQ_N6000"
         _touch_artifacts(pool, ("cfg.json", "detection.npz", "README_POOLED.txt"))
         with pytest.raises(thesis_panels._SectionSkipped,
                            match="neutral.npz, ion.npz, stage1_events.npz"):
@@ -199,7 +199,7 @@ class TestMdArtifacts:
         assert ok() == ok() == "read" and calls.count(2) == 1
 
     def test_run_name_is_the_printed_law_name_or_the_directory(self, tmp_path):
-        assert thesis_panels.run_name(tmp_path / "B2_N6000") == "LQ"
+        assert thesis_panels.run_name(tmp_path / "LQ_N6000") == "LQ"
         assert thesis_panels.run_name(tmp_path / "my_run") == "my_run"
 
 
@@ -212,7 +212,7 @@ class TestThesisFigurePages:
             thesis_panels.section_anisotropy(tmp_path, beta_ref)
 
     def test_anisotropy_legend_carries_the_run_name(self):
-        from scripts.post_processing.thesis.tier2_anisotropy_figure import (
+        from scripts.post_processing.thesis.production_anisotropy_figure import (
             BetaSeries, build_figure)
         model = BetaSeries(n=np.array([0, 1]), beta=np.array([1.9, 2.0]),
                            beta_se=np.array([0.05, 0.05]), count=np.array([30, 40]))
@@ -225,14 +225,14 @@ class TestThesisFigurePages:
             plt.close(fig)
 
     def test_chord_map_labels_carry_the_run_name(self):
-        from scripts.post_processing.thesis import tier2_g6_chord_map as g6
+        from scripts.post_processing.thesis import production_g6_chord_map as g6
         rng = np.random.default_rng(1)
         k = 200
         d = {"chord": rng.uniform(25, 85, k), "n": rng.integers(0, 4, k).astype(float),
              "scored": np.ones(k, bool), "ke": rng.uniform(0.2, 1.2, k),
              "supp": np.zeros(k, bool)}
         d["n_scorer"] = d["n"]
-        fig = g6._draw(d, None, {"B2": g6._binned_from_ions(d)}, (40.0, 60.0),
+        fig = g6._draw(d, None, {"LQ": g6._binned_from_ions(d)}, (40.0, 60.0),
                        (0.9, 0.85), sim_name="my_run")
         try:
             labels = [t.get_text() for t in fig.axes[-1].get_legend().get_texts()]
@@ -245,7 +245,7 @@ class TestThesisFigurePages:
 class TestMetadataCover:
     def test_metadata_section_renders_stage_identity(self, mod, tmp_path):
         det = _detection()
-        read = read_confirmation_detection(det, label="syn")
+        read = read_production_detection(det, label="syn")
         cfg = {"drag_form": "capped_cubic",
                "internal_energy_cooling_tau_ps": 3.2,
                "dissociation_ladder": "rq4graded",
@@ -314,7 +314,7 @@ class TestKedShapes:
 class TestKeRatio:
     def test_ratio_page_annotates_the_profiled_chi2(self, mod):
         det = _detection()
-        read = read_confirmation_detection(det, label="syn")
+        read = read_production_detection(det, label="syn")
         ked_ref = _ked_ref()
         med, _ = thesis_panels._detected_ke_scores(read, ked_ref)
         fig = mod.section_ke_ratio(read, ked_ref)
@@ -322,7 +322,7 @@ class TestKeRatio:
             text = " ".join(t.get_text() for t in fig.axes[0].texts)
             assert f"{med.chi2_profiled:.1f}" in text
             assert r"a_\mathrm{calib}" in text and r"b_\mathrm{cond}" in text
-            assert fig.axes[0].get_ylabel() == thesis_panels.FIG_B2_2["ylabel_ratio"]
+            assert fig.axes[0].get_ylabel() == thesis_panels.FIG_LQ_2["ylabel_ratio"]
         finally:
             plt.close(fig)
 
@@ -389,11 +389,11 @@ class TestReferenceBackedSmoke:
         ref_dir.mkdir()
         fig = mod._section_paper_v2_vmi(
             view, ref_dir, 0.2, mass_amu=self.MASS_AMU,
-            stage_note=mod._TIER3_NOTE,
+            stage_note=mod._ENSEMBLE_WIDTH_NOTE,
         )
         assert isinstance(fig, plt.Figure)
         note = " ".join(t.get_text() for t in fig.texts)
-        assert "Tier-3" in note
+        assert "ensemble-width" in note
         plt.close(fig)
 
     def test_vmi_maps_are_rasterized_for_the_pdf(self, mod, tmp_path):
@@ -404,7 +404,7 @@ class TestReferenceBackedSmoke:
         ref_dir.mkdir()
         fig = mod._section_paper_v2_vmi(
             view, ref_dir, 0.2, mass_amu=self.MASS_AMU,
-            stage_note=mod._TIER3_NOTE,
+            stage_note=mod._ENSEMBLE_WIDTH_NOTE,
         )
         try:
             mod.rasterize_meshes(fig)
@@ -420,7 +420,7 @@ class TestReferenceBackedSmoke:
         _write_synthetic_polar_reference(ref_dir)
         fig = mod._section_paper_v2_polar(
             view, ref_dir, 0.2, mass_amu=self.MASS_AMU,
-            stage_note=mod._TIER3_NOTE,
+            stage_note=mod._ENSEMBLE_WIDTH_NOTE,
         )
         assert isinstance(fig, plt.Figure)
         plt.close(fig)
@@ -435,19 +435,19 @@ class TestReferenceBackedSmoke:
         builders = (
             lambda: mod._section_paper_cov_radial_distribution(
                 view, cov_dir, None, mass_amu=self.MASS_AMU,
-                stage_note=mod._TIER3_NOTE),
+                stage_note=mod._ENSEMBLE_WIDTH_NOTE),
             lambda: mod._section_paper_cov_phi_distribution(
                 view, cov_dir, mass_amu=self.MASS_AMU,
-                stage_note=mod._TIER3_NOTE),
+                stage_note=mod._ENSEMBLE_WIDTH_NOTE),
             lambda: mod._section_paper_cov_angular(
                 view, cov_dir, mass_amu=self.MASS_AMU,
-                stage_note=mod._TIER3_NOTE),
+                stage_note=mod._ENSEMBLE_WIDTH_NOTE),
             lambda: mod._section_paper_cov_radial(
                 view, cov_dir, mass_amu=self.MASS_AMU,
-                stage_note=mod._TIER3_NOTE),
+                stage_note=mod._ENSEMBLE_WIDTH_NOTE),
             lambda: mod._section_paper_cov_traces(
                 view, cov_dir, mass_amu=self.MASS_AMU,
-                stage_note=mod._TIER3_NOTE),
+                stage_note=mod._ENSEMBLE_WIDTH_NOTE),
         )
         for builder in builders:
             fig = builder()

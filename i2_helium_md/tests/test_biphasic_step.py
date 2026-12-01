@@ -1,4 +1,4 @@
-"""Tests for the Tier-2 Phase-C biphasic generative driver (Slice G).
+"""Tests for the production Phase-C biphasic generative driver (Slice G).
 
 Covers, in build order:
 
@@ -537,7 +537,7 @@ class TestDriverSmokeAndClosure:
         closure = ion_ledger_closure(ck)
         e0 = abs(closure.E_system_eV[0])
         # Cooling / events / drag are booked exactly; only the conservative Coulomb
-        # explosion drifts at Verlet O(dt^2) level (cf. the Tier-0 smoke's 1e-2 bound).
+        # explosion drifts at Verlet O(dt^2) level (cf. the calibration smoke's 1e-2 bound).
         assert closure.max_abs_residual_eV / e0 < 1e-2, (
             f"5-term drift {closure.max_abs_residual_eV / e0 * 100:.4f}% too large"
         )

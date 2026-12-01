@@ -1,6 +1,6 @@
 """Tests for i2_helium_md/physics/shell_schedule.py: the complex mass and the first shell.
 
-The Tier-1a anchored schedule and its tests were removed in handover P5. The
+The anchored schedule and its tests were removed in handover P5. The
 Sec.10 pre-shed masses of TIER1A_IMPLEMENTATION_PLAN.md (tag thesis-final) stay a loose oracle:
 they are internally rounded (the ``n=19`` row is pinned to ``m_eff =
 202.953908``, which uses the iodine mass 126.9045), so they sit up to ~5e-3 amu

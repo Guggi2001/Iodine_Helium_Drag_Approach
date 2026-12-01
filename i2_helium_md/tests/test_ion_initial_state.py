@@ -156,7 +156,7 @@ class TestDragFixedMassOverride:
         np.testing.assert_array_equal(ion.mass_kg, neutral.mass_kg)
 
     def test_biphasic_starts_at_n21_mass(self, small_neutral_run):
-        # Tier-2 biphasic (Slice G) starts at the full first shell n0=21 complex
+        # Production biphasic (Slice G) starts at the full first shell n0=21 complex
         # mass, NOT the inherited neutral mass. It also requires f_int (S2 onset seed).
         from i2_helium_md.physics.shell_schedule import ANCHOR_N_START, complex_mass_amu
 

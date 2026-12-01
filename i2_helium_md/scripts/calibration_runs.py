@@ -1,21 +1,21 @@
-"""Tier-0 drag runs: config builders, run naming, the thesis runs and their reading.
+"""calibration drag runs: config builders, run naming, the thesis runs and their reading.
 
-Tier 0 runs one drag law at fixed mass, without noise, against the TDDFT traces.
+Calibration runs one drag law at fixed mass, without noise, against the TDDFT traces.
 This module holds
 
-- the builders: :func:`build_tier0_cfg`, the Tier-0 config of a thesis law
+- the builders: :func:`build_calibration_cfg`, the calibration config of a thesis law
   (``LQ``, ``LQ_eff``, ``CC`` with its cap, or an m = 21 calibration-ridge point),
   and the layer below it, :func:`build_drag_cfg` (a bundle with free coefficient,
   binding and mass overrides on a base preset);
 - :func:`run_dir_name`, the directory name of a custom run, and
-  :data:`TIER0_WINDOWS_PS`, the scoring window per droplet case;
-- the five runs the thesis figures read (:func:`tier0_runs`) and the reader that
-  refuses a missing, partial or other-model run (:func:`finished_tier0_run`).
+  :data:`CALIBRATION_WINDOWS_PS`, the scoring window per droplet case;
+- the five runs the thesis figures read (:func:`calibration_runs`) and the reader that
+  refuses a missing, partial or other-model run (:func:`finished_calibration_run`).
 
-Runs are made by ``scripts/gen_tier0_runs.py``; the figure scripts only read them.
+Runs are made by ``scripts/gen_calibration_runs.py``; the figure scripts only read them.
 Two masses appear: :data:`BUNDLE_M_EFF_AMU` (I+ + 19 He) is the mass every bundle
 was fitted at and stamps, and the loader checks it; the thesis runs use
-:data:`TIER0_M_EFF_AMU` (I+ + 21 He, G11.2). Drag laws: force a*v + c*v^2 with a
+:data:`CALIBRATION_M_EFF_AMU` (I+ + 21 He, G11.2). Drag laws: force a*v + c*v^2 with a
 in amu/ps, c in amu/Angstrom; bindings in eV.
 """
 
@@ -57,15 +57,15 @@ from scripts.extraction.method_b_g412_ridge import (  # noqa: E402
     point_cfg,
 )
 
-DRIVER = "gen_tier0_runs.py"
+DRIVER = "gen_calibration_runs.py"
 
 # The single reference mass every Method-B bundle stamps, I+ + 19 He
 # (= presets._DRAG_M_EFF_AMU). The loader compares it exactly (float-eps) against
 # each bundle's meff_amu.
 BUNDLE_M_EFF_AMU = 202.953908
 
-#: Fixed ion mass of the thesis Tier-0 runs, I+ + 21 He (G11.2) [amu].
-TIER0_M_EFF_AMU = G11_M_EFF_AMU
+#: Fixed ion mass of the thesis calibration runs, I+ + 21 He (G11.2) [amu].
+CALIBRATION_M_EFF_AMU = G11_M_EFF_AMU
 
 # Valid droplet-geometry cases -> the non-drag base preset for each. The *drag*
 # presets are form-frozen (linear_cubic / CC), so this module
@@ -75,9 +75,9 @@ BASE_PRESETS = {
     "18A": single_pulse_N2000_18Angst,
 }
 
-# In-window Tier-0 scoring range per droplet case [ps] (METHOD_B extraction
+# In-window calibration scoring range per droplet case [ps] (METHOD_B extraction
 # windows: from the onset to the end of the smoothed reference trace).
-TIER0_WINDOWS_PS: dict[str, tuple[float, float]] = {
+CALIBRATION_WINDOWS_PS: dict[str, tuple[float, float]] = {
     "9A": (2.67, 14.081),
     "18A": (4.54, 14.768),
 }
@@ -106,11 +106,11 @@ def build_drag_cfg(
     e_bind_override: Optional[float] = None,
     m_eff_amu: Optional[float] = None,
 ) -> SimConfig:
-    """Build a deterministic Tier-0 drag ``SimConfig`` from a committed bundle.
+    """Build a deterministic calibration drag ``SimConfig`` from a committed bundle.
 
     Loads the bundle for (``case``, ``variant``), optionally applies an inline
     hand-tuning override, and wires the resulting ``{form, coefficients,
-    E_bind}`` onto the case's base preset under the Tier-0 envelope
+    E_bind}`` onto the case's base preset under the calibration envelope
     (``mass_scenario="fixed"`` at ``m_eff``, no escape hatch). With no overrides
     the produced cfg is identical to the committed-bundle run.
 
@@ -138,7 +138,7 @@ def build_drag_cfg(
         identity stays exact and ``validate()`` passes with no escape hatch.
         Default ``None`` = use the bundle's stamped binding.
     m_eff_amu : float or None
-        Optional fixed ion mass [amu] (docs/calibration.md: the Tier-0
+        Optional fixed ion mass [amu] (docs/calibration.md: the calibration
         extraction mass as a parameter). The cfg's ``m_eff_amu`` /
         ``mass_initial_amu`` and the run cfg's ``extraction_mass_amu`` stamp
         are all set to it (the §6.5 fixed-mass guard needs the pair equal).
@@ -226,7 +226,7 @@ def build_drag_cfg(
     return cfg
 
 
-def build_tier0_cfg(
+def build_calibration_cfg(
     case: str,
     law: str,
     *,
@@ -238,7 +238,7 @@ def build_tier0_cfg(
     e_bind_override: Optional[float] = None,
     ridge_c: Optional[float] = None,
 ) -> SimConfig:
-    """The validated Tier-0 config of a thesis law.
+    """The validated calibration config of a thesis law.
 
     ``CC`` runs capped at the 3.5 A gate, as in the thesis. Its bundle was
     extracted at the legacy 14.2 A gate, so that pairing needs
@@ -262,7 +262,7 @@ def build_tier0_cfg(
         Effective binding [eV]; default the law's own.
     ridge_c : float or None
         With ``law="LQ"``: take a and E_bind from the ``calibration_ridge`` point
-        at this c [amu/A] (the m = 21 fit, not B2). ``e_bind_override`` still wins.
+        at this c [amu/A] (the m = 21 fit, not LQ). ``e_bind_override`` still wins.
 
     Returns
     -------
@@ -329,7 +329,7 @@ CALIBRATION_DT_ION_PS = 0.01
 
 
 class CalibrationRun(NamedTuple):
-    """One Tier-0 calibration run."""
+    """One calibration run."""
 
     name: str                         # run-directory name
     case: str                         # droplet geometry, "9A" or "18A"
@@ -338,55 +338,55 @@ class CalibrationRun(NamedTuple):
 
     def cfg(self) -> SimConfig:
         """The config of this run."""
-        return build_tier0_cfg(
+        return build_calibration_cfg(
             self.case, "LQ", num_molecules=CALIBRATION_N, ion_time_ps=self.ion_time_ps,
             dt_ion_ps=CALIBRATION_DT_ION_PS, seed=CALIBRATION_SEED,
-            m_eff_amu=TIER0_M_EFF_AMU, e_bind_override=self.e_bind_eV)
+            m_eff_amu=CALIBRATION_M_EFF_AMU, e_bind_override=self.e_bind_eV)
 
 
-STUCK_18A = CalibrationRun("tier0_18A_B2_stuck", "18A", 50.0, e_bind_eV=0.308)
-B2_18A = CalibrationRun("tier0_18A_B2", "18A", 30.0)
-B2_9A = CalibrationRun("tier0_9A_B2", "9A", 30.0)
-CALIBRATION_RUNS = (STUCK_18A, B2_18A, B2_9A)
+STUCK_18A = CalibrationRun("calibration_18A_LQ_stuck", "18A", 50.0, e_bind_eV=0.308)
+LQ_18A = CalibrationRun("calibration_18A_LQ", "18A", 30.0)
+LQ_9A = CalibrationRun("calibration_9A_LQ", "9A", 30.0)
+CALIBRATION_RUNS = (STUCK_18A, LQ_18A, LQ_9A)
 
-_B2 = check_point("B2")
-_B3 = load_drag_bundle("LQ_eff", expected_m_eff_amu=BUNDLE_M_EFF_AMU)
+_LQ = check_point("LQ")
+_LQ_EFF = load_drag_bundle("LQ_eff", expected_m_eff_amu=BUNDLE_M_EFF_AMU)
 #: lq laws at m = 21 / 3.5 A gate: label -> (a [amu/ps], c [amu/A], E_bind [eV]).
-LQ_LAWS = {
-    "B2": (_B2["a_amu_per_ps"], _B2["c_amu_per_A"], _B2["e_bind_eV"]),
-    "B3": (_B3.coefficients["a"], _B3.coefficients["c"],
-           _B3.effective_binding_energy_I_ion_eV),
+LINEAR_QUADRATIC_LAWS = {
+    "LQ": (_LQ["a_amu_per_ps"], _LQ["c_amu_per_A"], _LQ["e_bind_eV"]),
+    "LQ_eff": (_LQ_EFF.coefficients["a"], _LQ_EFF.coefficients["c"],
+           _LQ_EFF.effective_binding_energy_I_ion_eV),
 }
 
 
-def h405_9a_cfg() -> SimConfig:
-    """Radial 9 A Tier-0 config of the re-landed h405 (G4.12 bound settings, m = 21, 3.5 A)."""
-    return build_tier0_cfg("9A", "CC", num_molecules=BOUND_N,
+def cc_9a_cfg() -> SimConfig:
+    """Radial 9 A calibration config of the re-landed CC (G4.12 bound settings, m = 21, 3.5 A)."""
+    return build_calibration_cfg("9A", "CC", num_molecules=BOUND_N,
                            ion_time_ps=BOUND_ION_TIME_PS, dt_ion_ps=BOUND_DT_ION_PS,
-                           seed=SEED, m_eff_amu=TIER0_M_EFF_AMU)
+                           seed=SEED, m_eff_amu=CALIBRATION_M_EFF_AMU)
 
 
 def bound_run_name(law: str) -> str:
-    """Directory name of the 9 A exit-bound run of ``law`` ("B2", "B3" or "h405")."""
-    if law != "h405" and law not in LQ_LAWS:
-        raise KeyError(f"unknown law {law!r}; expected one of {[*LQ_LAWS, 'h405']}")
-    return f"tier0_9A_{law}"
+    """Directory name of the 9 A exit-bound run of ``law`` ("LQ", "LQ_eff" or "CC")."""
+    if law != "CC" and law not in LINEAR_QUADRATIC_LAWS:
+        raise KeyError(f"unknown law {law!r}; expected one of {[*LINEAR_QUADRATIC_LAWS, 'CC']}")
+    return f"calibration_9A_{law}"
 
 
-def tier0_runs() -> dict[str, SimConfig]:
-    """Tier-0 runs the thesis figures read: directory name -> config.
+def calibration_runs() -> dict[str, SimConfig]:
+    """calibration runs the thesis figures read: directory name -> config.
 
-    The 9 A calibration run of B2 is also its exit-bound run.
+    The 9 A calibration run of LQ is also its exit-bound run.
     """
     runs = {run.name: run.cfg() for run in CALIBRATION_RUNS}
-    a, c, e_bind = LQ_LAWS["B3"]
-    runs[bound_run_name("B3")] = point_cfg(c, a, e_bind, mass_amu=TIER0_M_EFF_AMU)
-    runs[bound_run_name("h405")] = h405_9a_cfg()
+    a, c, e_bind = LINEAR_QUADRATIC_LAWS["LQ_eff"]
+    runs[bound_run_name("LQ_eff")] = point_cfg(c, a, e_bind, mass_amu=CALIBRATION_M_EFF_AMU)
+    runs[bound_run_name("CC")] = cc_9a_cfg()
     return runs
 
 
-def finished_tier0_run(name: str, *, root: Path = RUNS_ROOT) -> RunDirectory:
-    """The finished run ``name``, a key of :func:`tier0_runs`; runs nothing.
+def finished_calibration_run(name: str, *, root: Path = RUNS_ROOT) -> RunDirectory:
+    """The finished run ``name``, a key of :func:`calibration_runs`; runs nothing.
 
     Raises
     ------
@@ -397,9 +397,9 @@ def finished_tier0_run(name: str, *, root: Path = RUNS_ROOT) -> RunDirectory:
     RunDirectoryMismatch
         The directory is partial or damaged, is being written, or holds another model.
     """
-    runs = tier0_runs()
+    runs = calibration_runs()
     if name not in runs:
-        raise KeyError(f"unknown Tier-0 run {name!r}; expected one of {list(runs)}")
+        raise KeyError(f"unknown calibration run {name!r}; expected one of {list(runs)}")
     path = require_run(root / name, DRIVER)
     if not is_finished(path, runs[name], TWO_STAGE_ARTIFACTS):
         raise FileNotFoundError(f"{path} holds no run; make it with scripts/{DRIVER}")

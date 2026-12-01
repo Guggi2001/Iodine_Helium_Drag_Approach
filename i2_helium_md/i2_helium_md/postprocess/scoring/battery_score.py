@@ -2,7 +2,7 @@
 
 One row per pool: size distribution, mean KE per fragment size, joint score,
 high-n tail and the law that produced it. The physics reads come from
-:mod:`i2_helium_md.postprocess.scoring.tier2_confirmation`.
+:mod:`i2_helium_md.postprocess.scoring.production_scores`.
 """
 
 from __future__ import annotations
@@ -20,10 +20,10 @@ from ...simulation.detection_stage import load_detection_result
 from ...simulation.run_directory import RunDirectory
 from ..references.abundance_loader import load_he_abundance_reference
 from ..references.ihe_ked import load_ihe_ked_reference
-from .tier2_confirmation import (
+from .production_scores import (
     deep_bin_ke_ratio,
     midhot_ratio,
-    read_confirmation_detection,
+    read_production_detection,
     score_histogram_vs_reference,
     score_ke_curve_vs_reference,
 )
@@ -109,7 +109,7 @@ def observable_columns(read, abundance_ref, ked_ref) -> dict[str, Any]:
 
     Parameters
     ----------
-    read : ConfirmationDetectionRead
+    read : ProductionDetectionRead
         Reduced detection result.
     abundance_ref, ked_ref
         From ``load_he_abundance_reference`` and ``load_ihe_ked_reference``.
@@ -210,7 +210,7 @@ def tail_columns(read, ked) -> dict[str, float]:
 
     Parameters
     ----------
-    read : ConfirmationDetectionRead
+    read : ProductionDetectionRead
         Reads ``n_scored`` [He atoms] and ``ke_scored_eV`` [eV].
     ked
         KE reference with ``n`` and ``mean_KE_eV`` [eV].
@@ -288,7 +288,7 @@ def score_pool(pool_dir: Path, label: str) -> dict[str, float | int | str]:
     cfg = RunDirectory(pool_dir).load_cfg()
     ab = load_he_abundance_reference(ABUNDANCE_REFERENCE_CSV)
     ked = load_ihe_ked_reference(IHE_KED_REFERENCE_CSV)
-    read = read_confirmation_detection(
+    read = read_production_detection(
         load_detection_result(pool_dir / "detection.npz"), label=label)
     return {
         **score_row(label, "pooled", "post_pickup", "-", read, ab, ked),

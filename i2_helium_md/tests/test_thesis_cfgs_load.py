@@ -1,6 +1,6 @@
 """P5 load check: every stored thesis cfg.json loads with the current code.
 
-The 29 thesis runs (18 members, 3 pools, 3 legacy runs, 5 Tier-0 runs) are
+The 29 thesis runs (18 members, 3 pools, 3 legacy runs, 5 calibration runs) are
 skipped when not on disk; the three committed fixtures always load.
 """
 
@@ -13,14 +13,14 @@ import pytest
 from i2_helium_md.presets import THESIS_MEMBER_SEEDS, RUNS_ROOT, member_dir, pool_dir
 from i2_helium_md.simulation.run_directory import RunDirectory
 
-LAWS = ("B2", "B3", "h405")
+LAWS = ("LQ", "LQ_eff", "CC")
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "thesis_laws"
 LEGACY = ("legacy_9A_N2000", "legacy_18A_N2000", "legacy_droplet_N20000")
-TIER0 = ("tier0_18A_B2_stuck", "tier0_18A_B2", "tier0_9A_B2", "tier0_9A_B3", "tier0_9A_h405")
+CALIBRATION = ("calibration_18A_LQ_stuck", "calibration_18A_LQ", "calibration_9A_LQ", "calibration_9A_LQ_eff", "calibration_9A_CC")
 
 RUNS = ([member_dir(law, m) for law in LAWS for m in THESIS_MEMBER_SEEDS]
         + [pool_dir(law) for law in LAWS]
-        + [RUNS_ROOT / name for name in LEGACY + TIER0])
+        + [RUNS_ROOT / name for name in LEGACY + CALIBRATION])
 
 
 def test_the_thesis_runs_are_29():

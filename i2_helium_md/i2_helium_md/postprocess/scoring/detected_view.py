@@ -14,7 +14,7 @@ Forcing rules (the spec's detected-ensemble conventions):
   the discrete-shed mechanism writes ``m(n_detected)`` bit-exactly, so
   the existing exact-mass gate *is* ``n_detected`` selection;
 * ``suppressed`` — mass forced to the bare gate ``m(0)``: on disk these
-  ions ride at their handover ``n``, but the frozen Tier-2 convention
+  ions ride at their handover ``n``, but the frozen production convention
   scores them at n = 0 (bare I⁺ at the detector, the RQ3 channel); their
   stored detected velocities are kept;
 * the retained classes (``RETAINED_REASONS``: ``droplet_retained`` and,

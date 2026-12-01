@@ -1,6 +1,6 @@
 r"""Newton cooling of the GAH25 solvation-structure energy ``E_solv.struct`` toward
 its occupancy-resolved asymptote, with the pair / electrostriction binding split
-(Tier-2 Phase-A Slice K).
+(Production Phase-A Slice K).
 
 Pure, stateless energetics: no integrator state, no RNG, no mass and no velocity
 (Phase A is mass-agnostic; the friction/force-coefficient ``gamma`` is never touched

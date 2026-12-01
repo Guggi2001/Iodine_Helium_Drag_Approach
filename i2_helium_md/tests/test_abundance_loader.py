@@ -1,7 +1,7 @@
-"""Tests for postprocess/references/abundance_loader.py (Tier-2 Phase E, Slice E3).
+"""Tests for postprocess/references/abundance_loader.py (Production Phase E, Slice E3).
 
 The E3 loader reads the experimental I+He_n abundance reference
-(``data/reference/integrated_i_he_abundance.csv`` -- the Tier-2 arbiter) under
+(``data/reference/integrated_i_he_abundance.csv`` -- the production arbiter) under
 the same validate-early contract as the HeDFT loader: order-independent header
 membership match (missing *and* extra columns raise), loud FileNotFoundError /
 ValueError, ``source_path = p.resolve()``. Real CSV loaded once; every

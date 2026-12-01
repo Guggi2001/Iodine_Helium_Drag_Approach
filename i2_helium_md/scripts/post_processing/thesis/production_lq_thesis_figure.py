@@ -1,17 +1,17 @@
-"""Tier-2 thesis figures for the production law B2 (detected ensemble).
+"""production thesis figures for the production law LQ (detected ensemble).
 
-Four figures, rendered from the pooled N = 6000 B2 thesis container
-(``B2_N6000``, s1-s6, ``self_bound_gate_release = decoupled``,
+Four figures, rendered from the pooled N = 6000 LQ thesis container
+(``LQ_N6000``, s1-s6, ``self_bound_gate_release = decoupled``,
 docs/physics.md §4) at the thesis text width
 (``TEXTWIDTH_CM``) and written to ``data/figures/thesis_results_discussion/``. Pipeline
 vocabulary (scored / detected read, median anchor provenance, chi^2,
 smoothing window) lives in the captions, not on the figures:
 
-* **B2-1 size distribution** -- (a) scored histogram (droplet-retained
+* **LQ-1 size distribution** -- (a) scored histogram (droplet-retained
   excluded; bare I+ in the n = 0 bin, bare fraction annotated), (b) solvated
   branch (n >= 1 renormalized, RQ8) vs the experimental abundance, with
   n̄ against the MD landing band, n₁, W₁ and the n >= 15 mass annotated.
-* **B2-2 mean KE vs n** -- (a) n = 1-4 and (b) n = 5-17, linear, each on
+* **LQ-2 mean KE vs n** -- (a) n = 1-4 and (b) n = 5-17, linear, each on
   its own scale -- correlated calibration / condition bands as envelopes,
   per-point stat (+) sys bars, n = 1 median, sim bins with SE (open
   markers: < chi^2 min-count ions; they enter the committed deepKE,
@@ -19,35 +19,35 @@ smoothing window) lives in the captions, not on the figures:
   (``ke_band_ratio``, the midHot / deepKE ingredient) with the midHot
   (n 2-8, geometric) and deepKE (n 10-17, arithmetic) band means as
   segments. ``lower_panel = "z"`` restores the profiled-residual panel.
-* **B2-3 KED shapes** -- the ihe_ked curve panels for n = 1-6
+* **LQ-3 KED shapes** -- the ihe_ked curve panels for n = 1-6
   (3 x 2), experiment raw + movmean vs simulation, peak-normalized, drawn
   as the 3-D P(E) on a kinetic-energy axis (the committed P(v) recipe
   through the Jacobian P(E) = P(v) / (m v), ``ked_traces``), <E> markers,
   per-n range. ``x_axis = "v"`` restores P(v) in Å/ps with v(<E>) markers.
-* **B2-4** -- B2-3 on the 2-D detector projection (discussion figure,
+* **LQ-4** -- LQ-3 on the 2-D detector projection (discussion figure,
   THESIS_DISCUSSION.md §13 (tag thesis-final); 2-D is a diagnostic, not a score); stays
   on the speed axis (the 2-D P(E) is centre-fill dominated at low E).
 
 Structure: a **data layer** (``*_data`` functions; numbers only, every
-recipe imported -- ``tier2_confirmation`` scorers, the ``postprocess``
+recipe imported -- ``production_scores`` scorers, the ``postprocess``
 histogram / smoothing helpers, the ``summary_sections`` recipe constants;
 nothing re-derived), a **draw layer** (``draw_*`` functions; draw into a
 given axis, never create figures) and three figure builders. All styling
 lives in ``COMMON_STYLE`` plus one override dict per figure
-(``FIG_B2_1`` / ``FIG_B2_2`` / ``FIG_B2_3`` / ``FIG_B2_4``, the 2-D twin of
-B2-3); an override wins key by key
+(``FIG_LQ_1`` / ``FIG_LQ_2`` / ``FIG_LQ_3`` / ``FIG_LQ_4``, the 2-D twin of
+LQ-3); an override wins key by key
 (nested dicts merged one level deep).
 
 Anchor guard: before drawing, every quoted scalar (n̄, suppressed, n₁,
 W₁, n >= 15 mass, midHot, deepKE, chi^2_med, KE₁, number of chi^2 bins,
 scored count) is
-compared with the decoupled B2 row of
+compared with the decoupled LQ row of
 ``data/runs/h2b_forward_model/g13_decoupled_table.csv`` (v2 scorer, the
 corrected ihe_ked reference, G12) to 4 dp; a difference is reported, a row of another pool raises.
 
 Edit the ``USER SETTINGS`` block and run::
 
-    python scripts/post_processing/thesis/tier2_b2_thesis_figure.py
+    python scripts/post_processing/thesis/production_lq_thesis_figure.py
 """
 
 from __future__ import annotations
@@ -66,16 +66,16 @@ if str(PROJECT_ROOT) not in sys.path:
 # =============================================================================
 # USER SETTINGS
 # =============================================================================
-RUN_DIR: Path = PROJECT_ROOT / "data" / "runs" / "B2_N6000"
+RUN_DIR: Path = PROJECT_ROOT / "data" / "runs" / "LQ_N6000"
 # G13: decoupled rows, v2 scorer (corrected ihe_ked reference, G12)
 WINNERS_CSV: Path = PROJECT_ROOT / "data" / "runs" / "h2b_forward_model" / "g13_decoupled_table.csv"
-WINNERS_LABEL: str = "B2"
+WINNERS_LABEL: str = "LQ"
 ANCHOR_CHECK: bool = True
 IHE_KED_REFERENCE_DIR: Path = PROJECT_ROOT / "data" / "reference" / "ihe_ked"
 ABUNDANCE_REF_PATH: Path = PROJECT_ROOT / "data" / "reference" / "integrated_i_he_abundance.csv"
 
 OUT_DIR: Path = PROJECT_ROOT / "data" / "figures" / "thesis_results_discussion"
-FIGURES: tuple[str, ...] = ("b2_1", "b2_2", "b2_2_split", "b2_3", "b2_4")
+FIGURES: tuple[str, ...] = ("lq_1", "lq_2", "lq_2_split", "lq_3", "lq_4")
 FORMATS: tuple[str, ...] = ("png",)
 DPI: int = 200
 SHOW_FIGURE: bool = False
@@ -92,7 +92,7 @@ NBAR_LANDING: tuple[float, float] = (3.83, 4.31)
 COMMON_STYLE: dict = {
     "exp": dict(color=EXP_COLOR),        # thesis_style: experiment warm accent,
     "sim": dict(color=SIM_COLOR),        # simulation viridis blue
-    "sim_label": THESIS_NAMES["B2"],     # law name in the simulation legend entries
+    "sim_label": THESIS_NAMES["LQ"],     # law name in the simulation legend entries
     "band": dict(color="0.80"),          # landing-band shading
     "band_shade_alpha": 0.25,
     **FONT,
@@ -102,8 +102,8 @@ COMMON_STYLE: dict = {
     "legend_frameon": False,
 }
 
-FIG_B2_1: dict = {
-    "stem": "b2_1_size_distribution",
+FIG_LQ_1: dict = {
+    "stem": "lq_1_size_distribution",
     "layout": "1x2",                     # "1x2" | "2x1" | "solvated_only"
     "figsize": (TEXTWIDTH_IN, 2.8),
     "n_xlim": (-0.7, 21.0),
@@ -120,13 +120,13 @@ FIG_B2_1: dict = {
     "xlabel": r"Shell size $n$",
 }
 
-FIG_B2_2: dict = {
+FIG_LQ_2: dict = {
     # "stacked" (default): (a) <E> vs n = 1..n_max on a log axis, full
     # width, over (b) the lower panel, shared n axis. "split": (a) n =
     # 1..split-1, (b) n = split..n_max (linear, own scales) -- the
     # plot_detection_summary mean-KE section -- over (c). Lower panel:
     # "ratio" (default) or the profiled-residual anatomy "z".
-    "stem": "b2_2_mean_ke",
+    "stem": "lq_2_mean_ke",
     "layout": "stacked",                 # "stacked" | "split"
     "figsize": (TEXTWIDTH_IN, 5.0),
     "height_ratios": (1.2, 1.0),
@@ -161,23 +161,23 @@ FIG_B2_2: dict = {
     "xlabel": r"Shell size $n$",
 }
 
-# B2-2 split variant: linear n = 1-4 | 5-17 over the same lower panel, at
+# LQ-2 split variant: linear n = 1-4 | 5-17 over the same lower panel, at
 # the stacked figure's size for a side-by-side comparison.
-FIG_B2_2_SPLIT: dict = {
-    **copy.deepcopy(FIG_B2_2),
-    "stem": "b2_2_mean_ke_split",
+FIG_LQ_2_SPLIT: dict = {
+    **copy.deepcopy(FIG_LQ_2),
+    "stem": "lq_2_mean_ke_split",
     "layout": "split",
-    "figsize_split": FIG_B2_2["figsize"],
-    "height_ratios_split": FIG_B2_2["height_ratios"],
+    "figsize_split": FIG_LQ_2["figsize"],
+    "height_ratios_split": FIG_LQ_2["height_ratios"],
     "legend_loc_ratio": "lower center",  # the shorter (c) has no room above the 1.0 band
 }
 
-FIG_B2_3: dict = {
+FIG_LQ_3: dict = {
     # The ihe_ked curve panels for n = 1..6 (3 x 2; plot_detection_summary
     # draws them for n = 0..7 with this style), drawn as P(E) on a kinetic-energy axis (``x_axis`` "E", the Jacobian of
     # the committed P(v) recipe, ``ked_traces``) or as P(v) in Å/ps ("v");
     # n = 0 (bare I+) is a different population and is left out.
-    "stem": "b2_3_ked_shapes",
+    "stem": "lq_3_ked_shapes",
     "representation": "3d",              # "3d" (P(v)) | "2d" (detector projection)
     "x_axis": "E",                       # "E" (P(E), eV; 3-D only) | "v" (P(v), Å/ps)
     "n_values": (1, 2, 3, 4, 5, 6),      # n 5-7: extended exports, not verified
@@ -211,12 +211,12 @@ FIG_B2_3: dict = {
     "ylabel": "Signal / arb. units",
 }
 
-# B2-4: B2-3 on the 2-D detector projection (sim: sqrt(vx^2 + vy^2));
-# starts as a copy of FIG_B2_3, override keys here. Stays on the speed axis:
+# LQ-4: LQ-3 on the 2-D detector projection (sim: sqrt(vx^2 + vy^2));
+# starts as a copy of FIG_LQ_3, override keys here. Stays on the speed axis:
 # the 2-D P(E) carries the VMI centre-fill rise at low E (COLUMNS.md).
-FIG_B2_4: dict = {
-    **copy.deepcopy(FIG_B2_3),
-    "stem": "b2_4_ked_shapes_2d",
+FIG_LQ_4: dict = {
+    **copy.deepcopy(FIG_LQ_3),
+    "stem": "lq_4_ked_shapes_2d",
     "representation": "2d",
     "x_axis": "v",
 }
@@ -243,13 +243,13 @@ from i2_helium_md.postprocess import (  # noqa: E402
     speed_mps_of_energy_eV,
 )
 from i2_helium_md.postprocess._smoothing import moving_mean, normalise_trace  # noqa: E402
-from i2_helium_md.postprocess.scoring.tier2_confirmation import (  # noqa: E402
+from i2_helium_md.postprocess.scoring.production_scores import (  # noqa: E402
     DEEP_KE_BAND,
     MIDHOT_BAND,
     deep_bin_ke_ratio,
     ke_band_ratio,
     midhot_ratio,
-    read_confirmation_detection,
+    read_production_detection,
     score_histogram_vs_reference,
     score_ke_curve_vs_reference,
     solvated_renormalized,
@@ -332,7 +332,7 @@ class SizeData:
     ref_tail_mass: float
 
 
-def size_data(read, abundance, tail_n: int = FIG_B2_1["tail_n"]) -> SizeData:
+def size_data(read, abundance, tail_n: int = FIG_LQ_1["tail_n"]) -> SizeData:
     """Scorer read path of ``_section_detected_size_distribution``; the tail
     mass is the solvated share at ``n >= tail_n`` (``mass_n15plus_solv`` at the
     default 15); the bare fraction is the n = 0 share of the scored histogram."""
@@ -413,7 +413,7 @@ def ke_data(read, ked_ref) -> KEData:
 
 @dataclass(frozen=True)
 class PvData:
-    """One n-panel of B2-3; speeds in Å/ps, traces peak-normalized."""
+    """One n-panel of LQ-3; speeds in Å/ps, traces peak-normalized."""
     n: int
     representation: str
     mass_amu: float
@@ -437,7 +437,7 @@ def pv_data(view, ked_dir: Path, ked_ref, n: int, representation: str) -> PvData
     NaN-aware). Simulation: the n-gate |v| (3-D) or sqrt(vx^2 + vy^2) (2-D)
     histogram on the ``IHE_KED_HIST_*`` grid, moving mean
     ``HIST_SMOOTHING_WINDOW``, peak-normalized; markers at v(<E>). Used by
-    B2-3 / B2-4 and the summaries' KED-shape page (``common/thesis_panels``).
+    LQ-3 / LQ-4 and the summaries' KED-shape page (``common/thesis_panels``).
     """
     if representation not in ("2d", "3d"):
         raise ValueError(f"representation must be '2d' or '3d', got {representation!r}")
@@ -758,15 +758,15 @@ def draw_pv(ax, d: PvData, st: dict, *, show_legend: bool = False) -> None:
 # =============================================================================
 # Figure builders
 # =============================================================================
-def build_b2_1(d: SizeData, style: dict | None = None) -> plt.Figure:
-    st = merged_style(FIG_B2_1 if style is None else style)
+def build_lq_1(d: SizeData, style: dict | None = None) -> plt.Figure:
+    st = merged_style(FIG_LQ_1 if style is None else style)
     layout = st["layout"]
     if layout == "solvated_only":
         fig, ax = plt.subplots(figsize=st["figsize"], constrained_layout=True)
         draw_size_solvated(ax, d, st)
         return fig
     if layout not in ("1x2", "2x1"):
-        raise ValueError(f"unknown B2-1 layout {layout!r}")
+        raise ValueError(f"unknown LQ-1 layout {layout!r}")
     shape = (1, 2) if layout == "1x2" else (2, 1)
     fig, axes = plt.subplots(*shape, figsize=st["figsize"], constrained_layout=True)
     draw_size_scored(axes[0], d, st)
@@ -775,10 +775,10 @@ def build_b2_1(d: SizeData, style: dict | None = None) -> plt.Figure:
     return fig
 
 
-def build_b2_2(d: KEData, style: dict | None = None) -> plt.Figure:
+def build_lq_2(d: KEData, style: dict | None = None) -> plt.Figure:
     """``stacked``: (a) all n on a log axis over (b) ratio or z, shared n.
     ``split``: (a) n = 1..split-1 | (b) n = split..n_max on top, (c) below."""
-    st = merged_style(FIG_B2_2 if style is None else style)
+    st = merged_style(FIG_LQ_2 if style is None else style)
     split = st["split_n"]
     n_max = int(np.asarray(d.ref.n).max())
     lower = {"ratio": draw_ke_ratio, "z": draw_ke_residual}.get(st["lower_panel"])
@@ -797,7 +797,7 @@ def build_b2_2(d: KEData, style: dict | None = None) -> plt.Figure:
         _panel_letters((ax_e, ax_l), st)
         return fig
     if st["layout"] != "split":
-        raise ValueError(f"unknown B2-2 layout {st['layout']!r}")
+        raise ValueError(f"unknown LQ-2 layout {st['layout']!r}")
     fig, axd = plt.subplot_mosaic([["a", "b"], ["c", "c"]], figsize=st["figsize_split"],
                                   constrained_layout=True,
                                   gridspec_kw={"height_ratios": st["height_ratios_split"]})
@@ -823,8 +823,8 @@ def build_b2_2(d: KEData, style: dict | None = None) -> plt.Figure:
     return fig
 
 
-def build_b2_3(panels: list[PvData], style: dict | None = None) -> plt.Figure:
-    st = merged_style(FIG_B2_3 if style is None else style)
+def build_lq_3(panels: list[PvData], style: dict | None = None) -> plt.Figure:
+    st = merged_style(FIG_LQ_3 if style is None else style)
     ncols = st["ncols"]
     nrows = -(-len(panels) // ncols)
     fig, axes = plt.subplots(nrows, ncols, figsize=st["figsize"], sharex=st["sharex"],
@@ -856,13 +856,13 @@ def _save(fig: plt.Figure, stem: str) -> None:
     for ext in FORMATS:
         path = OUT_DIR / f"{stem}.{ext}"
         fig.savefig(path, dpi=DPI)
-        print(f"[b2_thesis] wrote {path}")
+        print(f"[lq_thesis] wrote {path}")
 
 
 def load_pool():
     """The detection result in ``RUN_DIR`` and the scorer's read of it."""
     det = load_detection_result(require_run(RUN_DIR / "detection.npz", "gen_thesis_laws.py"))
-    return det, read_confirmation_detection(det, label=RUN_DIR.name)
+    return det, read_production_detection(det, label=RUN_DIR.name)
 
 
 def main() -> int:
@@ -874,23 +874,23 @@ def main() -> int:
     ke = ke_data(read, ked_ref)
     if ANCHOR_CHECK:
         report(anchor_differences(size, ke),
-               f"[b2_thesis] anchor OK vs {WINNERS_CSV.name}:{WINNERS_LABEL}")
+               f"[lq_thesis] anchor OK vs {WINNERS_CSV.name}:{WINNERS_LABEL}")
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     style_ctx = plt.style.context(str(MPLSTYLE)) if MPLSTYLE else plt.style.context({})
     with style_ctx, plt.rc_context(FIG_RC):      # thesis_style font (Palatino)
-        if "b2_1" in FIGURES:
-            _save(build_b2_1(size), FIG_B2_1["stem"])
-        if "b2_2" in FIGURES:
-            _save(build_b2_2(ke), FIG_B2_2["stem"])
-        if "b2_2_split" in FIGURES:
-            _save(build_b2_2(ke, FIG_B2_2_SPLIT), FIG_B2_2_SPLIT["stem"])
+        if "lq_1" in FIGURES:
+            _save(build_lq_1(size), FIG_LQ_1["stem"])
+        if "lq_2" in FIGURES:
+            _save(build_lq_2(ke), FIG_LQ_2["stem"])
+        if "lq_2_split" in FIGURES:
+            _save(build_lq_2(ke, FIG_LQ_2_SPLIT), FIG_LQ_2_SPLIT["stem"])
         view = detected_ensemble_view(det)
-        for key, fig_style in (("b2_3", FIG_B2_3), ("b2_4", FIG_B2_4)):
+        for key, fig_style in (("lq_3", FIG_LQ_3), ("lq_4", FIG_LQ_4)):
             if key in FIGURES:
                 panels = [pv_data(view, IHE_KED_REFERENCE_DIR, ked_ref, n,
                                   fig_style["representation"]) for n in fig_style["n_values"]]
-                _save(build_b2_3(panels, fig_style), fig_style["stem"])
+                _save(build_lq_3(panels, fig_style), fig_style["stem"])
     if SHOW_FIGURE:
         plt.show()
     return 0

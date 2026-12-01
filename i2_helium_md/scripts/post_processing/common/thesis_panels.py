@@ -1,18 +1,18 @@
-"""Summary pages drawn with the B2 thesis figures' own data and draw layer.
+"""Summary pages drawn with the LQ thesis figures' own data and draw layer.
 
 ``diagnostics/plot_detection_summary`` and ``legacy_diagnostics/plot_run_summary``
-show two panels of the B2 thesis figures (``thesis/tier2_b2_thesis_figure``)
+show two panels of the LQ thesis figures (``thesis/production_lq_thesis_figure``)
 as pages of their own; this module is the one implementation both import
 (rule 1; nothing re-derived):
 
-* ``section_ked_shapes`` -- the KED shapes of ``b2_3_ked_shapes``, here for
+* ``section_ked_shapes`` -- the KED shapes of ``lq_3_ked_shapes``, here for
   n = 0-7: experiment raw + movmean vs simulation, 3-D P(E) (the committed
   P(v) recipe through the Jacobian P(E) = P(v) / (m v)), peak-normalized,
   <E> markers. Takes any object with the checkpoint gate surface, an
   ``IonCheckpoint`` or a ``DetectedEnsembleView``. Only the 3-D
   representation: the ion distributions are anisotropic, so the 2-D
   detector projections do not compare shapes.
-* ``section_ke_ratio`` -- panel (b) of ``b2_2_mean_ke``: the per-bin ratio
+* ``section_ke_ratio`` -- panel (b) of ``lq_2_mean_ke``: the per-bin ratio
   of simulated to experimental mean KE on the detected read, with the
   profiled chi^2 annotated.
 
@@ -20,17 +20,17 @@ Four more pages are whole thesis figures, drawn for the summarised run
 instead of the thesis law (no contrast-law overlay, no anchor checks
 against the committed thesis tables; those belong to the thesis scripts):
 
-* ``section_chord_map`` -- ``g6_chord_map_b2_only``
-  (``thesis/tier2_g6_chord_map``): chord -> scored n, chord -> detected KE,
+* ``section_chord_map`` -- ``g6_chord_map_lq_only``
+  (``thesis/production_g6_chord_map``): chord -> scored n, chord -> detected KE,
   chord distribution. Suppressed ions are scored at n = 0, as in the
   scorer.
 * ``section_exit_vs_detection`` and ``section_shed_timing`` --
   ``g13_exit_vs_detection`` and ``g13_shed_timing``
-  (``thesis/tier2_g13_shed_timing``). Need ``co_moving`` sheds; the
+  (``thesis/production_g13_shed_timing``). Need ``co_moving`` sheds; the
   identity checks of ``read_run_arrays`` run on every run read, and a failed
   check skips both pages with its message.
-* ``section_anisotropy`` -- ``b2_5_anisotropy``
-  (``thesis/tier2_anisotropy_figure``): beta per fragment vs experiment.
+* ``section_anisotropy`` -- ``lq_5_anisotropy``
+  (``thesis/production_anisotropy_figure``): beta per fragment vs experiment.
 
 The chord map and the g13 pages need the MD artifacts (``neutral.npz``,
 and for g13 ``ion.npz`` + ``stage1_events.npz``), which every member and
@@ -69,27 +69,27 @@ from scripts.post_processing.common.thesis_style import (  # noqa: E402
     TEXTWIDTH_IN,
     THESIS_NAMES,
 )
-from scripts.post_processing.thesis import tier2_anisotropy_figure as anisotropy  # noqa: E402
-from scripts.post_processing.thesis import tier2_g13_shed_timing as g13  # noqa: E402
-from scripts.post_processing.thesis import tier2_g6_chord_map as g6  # noqa: E402
-from scripts.post_processing.thesis.tier2_b2_thesis_figure import (  # noqa: E402
-    FIG_B2_2,
-    FIG_B2_3,
-    build_b2_3,
+from scripts.post_processing.thesis import production_anisotropy_figure as anisotropy  # noqa: E402
+from scripts.post_processing.thesis import production_g13_shed_timing as g13  # noqa: E402
+from scripts.post_processing.thesis import production_g6_chord_map as g6  # noqa: E402
+from scripts.post_processing.thesis.production_lq_thesis_figure import (  # noqa: E402
+    FIG_LQ_2,
+    FIG_LQ_3,
+    build_lq_3,
     draw_ke_ratio,
     ke_data,
     merged_style,
     pv_data,
 )
 
-# The KED-shape page: B2-3 (FIG_B2_3) with these keys overridden.
+# The KED-shape page: LQ-3 (FIG_LQ_3) with these keys overridden.
 KED_SHAPES_STYLE: dict = {
     "n_values": (0, 1, 2, 3, 4, 5, 6, 7),
     "figsize": (TEXTWIDTH_IN, 9.0),
     # n = 0: the 3-D columns end at the 6.1 eV edge of the speed window
     # (legacy_ked_shapes_figure); n = 3 to 2.0 eV as there, so the legacy
-    # tail (to ~1.8 eV) is not cut; n = 1, 2, 4-6 as B2-3; n = 7 as n = 6
-    "e_xlim_by_n": {**FIG_B2_3["e_xlim_by_n"],
+    # tail (to ~1.8 eV) is not cut; n = 1, 2, 4-6 as LQ-3; n = 7 as n = 6
+    "e_xlim_by_n": {**FIG_LQ_3["e_xlim_by_n"],
                     0: (0.0, 6.0), 3: (0.0, 2.0), 7: (0.0, 1.0)},
 }
 KED_SHAPES_NOTE: str = "n = 5-7 curve exports not verified"
@@ -97,7 +97,7 @@ KED_SHAPES_NOTE: str = "n = 5-7 curve exports not verified"
 
 def section_ked_shapes(ion, ked_dir, ked_ref, *, sim_label: str | None = None,
                        stage_note: str | None = None) -> plt.Figure:
-    """KED shapes for n = 0-7 as one page (``KED_SHAPES_STYLE`` over ``FIG_B2_3``).
+    """KED shapes for n = 0-7 as one page (``KED_SHAPES_STYLE`` over ``FIG_LQ_3``).
 
     Parameters
     ----------
@@ -106,7 +106,7 @@ def section_ked_shapes(ion, ked_dir, ked_ref, *, sim_label: str | None = None,
         (``pv_data``). A gate with no ions draws the experiment alone.
     ked_dir, ked_ref : the ihe_ked curve directory and the loaded reference
         table; either ``None`` skips the page (``_SectionSkipped``).
-    sim_label : name in the simulation legend entry; ``None`` keeps the B2
+    sim_label : name in the simulation legend entry; ``None`` keeps the LQ
         law name of the thesis figure.
     stage_note : caller's stage note; ``KED_SHAPES_NOTE`` is appended.
 
@@ -114,20 +114,20 @@ def section_ked_shapes(ion, ked_dir, ked_ref, *, sim_label: str | None = None,
     """
     if ked_dir is None or ked_ref is None:
         raise _SectionSkipped("IHE_KED_REFERENCE_DIR is None")
-    override = {**FIG_B2_3, **KED_SHAPES_STYLE}
+    override = {**FIG_LQ_3, **KED_SHAPES_STYLE}
     if sim_label is not None:
         override["sim_label"] = sim_label
     st = merged_style(override)
     panels = [pv_data(ion, ked_dir, ked_ref, n, st["representation"])
               for n in st["n_values"]]
-    fig = build_b2_3(panels, st)
+    fig = build_lq_3(panels, st)
     note = KED_SHAPES_NOTE if not stage_note else f"{stage_note}; {KED_SHAPES_NOTE}"
     return _apply_stage_note(fig, note)
 
 
 def section_ke_ratio(read, ked_ref) -> plt.Figure:
     """Per-bin ratio of simulated to experimental mean KE: panel (b) of
-    ``b2_2_mean_ke`` (``ke_data`` + ``draw_ke_ratio``, ``FIG_B2_2`` style).
+    ``lq_2_mean_ke`` (``ke_data`` + ``draw_ke_ratio``, ``FIG_LQ_2`` style).
 
     Correlated calibration / condition bands as 1 +- frac envelopes, the
     committed midHot (n 2-8, geometric) and deepKE (n 10-17, arithmetic)
@@ -135,12 +135,12 @@ def section_ke_ratio(read, ked_ref) -> plt.Figure:
     count. The profiled chi^2 (median and mean-legacy anchor) and its two
     nuisance amplitudes a_calib, b_cond are annotated.
 
-    ``read`` is a ``read_confirmation_detection`` result (detected runs
+    ``read`` is a ``read_production_detection`` result (detected runs
     only); ``ked_ref`` ``None`` skips the page.
     """
     if ked_ref is None:
         raise _SectionSkipped("IHE_KED_REFERENCE_DIR is None")
-    st = merged_style(FIG_B2_2)
+    st = merged_style(FIG_LQ_2)
     ke = ke_data(read, ked_ref)
     med, legacy = _detected_ke_scores(read, ked_ref)
     fig, ax = plt.subplots(figsize=(TEXTWIDTH_IN, 3.0), constrained_layout=True)
@@ -165,13 +165,13 @@ def section_ke_ratio(read, ked_ref) -> plt.Figure:
 
 #: Artifacts the chord map reads per run (birth points: ``emission_chords``).
 CHORD_ARTIFACTS: tuple[str, ...] = ("detection.npz", "neutral.npz")
-#: Artifacts the g13 read (``tier2_g13_shed_timing.read_run_arrays``) needs per run.
+#: Artifacts the g13 read (``production_g13_shed_timing.read_run_arrays``) needs per run.
 SHED_ARTIFACTS: tuple[str, ...] = ("detection.npz", "neutral.npz", "ion.npz",
                                    "stage1_events.npz")
 
 
 def run_name(run_dir: Path) -> str:
-    """Printed name of a run: the thesis name of its law (B2 -> LQ) for a
+    """Printed name of a run: the thesis name of its law for a
     thesis member or pool, else the directory name."""
     law = thesis_law_of(Path(run_dir))
     return THESIS_NAMES[law] if law is not None else Path(run_dir).name
@@ -212,7 +212,7 @@ def once(load: Callable[[], object]) -> Callable[[], object]:
 
 
 def section_chord_map(run_dir: Path, ked_ref, *, stage_note: str | None = None) -> plt.Figure:
-    """``g6_chord_map_b2_only`` for the run (``tier2_g6_chord_map`` read and draw).
+    """``g6_chord_map_lq_only`` for the run (``production_g6_chord_map`` read and draw).
 
     Parameters
     ----------
@@ -228,13 +228,13 @@ def section_chord_map(run_dir: Path, ked_ref, *, stage_note: str | None = None) 
         raise _SectionSkipped("IHE_KED_REFERENCE_DIR is None")
     run_dir = require_artifacts(run_dir, CHORD_ARTIFACTS)
     with warnings.catch_warnings():
-        warnings.simplefilter("ignore", RuntimeWarning)   # as tier2_g6_chord_map.main
+        warnings.simplefilter("ignore", RuntimeWarning)   # as production_g6_chord_map.main
         d = g6._per_ion([run_dir])
     n1 = d["scored"] & np.isfinite(d["ke"]) & (d["n"] == 1)
     if n1.sum() < 2:
         raise _SectionSkipped(f"{int(n1.sum())} scored n = 1 ions; the n = 1 window needs 2")
     stats = g6._g7_stats(d)
-    fig = g6._draw(d, None, {"B2": g6._binned_from_ions(d)},
+    fig = g6._draw(d, None, {"LQ": g6._binned_from_ions(d)},
                    (stats["n1_chord_q05_A"], stats["n1_chord_q95_A"]),
                    g6._exp_ke1(ked_ref)[:2], sim_name=run_name(run_dir))
     return _apply_stage_note(fig, stage_note)
@@ -254,7 +254,7 @@ def shed_read(run_dir: Path) -> tuple:
             f"{run_dir.name}: shed convention {cfg.evaporation_shed_convention!r}; the g13 "
             f"KE read needs {g13.SHED_CONVENTION!r}")
     with warnings.catch_warnings():
-        warnings.simplefilter("ignore", RuntimeWarning)   # as tier2_g13_shed_timing.main
+        warnings.simplefilter("ignore", RuntimeWarning)   # as production_g13_shed_timing.main
         try:
             read = g13.read_run(run_dir)
         except RuntimeError as err:
@@ -281,8 +281,8 @@ def section_shed_timing(run_dir: Path, read: Callable[[], tuple], *,
 
 def section_anisotropy(run_dir: Path, beta_ref_path: Path | None, *,
                        stage_note: str | None = None) -> plt.Figure:
-    """``b2_5_anisotropy`` for the run: beta = 5<P2(v_x/|v|)> per fragment of
-    the detected ensemble (``tier2_anisotropy_figure``, its ``N_MAX_MODEL`` and
+    """``lq_5_anisotropy`` for the run: beta = 5<P2(v_x/|v|)> per fragment of
+    the detected ensemble (``production_anisotropy_figure``, its ``N_MAX_MODEL`` and
     ``MIN_COUNT``) against the experimental ``beta_mean``.
 
     Reads ``run_dir/detection.npz`` only, so pools and members alike. Raises

@@ -1,6 +1,6 @@
-"""Tests for the Tier-2 confirmation-matrix scorer (§I.11.4 Stage 0).
+"""Tests for the production confirmation-matrix scorer (§I.11.4 Stage 0).
 
-Covers ``i2_helium_md/postprocess/scoring/tier2_confirmation.py`` — the repo-ization
+Covers ``i2_helium_md/postprocess/scoring/production_scores.py`` — the repo-ization
 of the T9 leg-scoring conventions (findings §4m–§4r) plus the experimental
 scoring layer (T4-absorbed):
 
@@ -27,15 +27,15 @@ import pytest
 
 from i2_helium_md.postprocess.references.abundance_loader import HeAbundanceReference
 from i2_helium_md.postprocess.references.ihe_ked import IHeKedReference
-from i2_helium_md.postprocess.scoring.tier2_confirmation import (
+from i2_helium_md.postprocess.scoring.production_scores import (
     DEEP_KE_BAND,
     MIDHOT_BAND,
-    ConfirmationDetectionRead,
+    ProductionDetectionRead,
     deep_bin_ke_ratio,
     ke_band_ratio,
     midhot_ratio,
-    pool_confirmation_reads,
-    read_confirmation_detection,
+    pool_production_reads,
+    read_production_detection,
     wasserstein_between,
     solvated_renormalized,
     score_histogram_vs_reference,
@@ -172,7 +172,7 @@ def write_twin_ke_csv(path: Path, rows: list[tuple[str, str, int, float, float]]
 
 
 # ---------------------------------------------------------------------------
-# read_confirmation_detection — the §4r conventions
+# read_production_detection — the §4r conventions
 # ---------------------------------------------------------------------------
 
 class TestReadConfirmationDetection:
@@ -182,7 +182,7 @@ class TestReadConfirmationDetection:
             state_reason=["frozen", "frozen", "droplet_retained"],
             ke_eV=[1.0, 2.0, 50.0],
         )
-        read = read_confirmation_detection(det, label="t")
+        read = read_production_detection(det, label="t")
         assert read.num_ions == 3
         assert read.num_scored == 2
         assert read.trapped_frac == pytest.approx(1.0 / 3.0)
@@ -197,7 +197,7 @@ class TestReadConfirmationDetection:
             state_reason=["suppressed", "frozen"],
             ke_eV=[3.0, 1.0],
         )
-        read = read_confirmation_detection(det, label="t")
+        read = read_production_detection(det, label="t")
         assert read.suppressed_frac == pytest.approx(0.5)
         assert read.fraction[0] == pytest.approx(0.5)
         assert read.fraction[21] == 0.0
@@ -209,7 +209,7 @@ class TestReadConfirmationDetection:
             state_reason=["frozen"] * 4,
             ke_eV=[1.0] * 4,
         )
-        read = read_confirmation_detection(det, label="t")
+        read = read_production_detection(det, label="t")
         assert read.n_values.tolist() == list(range(22))
         assert read.n1_frac == pytest.approx(0.5)
 
@@ -218,21 +218,21 @@ class TestReadConfirmationDetection:
             n_detected=[21.0], state_reason=["droplet_retained"], ke_eV=[9.0]
         )
         with pytest.raises(ValueError, match="droplet_retained"):
-            read_confirmation_detection(det, label="t")
+            read_production_detection(det, label="t")
 
     def test_out_of_range_n_raises(self):
         det = make_detection(
             n_detected=[25.0], state_reason=["frozen"], ke_eV=[1.0]
         )
         with pytest.raises(ValueError, match="n_max"):
-            read_confirmation_detection(det, label="t")
+            read_production_detection(det, label="t")
 
     def test_non_integer_n_raises(self):
         det = make_detection(
             n_detected=[2.5], state_reason=["frozen"], ke_eV=[1.0]
         )
         with pytest.raises(ValueError, match="int"):
-            read_confirmation_detection(det, label="t")
+            read_production_detection(det, label="t")
 
     def test_ke_by_n_mean_and_se(self):
         det = make_detection(
@@ -240,7 +240,7 @@ class TestReadConfirmationDetection:
             state_reason=["frozen"] * 3,
             ke_eV=[1.0, 3.0, 5.0],
         )
-        read = read_confirmation_detection(det, label="t")
+        read = read_production_detection(det, label="t")
         ke = read.ke_by_n()
         assert ke.n.tolist() == [1, 2]
         assert ke.mean_eV[0] == pytest.approx(2.0)
@@ -257,7 +257,7 @@ class TestReadConfirmationDetection:
             state_reason=["suppressed", "suppressed"],
             ke_eV=[2.0, 4.0],
         )
-        read = read_confirmation_detection(det, label="t")
+        read = read_production_detection(det, label="t")
         ke = read.ke_by_n()
         assert ke.n.tolist() == [0]
         assert ke.mean_eV[0] == pytest.approx(3.0)
@@ -315,7 +315,7 @@ class TestScoreHistogramVsReference:
             state_reason=["frozen"] * 4,
             ke_eV=[1.0] * 4,
         )
-        read = read_confirmation_detection(det, label="t")
+        read = read_production_detection(det, label="t")
         # reference: bare 0.5, n1 0.3, n2 0.2 -> solvated (0.6, 0.4)
         ref = make_abundance_reference([0, 1, 2], [0.5, 0.3, 0.2])
         score = score_histogram_vs_reference(read, ref)
@@ -357,7 +357,7 @@ class TestScoreKeCurveVsReference:
             state_reason=["frozen"] * 2,
             ke_eV=[1.3, 0.7],
         )
-        read = read_confirmation_detection(det, label="t")
+        read = read_production_detection(det, label="t")
         ref = make_ked_reference([0, 1, 2], [3.7, 1.3, 0.7])
         score = score_ke_curve_vs_reference(read, ref)
         assert score.n.tolist() == [1, 2]  # bare excluded by n_min=1
@@ -371,7 +371,7 @@ class TestScoreKeCurveVsReference:
             state_reason=["frozen"] * 2,
             ke_eV=[1.4, 0.8],
         )
-        read = read_confirmation_detection(det, label="t")
+        read = read_production_detection(det, label="t")
         ref = make_ked_reference(
             [1, 2], [1.3, 0.7],
             stat_err=0.1, calib_frac=0.0, condition_frac=0.0,
@@ -389,7 +389,7 @@ class TestScoreKeCurveVsReference:
         det = make_detection(
             n_detected=[1.0], state_reason=["frozen"], ke_eV=[1.4]
         )
-        read = read_confirmation_detection(det, label="t")
+        read = read_production_detection(det, label="t")
         sigma = 0.05
         r, s, c = 1.3, 1.4, 0.04
         ref = make_ked_reference(
@@ -414,7 +414,7 @@ class TestScoreKeCurveVsReference:
             state_reason=["frozen"] * 3,
             ke_eV=[1.3 * 1.04, 0.7 * 1.04, 0.5 * 1.04],
         )
-        read = read_confirmation_detection(det, label="t")
+        read = read_production_detection(det, label="t")
         ref = make_ked_reference([1, 2, 3], [1.3, 0.7, 0.5], stat_err=0.005)
         score = score_ke_curve_vs_reference(read, ref, include_sim_se=False)
         assert score.chi2_profiled < 0.15 * score.chi2_unprofiled
@@ -429,7 +429,7 @@ class TestScoreKeCurveVsReference:
             state_reason=["frozen"] * 2,
             ke_eV=[1.3 * 1.2, 0.7 * 1.3],
         )
-        read = read_confirmation_detection(det, label="t")
+        read = read_production_detection(det, label="t")
         ref = make_ked_reference([1, 2], [1.3, 0.7])
         score = score_ke_curve_vs_reference(read, ref)
         assert score.n_points == 2
@@ -441,7 +441,7 @@ class TestScoreKeCurveVsReference:
             state_reason=["frozen"] * 3,
             ke_eV=[1.3, 1.3, 0.7],
         )
-        read = read_confirmation_detection(det, label="t")
+        read = read_production_detection(det, label="t")
         ref = make_ked_reference([1, 2], [1.3, 0.7])
         score = score_ke_curve_vs_reference(read, ref, min_count=2)
         assert score.n.tolist() == [1]
@@ -450,7 +450,7 @@ class TestScoreKeCurveVsReference:
         det = make_detection(
             n_detected=[20.0], state_reason=["frozen"], ke_eV=[0.1]
         )
-        read = read_confirmation_detection(det, label="t")
+        read = read_production_detection(det, label="t")
         ref = make_ked_reference([1, 2], [1.3, 0.7])
         with pytest.raises(ValueError, match="scorable"):
             score_ke_curve_vs_reference(read, ref)
@@ -461,7 +461,7 @@ class TestScoreKeCurveVsReference:
             state_reason=["frozen"] * 2,
             ke_eV=[1.0, 2.0],  # spread -> nonzero SE
         )
-        read = read_confirmation_detection(det, label="t")
+        read = read_production_detection(det, label="t")
         ref = make_ked_reference(
             [1], [1.3], stat_err=0.1, calib_frac=0.0, condition_frac=0.0
         )
@@ -490,7 +490,7 @@ class TestN1AnchorConvention:
             state_reason=["frozen"] * 2,
             ke_eV=[1.4, 0.8],
         )
-        read = read_confirmation_detection(det, label="t")
+        read = read_production_detection(det, label="t")
         ref = make_ked_reference(
             [1, 2], [1.3, 0.7],
             median_KE_eV=[median_n1, 0.7],
@@ -538,7 +538,7 @@ class TestN1AnchorConvention:
             state_reason=["frozen"] * 3,
             ke_eV=[1.4, 0.8, 0.6],
         )
-        read = read_confirmation_detection(det, label="t")
+        read = read_production_detection(det, label="t")
         ref = make_ked_reference(
             [1, 2, 3], [1.3, 0.7, 0.5], median_KE_eV=[1.1, 0.7, 0.5]
         )
@@ -557,7 +557,7 @@ class TestN1AnchorConvention:
             state_reason=["frozen"] * 2,
             ke_eV=[1.128, 0.7],
         )
-        read = read_confirmation_detection(det, label="t")
+        read = read_production_detection(det, label="t")
         ref = make_ked_reference(
             [1, 2], [1.302, 0.7], median_KE_eV=[1.128, 0.7]
         )
@@ -611,7 +611,7 @@ class TestN1AnchorConvention:
         det = make_detection(
             n_detected=[1.0], state_reason=["frozen"], ke_eV=[1.4]
         )
-        read = read_confirmation_detection(det, label="t")
+        read = read_production_detection(det, label="t")
         sigma, r_mean, r_med, s, c = 0.1, 1.3, 1.1, 1.4, 0.04
         ref = make_ked_reference(
             [1], [r_mean], median_KE_eV=[r_med],
@@ -654,7 +654,7 @@ class TestKEBandRatio:
             state_reason=["ejected"] * len(ns),
             ke_eV=[bin_to_ke[n] for n in ns],
         )
-        return read_confirmation_detection(det, label="band")
+        return read_production_detection(det, label="band")
 
     def test_committed_bands(self):
         assert MIDHOT_BAND == (2, 8)
@@ -705,7 +705,7 @@ class TestKEBandRatio:
             state_reason=["ejected"] * 3,
             ke_eV=[0.4, 0.4, 0.4],
         )
-        read = read_confirmation_detection(det, label="thin")
+        read = read_production_detection(det, label="thin")
         ref = make_ked_reference([2, 3], [0.2, 0.2])
         keep_all = ke_band_ratio(read, ref, n_lo=2, n_hi=3, min_count=1)
         drop_thin = ke_band_ratio(read, ref, n_lo=2, n_hi=3, min_count=2)
@@ -729,7 +729,7 @@ class TestKEBandRatio:
             state_reason=["suppressed", "ejected"],
             ke_eV=[5.0, 0.4],
         )
-        read = read_confirmation_detection(det, label="supp")
+        read = read_production_detection(det, label="supp")
         ref = make_ked_reference([0, 2], [0.2, 0.2])
         out = midhot_ratio(read, ref)
         np.testing.assert_array_equal(out.n, [2])
@@ -750,7 +750,7 @@ class TestPoolConfirmationReads:
     def _read(self, n_scored, ke, *, num_ions, trapped, bound, marginal,
               suppressed, n_max=25):
         counts = np.bincount(n_scored, minlength=n_max + 1).astype(float)
-        return ConfirmationDetectionRead(
+        return ProductionDetectionRead(
             label="m", num_ions=num_ions, num_scored=len(n_scored),
             trapped_frac=trapped / num_ions,
             trap_bound_frac=bound / num_ions,
@@ -767,7 +767,7 @@ class TestPoolConfirmationReads:
                        trapped=1, bound=1, marginal=0, suppressed=0)
         b = self._read([0, 4], [0.4, 0.5], num_ions=3,
                        trapped=1, bound=0, marginal=1, suppressed=1)
-        pooled = pool_confirmation_reads([a, b], label="pool")
+        pooled = pool_production_reads([a, b], label="pool")
         assert pooled.label == "pool"
         assert pooled.num_ions == 7 and pooled.num_scored == 5
         assert pooled.trapped_frac == pytest.approx(2 / 7)
@@ -783,13 +783,13 @@ class TestPoolConfirmationReads:
     def test_pool_self_preserves_fractions(self):
         a = self._read([1, 1, 3], [0.1, 0.1, 0.2], num_ions=3,
                        trapped=0, bound=0, marginal=0, suppressed=0)
-        pooled = pool_confirmation_reads([a, a], label="pool")
+        pooled = pool_production_reads([a, a], label="pool")
         assert np.allclose(pooled.fraction, a.fraction)
         assert pooled.n_mean == pytest.approx(a.n_mean)
 
     def test_empty_raises(self):
         with pytest.raises(ValueError, match="no member"):
-            pool_confirmation_reads([], label="pool")
+            pool_production_reads([], label="pool")
 
     def test_mismatched_support_raises(self):
         a = self._read([1], [0.1], num_ions=1, trapped=0, bound=0,
@@ -797,4 +797,4 @@ class TestPoolConfirmationReads:
         b = self._read([1], [0.1], num_ions=1, trapped=0, bound=0,
                        marginal=0, suppressed=0, n_max=30)
         with pytest.raises(ValueError, match="support"):
-            pool_confirmation_reads([a, b], label="pool")
+            pool_production_reads([a, b], label="pool")

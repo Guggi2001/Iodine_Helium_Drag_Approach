@@ -66,13 +66,13 @@ from .scoring.size_distribution import (
     ShellDistribution,
     compute_terminal_shell_distribution,
 )
-from .scoring.tier2_confirmation import (
-    ConfirmationDetectionRead,
+from .scoring.production_scores import (
+    ProductionDetectionRead,
     HistogramScore,
     KECurveScore,
     KEPerBin,
-    load_confirmation_run,
-    read_confirmation_detection,
+    load_production_run,
+    read_production_detection,
     score_histogram_vs_reference,
     score_ke_curve_vs_reference,
     solvated_renormalized,
@@ -189,13 +189,13 @@ __all__ = [
     "angular_pair_covariance",
     "ShellDistribution",
     "compute_terminal_shell_distribution",
-    # tier2_confirmation (§I.11.4 Stage 0 — the T4-absorbed scorer)
-    "ConfirmationDetectionRead",
+    # production_scores (§I.11.4 Stage 0 — the T4-absorbed scorer)
+    "ProductionDetectionRead",
     "HistogramScore",
     "KECurveScore",
     "KEPerBin",
-    "load_confirmation_run",
-    "read_confirmation_detection",
+    "load_production_run",
+    "read_production_detection",
     "score_histogram_vs_reference",
     "score_ke_curve_vs_reference",
     "solvated_renormalized",

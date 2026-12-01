@@ -26,10 +26,10 @@ from i2_helium_md.physics.mass_jump import (
 )
 from i2_helium_md.physics.shell_schedule import ANCHOR_N_START, complex_mass_amu
 
-#: End of the Sec.10 shed table (21 -> 14), the Tier-1a endpoint the oracle tabulates.
+#: End of the Sec.10 shed table (21 -> 14), the anchored-schedule endpoint the oracle tabulates.
 ANCHOR_N_END = 14
 
-# Sec.10 golden tables (n_before order 21 -> 15) -- the shared Tier-1a oracle.
+# Sec.10 golden tables (n_before order 21 -> 15) -- the shared anchored-schedule oracle.
 ORACLE_KICKS = (1.0193, 1.0197, 1.0201, 1.0205, 1.0210, 1.0214, 1.0219)
 TELESCOPING = 1.1532
 
@@ -264,7 +264,7 @@ class TestGuards:
 
 
 # ---------------------------------------------------------------------------
-# Tier-2 Slice P -- momentum-conserving He capture (the +He counterpart of cold_shed)
+# Production Slice P -- momentum-conserving He capture (the +He counterpart of cold_shed)
 # ---------------------------------------------------------------------------
 class TestCapture:
     def test_capture_reset_exact(self):

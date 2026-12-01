@@ -1,8 +1,8 @@
-"""Tier-0 law figure in the thesis style: B2 (and B3 / CC5.4) vs TDDFT.
+"""Calibration law figure in the thesis style: LQ (and LQ_eff / CC5.4) vs TDDFT.
 
-Plot-only twin of ``tier0_thesis_figure`` (docs/calibration.md):
-it runs **no MD**. It reads the Tier-0 series and scores that script writes
-(committed ``data/figures/thesis_microscopic_calibration/tier0_B2_B3_h405_{series,scores}.csv``),
+Plot-only twin of ``calibration_thesis_figure`` (docs/calibration.md):
+it runs **no MD**. It reads the calibration series and scores that script writes
+(committed ``data/figures/thesis_microscopic_calibration/calibration_LQ_LQ_eff_CC_{series,scores}.csv``),
 the TDDFT references and the drag-law coefficients, and draws three panels at
 the thesis text width with the shared ``thesis_style``:
 
@@ -14,20 +14,20 @@ the thesis text width with the shared ``thesis_style``:
     (atom 1's exit-window mean) dashed, exit margin annotated (G4.12 step 2).
 (c) The ungated bulk laws F(v); the 18 Å trace speeds shaded.
 
-Laws as in ``tier0_thesis_figure`` (m = I+ + 21 He, 3.5 Å gate): B2, B3 and
-the re-landed h405 under its thesis name CC5.4 (legend names and colours as
-``tier2_law_comparison_figure``). Written once per ``VARIANTS`` entry to
-``data/figures/thesis_results_discussion/``: ``tier2_B2_h405`` (B2 vs CC5.4) and
-``tier2_B2_B3`` (B2 vs B3).
+Laws as in ``calibration_thesis_figure`` (m = I+ + 21 He, 3.5 Å gate): LQ, LQ_eff and
+the re-landed CC under its thesis name CC5.4 (legend names and colours as
+``production_law_comparison_figure``). Written once per ``VARIANTS`` entry to
+``data/figures/thesis_results_discussion/``: ``production_LQ_CC`` (LQ vs CC5.4) and
+``production_LQ_LQ_eff`` (LQ vs LQ_eff).
 
-Anchors: the B2 18 Å RMSE in the scores CSV against the committed
-``calibration_ridge/ridge/check_B2.json`` and its 9 Å margin against the committed
-``calibration_ridge/exit_bound_9A/B2.json`` (exact; a difference is reported). Every law of a variant must have
+Anchors: the LQ 18 Å RMSE in the scores CSV against the committed
+``calibration_ridge/ridge/check_LQ.json`` and its 9 Å margin against the committed
+``calibration_ridge/exit_bound_9A/LQ.json`` (exact; a difference is reported). Every law of a variant must have
 a series in both cases.
 
 Usage::
 
-    python scripts/post_processing/thesis/tier0_law_figure.py
+    python scripts/post_processing/thesis/calibration_law_figure.py
 """
 
 from __future__ import annotations
@@ -48,14 +48,14 @@ from scripts.post_processing.common.thesis_style import FIG_RC, TEXTWIDTH_IN, VI
 # =============================================================================
 # USER SETTINGS
 # =============================================================================
-TIER0_DIR: Path = PROJECT_ROOT / "data" / "figures" / "thesis_microscopic_calibration"
-SERIES_CSV: Path = TIER0_DIR / "tier0_B2_B3_h405_series.csv"
-SCORES_CSV: Path = TIER0_DIR / "tier0_B2_B3_h405_scores.csv"
+CALIBRATION_DIR: Path = PROJECT_ROOT / "data" / "figures" / "thesis_microscopic_calibration"
+SERIES_CSV: Path = CALIBRATION_DIR / "calibration_LQ_LQ_eff_CC_series.csv"
+SCORES_CSV: Path = CALIBRATION_DIR / "calibration_LQ_LQ_eff_CC_scores.csv"
 OUT_DIR: Path = PROJECT_ROOT / "data" / "figures" / "thesis_results_discussion"
 # file stem -> laws drawn (draw order)
 VARIANTS: dict[str, tuple[str, ...]] = {
-    "tier2_B2_h405": ("B2", "h405"),
-    "tier2_B2_B3": ("B2", "B3"),
+    "production_LQ_CC": ("LQ", "CC"),
+    "production_LQ_LQ_eff": ("LQ", "LQ_eff"),
 }
 FORMATS: tuple[str, ...] = ("png",)
 DPI: int = 200
@@ -66,7 +66,7 @@ FIG_T0: dict = {
     # height [in] by number of laws: just tall enough for the score boxes
     # (one line per law) to sit below the traces
     "height_by_nlaws": {2: 2.9, 3: 3.2},
-    "dash": {"B2": "-", "B3": "--", "h405": "-."},
+    "dash": {"LQ": "-", "LQ_eff": "--", "CC": "-."},
     "linewidth": 1.4,
     "t_xlim": (0.0, 16.0),
     "v_xlim": (0.0, 12.0),
@@ -85,8 +85,8 @@ FIG_T0: dict = {
 }
 
 # The ridge figure: bulk F(v) of every m = 21 ridge point (committed
-# ``calibration_ridge/ridge/ridge_m21.csv``), the c = 1.6 point replaced by B2.
-RIDGE_PNG: Path = TIER0_DIR / "tier0_ridge_m21_laws.png"
+# ``calibration_ridge/ridge/ridge_m21.csv``), the c = 1.6 point replaced by LQ.
+RIDGE_PNG: Path = CALIBRATION_DIR / "calibration_ridge_m21_laws.png"
 FIG_RIDGE: dict = {
     "figsize": (TEXTWIDTH_IN, 2.9),
     "width_ratios": (1.0, 1.0),
@@ -94,7 +94,7 @@ FIG_RIDGE: dict = {
     "zoom_margin_Aps": 0.25,             # (b): the trace-speed band +- this
     "cmap_span": (0.0, 0.9),             # viridis(0 .. 0.9) over c = 0 .. c_max
     "ridge_line": dict(lw=1.0, alpha=0.55),
-    "b2_line": dict(lw=2.0, zorder=5),
+    "lq_line": dict(lw=2.0, zorder=5),
     "shade": "0.90",
     "titles": ("Ridge laws in bulk He", "Zoom: 18 Å trace speeds"),
     "legend_loc": "upper left",
@@ -123,14 +123,14 @@ from scripts.extraction.method_b_g412_ridge import (  # noqa: E402
     REFERENCE_FILENAME, load_json,
 )
 from scripts.post_processing.thesis.anchors import report  # noqa: E402
-from scripts.post_processing.thesis.tier0_thesis_figure import (  # noqa: E402
+from scripts.post_processing.thesis.calibration_thesis_figure import (  # noqa: E402
     GATE_A, HEDFT_18A_PATH,
 )
-from scripts.post_processing.thesis.tier2_b2_thesis_figure import (  # noqa: E402
+from scripts.post_processing.thesis.production_lq_thesis_figure import (  # noqa: E402
     _annot, _finish_axis, _panel_letters, merged_style,
 )
-from scripts.post_processing.thesis.tier2_law_comparison_figure import LAWS  # noqa: E402
-from scripts.tier0_runs import BUNDLE_M_EFF_AMU, LQ_LAWS  # noqa: E402
+from scripts.post_processing.thesis.production_law_comparison_figure import LAWS  # noqa: E402
+from scripts.calibration_runs import BUNDLE_M_EFF_AMU, LINEAR_QUADRATIC_LAWS  # noqa: E402
 
 BULK_DEPTH_A = -1e3          # deep inside the droplet: gate g = 1 (ungated bulk law)
 
@@ -139,7 +139,7 @@ BULK_DEPTH_A = -1e3          # deep inside the droplet: gate g = 1 (ungated bulk
 # Data layer
 # =============================================================================
 def read_series(path: Path = SERIES_CSV) -> dict[tuple[str, str], tuple[np.ndarray, np.ndarray]]:
-    """``(case, law) -> (time_ps, mean_speed_Aps)`` from the Tier-0 series CSV."""
+    """``(case, law) -> (time_ps, mean_speed_Aps)`` from the calibration series CSV."""
     rows: dict[tuple[str, str], list[tuple[float, float]]] = {}
     with open(path, newline="", encoding="utf-8") as fh:
         for r in csv.DictReader(fh):
@@ -150,31 +150,31 @@ def read_series(path: Path = SERIES_CSV) -> dict[tuple[str, str], tuple[np.ndarr
 
 
 def read_scores(path: Path = SCORES_CSV) -> dict[str, dict[str, str]]:
-    """``law -> row`` of the Tier-0 scores CSV (values as written)."""
+    """``law -> row`` of the calibration scores CSV (values as written)."""
     with open(path, newline="", encoding="utf-8") as fh:
         return {r["law"]: r for r in csv.DictReader(fh)}
 
 
 def law_coefficients() -> dict[str, object]:
-    """The bulk drag coefficients per law, built as ``tier0_thesis_figure`` scores
-    them: B2 / B3 = the lq bundle with their (a, c); h405 = its bundle capped."""
+    """The bulk drag coefficients per law, built as ``calibration_thesis_figure`` scores
+    them: LQ / LQ_eff = the lq bundle with their (a, c); CC = its bundle capped."""
     lq = load_drag_bundle(BOUND_VARIANT, expected_m_eff_amu=BUNDLE_M_EFF_AMU)
     out = {label: replace(lq, coefficients={"a": a, "c": c})
-           for label, (a, c, _) in LQ_LAWS.items()}
-    out["h405"] = load_capped_cc(expected_m_eff_amu=BUNDLE_M_EFF_AMU)
+           for label, (a, c, _) in LINEAR_QUADRATIC_LAWS.items()}
+    out["CC"] = load_capped_cc(expected_m_eff_amu=BUNDLE_M_EFF_AMU)
     return out
 
 
 def anchor_differences(scores: dict[str, dict[str, str]],
                        series: dict[tuple[str, str], tuple[np.ndarray, np.ndarray]]) -> list[str]:
-    """B2 RMSE / margin that differ from the committed G11 JSONs (exact). Raises
+    """LQ RMSE / margin that differ from the committed G11 JSONs (exact). Raises
     ``ValueError`` if a law has no series."""
-    b2 = scores["B2"]
-    out = [f"B2 {name}: scores CSV {value!r} vs {committed!r}" for name, value, committed in (
-        ("18 Å RMSE", float(b2["rmse_18A_Aps"]),
-         load_json(G11_RIDGE_DIR / "check_B2.json")["rmse_18A_Aps"]),
-        ("9 Å margin", float(b2["margin_9A_Aps"]),
-         load_json(G11_BOUND_DIR / "B2.json")["margin_Aps"])) if value != committed]
+    lq = scores["LQ"]
+    out = [f"LQ {name}: scores CSV {value!r} vs {committed!r}" for name, value, committed in (
+        ("18 Å RMSE", float(lq["rmse_18A_Aps"]),
+         load_json(G11_RIDGE_DIR / "check_LQ.json")["rmse_18A_Aps"]),
+        ("9 Å margin", float(lq["margin_9A_Aps"]),
+         load_json(G11_BOUND_DIR / "LQ.json")["margin_Aps"])) if value != committed]
     missing = [(case, law) for keys in VARIANTS.values() for law in keys
                for case in ("18A", "9A") if (case, law) not in series]
     if missing:
@@ -182,25 +182,25 @@ def anchor_differences(scores: dict[str, dict[str, str]],
     return out
 
 
-def read_ridge(b2_coeffs, path: Path = G11_RIDGE_DIR / "ridge_m21.csv"
+def read_ridge(lq_coeffs, path: Path = G11_RIDGE_DIR / "ridge_m21.csv"
                ) -> list[tuple[float, float, bool]]:
     """Ridge-grid rows ``(c [amu/A], a [amu/ps], passes 9 Å)`` of ``ridge_m21.csv``.
 
-    Only the grid rows (labels ``c<x>p<yyy>``); the B2 / A5 check rows are
-    skipped. Raises unless the grid has a c = 1.6 row (replaced by B2 in the
-    figure) and the CSV's B2 check row carries ``b2_coeffs`` bit-exactly.
+    Only the grid rows (labels ``c<x>p<yyy>``); the LQ / A5 check rows are
+    skipped. Raises unless the grid has a c = 1.6 row (replaced by LQ in the
+    figure) and the CSV's LQ check row carries ``lq_coeffs`` bit-exactly.
     """
     with open(path, newline="", encoding="utf-8") as fh:
         rows = list(csv.DictReader(fh))
     ridge = [(float(r["c_amu_per_A"]), float(r["a_amu_per_ps"]), r["bound_pass"] == "True")
              for r in rows if r["label"].startswith("c")]
-    c_b2, a_b2 = b2_coeffs.coefficients["c"], b2_coeffs.coefficients["a"]
-    if not any(c == c_b2 for c, _, _ in ridge):
-        raise ValueError(f"{path.name} has no c = {c_b2} row to replace by B2")
-    b2_rows = [r for r in rows if r["label"] == "B2"]
-    if len(b2_rows) != 1 or (float(b2_rows[0]["c_amu_per_A"]),
-                             float(b2_rows[0]["a_amu_per_ps"])) != (c_b2, a_b2):
-        raise ValueError(f"{path.name}: B2 row does not carry the B2 law (c {c_b2}, a {a_b2})")
+    c_lq, a_lq = lq_coeffs.coefficients["c"], lq_coeffs.coefficients["a"]
+    if not any(c == c_lq for c, _, _ in ridge):
+        raise ValueError(f"{path.name} has no c = {c_lq} row to replace by LQ")
+    lq_rows = [r for r in rows if r["label"] == "LQ"]
+    if len(lq_rows) != 1 or (float(lq_rows[0]["c_amu_per_A"]),
+                             float(lq_rows[0]["a_amu_per_ps"])) != (c_lq, a_lq):
+        raise ValueError(f"{path.name}: LQ row does not carry the LQ law (c {c_lq}, a {a_lq})")
     return ridge
 
 
@@ -217,7 +217,7 @@ def exit_bound_Aps(scores: dict[str, dict[str, str]], keys: tuple[str, ...]) -> 
 # =============================================================================
 # Figure builder
 # =============================================================================
-def build_tier0(keys: tuple[str, ...], series, scores, coeffs, ref18, hedft18, hedft9,
+def build_calibration(keys: tuple[str, ...], series, scores, coeffs, ref18, hedft18, hedft9,
                 style: dict | None = None) -> plt.Figure:
     """(a) 18 Å trace, (b) 9 Å exit bound, (c) bulk F(v) for the laws ``keys``."""
     st = merged_style(FIG_T0 if style is None else style)
@@ -282,11 +282,11 @@ def build_tier0(keys: tuple[str, ...], series, scores, coeffs, ref18, hedft18, h
     return fig
 
 
-def build_ridge(ridge: list[tuple[float, float, bool]], b2_coeffs, ref18,
+def build_ridge(ridge: list[tuple[float, float, bool]], lq_coeffs, ref18,
                 style: dict | None = None) -> plt.Figure:
     """(a) bulk F(v) of every ridge point over 0..12 Å/ps, (b) zoom on the 18 Å
     trace speeds; ridge points coloured by c (colour bar), the 9 Å failures
-    dashed, B2 on top in its thesis colour."""
+    dashed, LQ on top in its thesis colour."""
     st = merged_style(FIG_RIDGE if style is None else style)
     fig, axes = plt.subplots(1, 2, figsize=st["figsize"], constrained_layout=True,
                              gridspec_kw={"width_ratios": st["width_ratios"]})
@@ -294,7 +294,7 @@ def build_ridge(ridge: list[tuple[float, float, bool]], b2_coeffs, ref18,
     cmap = ListedColormap(plt.get_cmap("viridis")(np.linspace(*st["cmap_span"], 256)))
     norm = Normalize(0.0, c_max)
     v_lo, v_hi = float(np.min(ref18.speed_Aps)), float(np.max(ref18.speed_Aps))
-    c_b2 = b2_coeffs.coefficients["c"]
+    c_lq = lq_coeffs.coefficients["c"]
     pad = st["zoom_margin_Aps"]
     for ax, v in ((axes[0], np.linspace(*st["v_xlim"], 241)),
                   (axes[1], np.linspace(v_lo - pad, v_hi + pad, 201))):
@@ -302,15 +302,15 @@ def build_ridge(ridge: list[tuple[float, float, bool]], b2_coeffs, ref18,
         ax.axvspan(v_lo, v_hi, color=st["shade"], zorder=0, lw=0, label="18 Å trace speeds")
         failed = False
         for c, a, bound_pass in ridge:
-            if c == c_b2:
+            if c == c_lq:
                 continue
-            coeffs = replace(b2_coeffs, coefficients={"a": a, "c": c})
+            coeffs = replace(lq_coeffs, coefficients={"a": a, "c": c})
             ax.plot(v, drag_force(v, bulk, coeffs, GATE_A), **st["ridge_line"],
                     ls="-" if bound_pass else "--", color=cmap(norm(c)),
                     label=None if bound_pass or failed else "Fails 9 Å bound")
             failed = failed or not bound_pass
-        ax.plot(v, drag_force(v, bulk, b2_coeffs, GATE_A), **st["b2_line"],
-                color=LAWS["B2"][2], label=rf"{LAWS['B2'][1]} ($c$ = {c_b2:g})")
+        ax.plot(v, drag_force(v, bulk, lq_coeffs, GATE_A), **st["lq_line"],
+                color=LAWS["LQ"][2], label=rf"{LAWS['LQ'][1]} ($c$ = {c_lq:g})")
         ax.set(xlim=(v[0], v[-1]), xlabel=st["xlabel"], ylabel=st["ylabel"])
         _finish_axis(ax, st)
     axes[0].set_ylim(0.0, None)
@@ -332,7 +332,7 @@ def build_ridge(ridge: list[tuple[float, float, bool]], b2_coeffs, ref18,
 def main() -> int:
     series, scores = read_series(), read_scores()
     report(anchor_differences(scores, series),
-           "[tier0_law] anchor OK: B2 RMSE / 9 Å margin vs committed G11 JSONs")
+           "[calibration_law] anchor OK: LQ RMSE / 9 Å margin vs committed G11 JSONs")
     coeffs = law_coefficients()
     ref18 = load_smoothed_speed_reference(tddft_reference_path("18A", REFERENCE_FILENAME))
     hedft18, hedft9 = load_hedft_trajectory(HEDFT_18A_PATH), load_hedft_trajectory(HEDFT_9A_PATH)
@@ -340,14 +340,14 @@ def main() -> int:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     with plt.rc_context(FIG_RC):                  # thesis_style font (Palatino)
         for stem, keys in VARIANTS.items():
-            fig = build_tier0(keys, series, scores, coeffs, ref18, hedft18, hedft9)
+            fig = build_calibration(keys, series, scores, coeffs, ref18, hedft18, hedft9)
             for ext in FORMATS:
                 path = OUT_DIR / f"{stem}.{ext}"
                 fig.savefig(path, dpi=DPI)
-                print(f"[tier0_law] wrote {path}")
-        fig = build_ridge(read_ridge(coeffs["B2"]), coeffs["B2"], ref18)
+                print(f"[calibration_law] wrote {path}")
+        fig = build_ridge(read_ridge(coeffs["LQ"]), coeffs["LQ"], ref18)
         fig.savefig(RIDGE_PNG, dpi=DPI)
-        print(f"[tier0_law] wrote {RIDGE_PNG}")
+        print(f"[calibration_law] wrote {RIDGE_PNG}")
     if SHOW_FIGURE:
         plt.show()
     return 0

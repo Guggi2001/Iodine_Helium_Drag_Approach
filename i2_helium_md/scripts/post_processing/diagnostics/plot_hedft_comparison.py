@@ -1,17 +1,17 @@
-"""Tier-0 TDDFT drag comparison for one finished drag run.
+"""calibration TDDFT drag comparison for one finished drag run.
 
-Implements the §6.4 Tier-0 validation step specified in
+Implements the §6.4 calibration validation step specified in
 TIER0_COMPARISON_spec.md (tag thesis-final): score a deterministic, fixed-``m_eff``,
 ``linear_cubic`` drag run against the TDDFT distance + velocity-magnitude
 reference traces **inside the extraction window only**, and report the numbers
-that set (or check) the Tier-0 acceptance thresholds.
+that set (or check) the calibration acceptance thresholds.
 
 What this script does
 ---------------------
 1. Loads a finished drag run (``RunDirectory``) and the matching HeDFT
    reference CSV (``9A_All_Data.csv`` / ``18A_All_Data.csv``).
 2. Takes the scored window ``[t_start, t_end]`` from
-   ``scripts.tier0_runs.TIER0_WINDOWS_PS`` (per droplet case) and ``m_eff``
+   ``scripts.calibration_runs.CALIBRATION_WINDOWS_PS`` (per droplet case) and ``m_eff``
    from the run's ``cfg.json``.
 3. Asserts MD<->HeDFT time-origin alignment (spec §3.2) as a hard safeguard.
 4. Scores, **in-window only** (spec §4):
@@ -53,16 +53,16 @@ PROJECT_ROOT = Path(__file__).resolve().parents[3]
 # =============================================================================
 CASE = "18A"      # droplet geometry: "9A" or "18A"
 
-# Run to score: a thesis run of scripts/gen_tier0_runs.py (tier0_18A_B2_stuck,
-# tier0_18A_B2, tier0_9A_B2, tier0_9A_B3, tier0_9A_h405; its case must be CASE),
+# Run to score: a thesis run of scripts/gen_calibration_runs.py (calibration_18A_LQ_stuck,
+# calibration_18A_LQ, calibration_9A_LQ, calibration_9A_LQ_eff, calibration_9A_CC; its case must be CASE),
 # or None for a custom run, named by CASE / VARIANT / N / RUN_TAG below.
-RUN_NAME: str | None = "tier0_18A_B2"
+RUN_NAME: str | None = "calibration_18A_LQ"
 
 # Custom run only. Drag law: "LQ", "LQ_eff" or "CC"; must match the LAW (and
-# CASE / N / RUN_TAG) the run was generated with by scripts/gen_tier0_runs.py.
+# CASE / N / RUN_TAG) the run was generated with by scripts/gen_calibration_runs.py.
 VARIANT = "LQ"
 N = 50
-RUN_TAG = ""  # set to the same marker used in gen_tier0_runs.py for a tuned run
+RUN_TAG = ""  # set to the same marker used in gen_calibration_runs.py for a tuned run
 
 # Show the figure window. Off for headless / batch use.
 SHOW_FIGURE = True
@@ -94,12 +94,12 @@ from scripts.post_processing.common.thesis_style import (  # noqa: E402
     panel_letter,
     style_axis,
 )
-from scripts.tier0_runs import TIER0_WINDOWS_PS, finished_tier0_run, run_dir_name  # noqa: E402
+from scripts.calibration_runs import CALIBRATION_WINDOWS_PS, finished_calibration_run, run_dir_name  # noqa: E402
 
 def run_dir(run_name: str | None, case: str, variant: str, n: int, run_tag: str) -> Path:
     """Directory of the run to score, under ``data/runs``.
 
-    ``run_name`` names a thesis run of ``gen_tier0_runs.py``; ``None`` names the
+    ``run_name`` names a thesis run of ``gen_calibration_runs.py``; ``None`` names the
     custom run of ``case`` / ``variant`` / ``n`` / ``run_tag``.
 
     Raises
@@ -114,7 +114,7 @@ def run_dir(run_name: str | None, case: str, variant: str, n: int, run_tag: str)
     return PROJECT_ROOT / "data" / "runs" / run_name
 
 
-# The finished drag run to score (produced by scripts/gen_tier0_runs.py).
+# The finished drag run to score (produced by scripts/gen_calibration_runs.py).
 RUN_DIR = run_dir(RUN_NAME, CASE, VARIANT, N, RUN_TAG)
 
 # HeDFT reference trace for the same case.
@@ -249,7 +249,7 @@ def ensemble_mean_series(
     """Return ``(time_ps, mean_distance_A, mean_speed_I1, mean_speed_I2)``.
 
     These are exactly the molecule-means the comparisons reduce to, so they are
-    a lossless reference for every Tier-0 scored + diagnostic quantity.
+    a lossless reference for every calibration scored + diagnostic quantity.
     """
     n = ion.num_molecules
     dx = ion.positions_x[:n] - ion.positions_x[n:]
@@ -299,12 +299,12 @@ def score(
     window: tuple[float, float],
     smoothed: SmoothedSpeedReference,
 ) -> dict:
-    """Compute the Tier-0 scored numbers + diagnostics for one run.
+    """Compute the calibration scored numbers + diagnostics for one run.
 
     The **GATE** is the in-window |v2| RMSE against the *same-smoothed* reference
     (``cleaned_data_long.csv``, column ``cleaned_SG``) -- the very quantity the
     Method-B trajectory-matching extraction minimised, so the comparison scores
-    what the coefficients were fit to (docs/calibration.md (Tier-0 ridge)
+    what the coefficients were fit to (docs/calibration.md (Calibration ridge)
     §6). The raw-HeDFT distance + I1/I2 velocity-magnitude RMSEs are retained as
     reported-not-gated diagnostics (there is no smoothed distance or smoothed I1
     reference; the smoothed metric is intrinsically I2-velocity-only).
@@ -345,7 +345,7 @@ def score(
 def print_summary(metrics: dict, *, label: str) -> None:
     t_start, t_end = metrics["window"]
     print()
-    print(f"===== Tier-0 comparison: {label} =====")
+    print(f"===== calibration comparison: {label} =====")
     print(f"  scored window      : [{t_start:.3f}, {t_end:.3f}] ps "
           f"({metrics['n_scored']} HeDFT samples)")
     print(f"  GATE |v2| RMSE     : {metrics['v_I2_smoothed_rmse_Aps']:.4f} A/ps "
@@ -453,8 +453,8 @@ def plot_energy_analysis(
     (``cfg.binding_energy_I_ion_eV``) and the scored window shaded. KE is the
     translational ``0.5*m*v^2`` via the shared ``_E_kin_eV`` idiom (single
     source; v in A/ps, result in eV), evaluated with the per-atom, per-step
-    ``mass_history_kg`` so it stays correct if the mass ever evolves (Tier 1);
-    for Tier-0 the mass is the constant ``m_eff``.
+    ``mass_history_kg`` so it stays correct if the mass ever evolves (Mass-dynamics);
+    for calibration the mass is the constant ``m_eff``.
 
     The binding-depth line is the depth of the droplet confining well, not a
     strict escape threshold (the well has finite range and there is also the
@@ -673,11 +673,11 @@ def build_force_figure(ion, cfg, window, hedft, *, atom_index=1, t_max=T_MAX,
 
 
 def load_run() -> RunDirectory:
-    """The run to score: a thesis run through ``finished_tier0_run`` (missing, partial
+    """The run to score: a thesis run through ``finished_calibration_run`` (missing, partial
     or another model is refused), else the custom ``RUN_DIR`` (missing is named)."""
     if RUN_NAME is not None:
-        return finished_tier0_run(RUN_NAME, root=RUN_DIR.parent)
-    require_run(RUN_DIR / "ion.npz", "gen_tier0_runs.py")
+        return finished_calibration_run(RUN_NAME, root=RUN_DIR.parent)
+    require_run(RUN_DIR / "ion.npz", "gen_calibration_runs.py")
     return RunDirectory(RUN_DIR)
 
 
@@ -686,7 +686,7 @@ def main() -> int:
     ion = run.load_ion()
     cfg = run.load_cfg()
     hedft = load_hedft_trajectory(HEDFT_PATH)
-    window = t_start, t_end = TIER0_WINDOWS_PS[CASE]
+    window = t_start, t_end = CALIBRATION_WINDOWS_PS[CASE]
     droplet_radius = float(ion.droplet_radii_angstrom[0])
 
     print(
@@ -715,7 +715,7 @@ def main() -> int:
 
     if EXPORT_MEAN_SERIES_PATH is not None:
         provenance = (
-            f"Tier-0 MD ensemble-mean trajectory. run={RUN_DIR.name}, "
+            f"calibration MD ensemble-mean trajectory. run={RUN_DIR.name}, "
             f"N={ion.num_molecules}, ion_steps={ion.time_ps.size}, "
             f"window=[{t_start},{t_end}] ps, m_eff={cfg.m_eff_amu} amu."
         )

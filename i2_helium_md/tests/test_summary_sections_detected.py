@@ -3,7 +3,7 @@
 ``diagnostics/plot_detection_summary.py`` renders the **detected** read
 (retained-excluded, solvated renormalized, n = 1 median anchor) through these
 builders, with every physics convention imported from
-``i2_helium_md.postprocess.scoring.tier2_confirmation`` (rule 1 — no
+``i2_helium_md.postprocess.scoring.production_scores`` (rule 1 — no
 duplicated conventions):
 
 * ``_section_detected_size_distribution`` — scored histogram (incl. the n = 0
@@ -15,7 +15,7 @@ duplicated conventions):
 Both are drawn in the thesis style (experiment ``EXP_COLOR``, simulation
 ``SIM_COLOR``, thesis text width).
 
-Synthetic inputs reuse the ``test_tier2_confirmation`` builders — tiny
+Synthetic inputs reuse the ``test_production_scores`` builders — tiny
 in-memory ``DetectionResult`` / reference objects, no production
 artifacts, no figures written (Agg backend, figures closed).
 """
@@ -28,10 +28,10 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import pytest  # noqa: E402
 
-from tests import test_tier2_confirmation as t2c  # noqa: E402  (builders)
+from tests import test_production_scores as t2c  # noqa: E402  (builders)
 
-from i2_helium_md.postprocess.scoring.tier2_confirmation import (  # noqa: E402
-    read_confirmation_detection,
+from i2_helium_md.postprocess.scoring.production_scores import (  # noqa: E402
+    read_production_detection,
     score_ke_curve_vs_reference,
 )
 from scripts.post_processing.common import summary_sections as mod  # noqa: E402
@@ -52,7 +52,7 @@ def _synthetic_detection():
 
 
 def _synthetic_read():
-    return read_confirmation_detection(_synthetic_detection(), label="syn")
+    return read_production_detection(_synthetic_detection(), label="syn")
 
 
 def _synthetic_refs():

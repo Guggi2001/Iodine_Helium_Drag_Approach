@@ -1,7 +1,7 @@
 """I+He_n complex mass and the first-shell count.
 
-The Tier-1a anchored He-shell schedule that gave this module its name was
-removed in handover P5 (Tier 1a is retired). What stays is shared by the
+The anchored He-shell schedule that gave this module its name was
+removed in handover P5 (Anchored-schedule is retired). What stays is shared by the
 biphasic production path and the post-processing:
 
 * :data:`ANCHOR_N_START` -- the full first shell, ``n* = 21`` He, the shell

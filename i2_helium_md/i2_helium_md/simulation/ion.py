@@ -244,7 +244,7 @@ def run_ion_propagation(
     for internal_id in range(1, num_internal_steps):
         if use_drag:
             if cfg.mass_scenario == "biphasic":
-                # Tier-2 generative pre-step (Slice G): K2 cooling + <=1 mass event
+                # Production generative pre-step (Slice G): K2 cooling + <=1 mass event
                 # (evaporation-then-pickup) + the E_int/E_mass_transfer/E_dissip
                 # bookings, at the step seam BEFORE the closure rebuild -- so the
                 # rebuild reads the post-jump mass m+ for both the conservative kicks

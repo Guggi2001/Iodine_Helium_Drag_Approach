@@ -24,7 +24,7 @@ if TYPE_CHECKING:
 # Named module-scope ``Literal`` aliases
 # house style: a single source of truth for each enum's *members* (greppable,
 # all members declared) without introducing ``enum.Enum``. The full member sets
-# are declared now -- even members unreachable at Tier 0 -- because the §6.5
+# are declared now -- even members unreachable at calibration -- because the §6.5
 # guard's refusal logic references the non-``fixed`` mass scenarios, so they
 # must exist as types to be referenced. Field defaults (below) pick each enum's
 # *inert* member, not the design's "primary" (a default config must do nothing
@@ -43,7 +43,7 @@ _MASS_COEFFICIENT_CONSISTENCY_TOL_AMU = 8.0
 
 # The non-``fixed`` mass scenario (it requires time-resolved coefficients, or the
 # §6.6 mid-window defence via allow_inconsistent_mass_pairing=True). A/B retired
-# 2026-06-23/24; the Tier-1a anchored_discrete scenario in handover P5 (tag thesis-final).
+# 2026-06-23/24; the anchored_discrete scenario in handover P5 (tag thesis-final).
 _EVOLVING_MASS_SCENARIOS = ("biphasic",)
 
 # Recognised drag-form members (reuses the drag.py tags -- no duplicate string
@@ -109,7 +109,7 @@ def drag_gate_steepness(cfg: "SimConfig") -> float:
     complement (G2) -- identical to ``erf_tied`` -- and both use
     ``cfg.potential_steepness``. ``erf_independent`` (G3) uses its own
     ``cfg.drag_gate_steepness``.
-    (The Tier-2 helium-density gate is the *pickup* occupancy gate, a
+    (The production helium-density gate is the *pickup* occupancy gate, a
     separate G2 surface-density quantity -- **not** a drag-gate G4 promotion; the
     Slice-rho density gate reuses this resolver's steepness so the two share one
     surface.) The discarded sharp boolean gate (G1) has no
@@ -141,7 +141,7 @@ def drag_gate_steepness(cfg: "SimConfig") -> float:
     if gate == "erf_independent":
         return cfg.drag_gate_steepness
     raise NotImplementedError(
-        f"drag_spatial_gate={gate!r} is not supported on the Tier-0 drag path; "
+        f"drag_spatial_gate={gate!r} is not supported on the calibration drag path; "
         "use 'density_proportional', 'erf_tied', or 'erf_independent'. "
         "'sharp' (G1) is discarded -- a discontinuous force breaks the BAOAB "
         "O-step (docs/physics.md §3)."
@@ -166,8 +166,8 @@ def check_drag_config(cfg: "SimConfig") -> None:
     Slice 4 stepper builds from ``cfg.drag_form`` while consuming ``coeffs``, so
     they must name the same form), then:
 
-    1. **Per-form dissipativity (§3.3, relaxed per docs/calibration.md (Tier-0 ridge))** -- the
-       only live, non-vacuous refusal on Tier-0-reachable input. For
+    1. **Per-form dissipativity (§3.3, relaxed per docs/calibration.md (Calibration ridge))** -- the
+       only live, non-vacuous refusal on calibration-reachable input. For
        ``linear_cubic`` requires ``a >= 0`` (``a = 0`` is the pure-cubic
        variant: ``gamma = g*(a + b*v^2) >= 0`` still vanishes only at
        ``v = 0`` where no energy can be added, so it is strictly dissipative
@@ -176,7 +176,7 @@ def check_drag_config(cfg: "SimConfig") -> None:
        (true whenever ``b > 0``, which both extracted cases satisfy; the
        max-trajectory-speed ceiling that a ``b < 0`` re-extraction would need
        is unsourced and recorded as a §7 open item, not invented here). The
-       ``capped_cubic`` arm (Tier-2 §I.10 Slice T1) requires ``b > 0``,
+       ``capped_cubic`` arm (Production §I.10 Slice T1) requires ``b > 0``,
        ``v_c > 0``, and ``-4 <= p_tail <= 0`` (the tail force must not grow
        with v).
     2. **Mass <-> coefficient consistency (§6.5)** -- ``fixed`` is
@@ -257,7 +257,7 @@ def check_drag_config(cfg: "SimConfig") -> None:
         if a < 0.0:
             raise ValueError(
                 f"linear_cubic drag requires a >= 0 (dissipative at low v; "
-                f"a = 0 is the docs/calibration.md (Tier-0 ridge) pure-cubic variant), got a={a!r}"
+                f"a = 0 is the docs/calibration.md (Calibration ridge) pure-cubic variant), got a={a!r}"
             )
         if a == 0.0 and not (b > 0.0):
             raise ValueError(
@@ -275,7 +275,7 @@ def check_drag_config(cfg: "SimConfig") -> None:
         cc = float(c["c"])
         # §10.3 dissipativity arm (mirrors the §9.5 linear_cubic relaxation):
         # a >= 0, c >= 0, a + c > 0. gamma = g*(a + c*v) >= 0 with no
-        # turnover; pure-quadratic (docs/calibration.md (Tier-0 ridge), the Method-A n~+2
+        # turnover; pure-quadratic (docs/calibration.md (Calibration ridge), the Method-A n~+2
         # hypothesis) is the a == 0, c > 0 corner.
         if a < 0.0 or cc < 0.0:
             raise ValueError(
@@ -289,7 +289,7 @@ def check_drag_config(cfg: "SimConfig") -> None:
                 f"is not a drag law), got a={a!r}, c={cc!r}"
             )
     elif form == CAPPED_CUBIC:
-        # Tier-2 Addendum I §I.10 Slice T1: locked pure cubic in-band, tail
+        # Production Addendum I §I.10 Slice T1: locked pure cubic in-band, tail
         # gamma = b*v_c^2*(v/v_c)^p_tail above the cap. gamma >= 0 everywhere
         # with no turnover for b > 0, so dissipativity reduces to b > 0 plus a
         # positive cap speed.

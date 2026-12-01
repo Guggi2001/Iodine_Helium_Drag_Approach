@@ -21,7 +21,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pytest  # noqa: E402
 
-from tests import test_tier2_confirmation as t2c  # noqa: E402  (builders)
+from tests import test_production_scores as t2c  # noqa: E402  (builders)
 
 from i2_helium_md.postprocess.diagnostics.energy_balance import (  # noqa: E402
     detected_energy_totals,
@@ -98,9 +98,9 @@ def test_detected_totals_include_retained_ions():
 # ---------------------------------------------------------------------------
 # Real-data wiring check: the detection stage continues the MD ledger exactly
 # ---------------------------------------------------------------------------
-@pytest.mark.skipif(not (RUNS / "B2_N1000_s1" / "ion.npz").exists()
-                    or not (RUNS / "B2_N1000_s1" / "detection.npz").exists(),
-                    reason="thesis member run B2_N1000_s1 not present")
+@pytest.mark.skipif(not (RUNS / "LQ_N1000_s1" / "ion.npz").exists()
+                    or not (RUNS / "LQ_N1000_s1" / "detection.npz").exists(),
+                    reason="thesis member run LQ_N1000_s1 not present")
 def test_stage_boundary_closes_on_a_thesis_member():
     """Observed |difference| is ~1e-14 eV. The 1e-9 eV bound leaves room for
     float summation over 2000 ions on another machine and is still six orders
@@ -108,22 +108,22 @@ def test_stage_boundary_closes_on_a_thesis_member():
     from i2_helium_md.simulation.detection_stage import load_detection_result
     from i2_helium_md.simulation.run_directory import RunDirectory
 
-    run = RUNS / "B2_N1000_s1"
+    run = RUNS / "LQ_N1000_s1"
     md_end = ion_energy_totals(RunDirectory(run).load_ion()).E_system_eV[-1]
     det = detected_energy_totals(load_detection_result(run / "detection.npz"))
     assert abs(det.E_system_eV - md_end) < 1e-9
 
 
-@pytest.mark.skipif(not (RUNS / "B2_N6000" / "ion.npz").exists(),
-                    reason="merged thesis pool B2_N6000 not present")
+@pytest.mark.skipif(not (RUNS / "LQ_N6000" / "ion.npz").exists(),
+                    reason="merged thesis pool LQ_N6000 not present")
 def test_stage_boundary_closes_on_the_thesis_pool():
     """The merged ion.npz end meets the pool's detection.npz: both describe
     the same ions in one order. Same 1e-9 eV bound as the member check
     (summation over 12000 ions)."""
     from i2_helium_md.simulation.detection_stage import load_detection_result
 
-    totals = pds._md_totals(RUNS / "B2_N6000")
-    det = detected_energy_totals(load_detection_result(RUNS / "B2_N6000" / "detection.npz"))
+    totals = pds._md_totals(RUNS / "LQ_N6000")
+    det = detected_energy_totals(load_detection_result(RUNS / "LQ_N6000" / "detection.npz"))
     assert abs(det.E_system_eV - totals.E_system_eV[-1]) < 1e-9
 
 

@@ -15,7 +15,7 @@ Modes (USER SETTINGS ``MODE``; argv override ``python ... ridge_m21 0 0.4``):
 * ``"bound_m21"`` -- the 9 A exit bound for argv labels (floats = refit ridge
   points, names = check points; default all).
 
-``ridge_m21.csv`` and the ``check_*.json`` records are frozen: B2 / A5 are the
+``ridge_m21.csv`` and the ``check_*.json`` records are frozen: LQ / A5 are the
 m = 19 fits re-scored unchanged at m = 21, and those fits are kept only in git
 tag ``pre-drag-cleanup``.
 
@@ -47,14 +47,14 @@ RMSE_18A_MAX_APS = 0.19            # G4.9 band; escape fraction must be 1.0
 EXIT_WINDOW_PS = (13.0, 14.0)      # step-2 exit-speed window
 AT_BOUND_APS = 0.05                # |margin| flag
 RHO_INSIDE_MAX = 0.1               # HeDFT atom "still inside" stop threshold
-H405_PLATEAU = 418.5               # amu*A/ps^2, Phi = F(9.7) / plateau
+CC_PLATEAU = 418.5               # amu*A/ps^2, Phi = F(9.7) / plateau
 FORCE_PROBE_SPEEDS_APS = (3.0, 5.5, 9.7)
 
 MAXFEV_PER_START = 400             # G4.9 / G4.11 comparability
 REFERENCE_FILENAME = "cleaned_data_long.csv"
 A0_FIXED_C = 14.5556               # normalization anchor (= LOCKED §10.4.1 a0)
 
-# Step-2 radial runs: the user's gen_tier0_runs.py settings.
+# Step-2 radial runs: the user's gen_calibration_runs.py settings.
 BOUND_N = 50
 BOUND_ION_TIME_PS = 30.0
 BOUND_DT_ION_PS = 0.01
@@ -82,7 +82,7 @@ from i2_helium_md.presets import CALIBRATION_RIDGE_ROOT, tddft_reference_path  #
 from i2_helium_md.simulation.battery import run_neutral_and_ion  # noqa: E402
 
 CASE = "18A"
-N = 50                   # ensemble size per forward integration (Tier-0)
+N = 50                   # ensemble size per forward integration (Calibration)
 SEED = 20260604          # neutral-stage seed (ion drag path is RNG-free)
 ION_TIME_PS = 20.0       # covers the [t*, ~14 ps] windows with escape margin
 DT_ION_PS = 0.01
@@ -97,8 +97,11 @@ G11_M_EFF_AMU = complex_mass_amu(G11_N_HE)   # 210.9546 amu
 G11_RIDGE_DIR = CALIBRATION_RIDGE_ROOT / "ridge"
 G11_BOUND_DIR = CALIBRATION_RIDGE_ROOT / "exit_bound_9A"
 # Committed production points re-scored unchanged at m = 21 (label -> c;
-# docs/calibration.md: B2 = c 1.6, A5 = c 2.0).
-G11_CHECK_POINTS = {"B2": 1.6, "A5": 2.0}
+# docs/calibration.md: LQ = c 1.6, A5 = c 2.0).
+G11_CHECK_POINTS = {"LQ": 1.6, "A5": 2.0}
+# The 9 A bound run of LQ was made under its old name B2 and keeps it (stored
+# runs are not renamed; the law was renamed B2 -> LQ on 2026-12-01).
+G11_BOUND_RUN_LABELS = {"LQ": "B2"}
 
 
 # =============================================================================
@@ -206,7 +209,7 @@ def _point_record(fit, c: float, goal_stamp) -> dict:
         "rmse_18A_Aps": r.rmse_Aps, "escape_fraction": r.escape_fraction,
         "objective_Aps": b.objective,
         **forces,
-        "Phi": float(lq_force(a, c, 9.7)) / H405_PLATEAU,
+        "Phi": float(lq_force(a, c, 9.7)) / CC_PLATEAU,
         "bands_pass": bool(r.rmse_Aps <= RMSE_18A_MAX_APS and r.escape_fraction == 1.0),
         "n_evaluations": fit.n_evaluations, "converged": fit.converged,
         "start_minima": [{"a": s.coefficients["a"], "e_bind_eV": s.e_bind_eV[CASE],
@@ -259,7 +262,7 @@ def hedft_atom_summary(hedft, droplet_radius_A: float, window_9a) -> dict:
 
 
 def score_run(run_dir: Path, hedft, window_9a) -> dict:
-    """Exit-bound score of one finished 9 A Tier-0 run directory."""
+    """Exit-bound score of one finished 9 A calibration run directory."""
     from i2_helium_md.simulation.run_directory import RunDirectory
     from scripts.post_processing.diagnostics.plot_hedft_comparison import ensemble_mean_series
 
@@ -305,8 +308,8 @@ def score_run(run_dir: Path, hedft, window_9a) -> dict:
 
 
 def _window_9a() -> tuple[float, float]:
-    from scripts.tier0_runs import TIER0_WINDOWS_PS
-    return TIER0_WINDOWS_PS["9A"]
+    from scripts.calibration_runs import CALIBRATION_WINDOWS_PS
+    return CALIBRATION_WINDOWS_PS["9A"]
 
 
 def _print_rows(rows: list[dict]) -> None:
@@ -320,8 +323,8 @@ def _print_rows(rows: list[dict]) -> None:
 
 
 def point_cfg(c: float, a: float, e_bind: float, *, mass_amu: float) -> SimConfig:
-    """Radial 9 A Tier-0 config of one lq law (c [amu/A], a [amu/ps], E_bind [eV])."""
-    from scripts.tier0_runs import build_drag_cfg
+    """Radial 9 A calibration config of one lq law (c [amu/A], a [amu/ps], E_bind [eV])."""
+    from scripts.calibration_runs import build_drag_cfg
 
     cfg = build_drag_cfg("9A", BOUND_VARIANT, num_molecules=BOUND_N,
                          ion_time_ps=BOUND_ION_TIME_PS, dt_ion_ps=BOUND_DT_ION_PS,
@@ -361,14 +364,14 @@ def _g11_point(label: str) -> dict:
 
 
 def run_bound_m21(labels) -> None:
-    from scripts.tier0_runs import run_dir_name
+    from scripts.calibration_runs import run_dir_name
 
     hedft, window = load_hedft_trajectory(HEDFT_9A_PATH), _window_9a()
     for label in labels:
         r = _g11_point(label)
         name = label if label in G11_CHECK_POINTS else point_label(float(label))
         t0 = time.perf_counter()
-        run_dir = RUNS_ROOT / run_dir_name("9A", BOUND_VARIANT, BOUND_N, f"g11m21{name}")
+        run_dir = RUNS_ROOT / run_dir_name("9A", BOUND_VARIANT, BOUND_N, f"g11m21{G11_BOUND_RUN_LABELS.get(name, name)}")
         run_neutral_and_ion(point_cfg(r["c_amu_per_A"], r["a_amu_per_ps"], r["e_bind_eV"],
                                       mass_amu=G11_M_EFF_AMU), run_dir)
         row = {"label": name, "c_amu_per_A": r["c_amu_per_A"],

@@ -2,7 +2,7 @@
 
 Set the options below, then: ``python scripts/run_thesis_figures.py``.
 
-Needs the runs of ``gen_thesis_laws.py``, ``gen_legacy_runs.py`` and ``gen_tier0_runs.py``. The
+Needs the runs of ``gen_thesis_laws.py``, ``gen_legacy_runs.py`` and ``gen_calibration_runs.py``. The
 figure scripts are the ones in ``data/figures/README.md``; they write in place, so
 ``data/`` must be clean, and every tracked file there is put back afterwards. What
 they wrote goes to ``OUTPUT_ROOT``.
@@ -40,7 +40,7 @@ OUTPUT_ROOT = PROJECT_ROOT / "data" / "figures_regenerated"
 
 README = PROJECT_ROOT / "data" / "figures" / "README.md"
 #: Scripts that write only tables; they run after the figure scripts.
-TABLE_SCRIPTS = (Path("scripts/post_processing/thesis/tier2_thesis_observable_table.py"),)
+TABLE_SCRIPTS = (Path("scripts/post_processing/thesis/production_thesis_observable_table.py"),)
 TABLES_DIR = Path("data/runs/h2b_forward_model")
 SCRIPT_TIMEOUT_S = 3600
 
@@ -176,8 +176,8 @@ def render(rows: list[FigureRow], root: Path, *, out_root: Path | None = None,
     """Run each script once; classify what it wrote and put tracked ``data/`` back.
 
     A table is put back after every script, so each one compares with the committed
-    numbers; figure data stay until the end (``tier0_law_figure`` draws from the CSVs
-    of ``tier0_thesis_figure``). After a failed script everything is put back.
+    numbers; figure data stay until the end (``calibration_law_figure`` draws from the CSVs
+    of ``calibration_thesis_figure``). After a failed script everything is put back.
 
     Parameters
     ----------

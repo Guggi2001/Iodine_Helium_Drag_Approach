@@ -254,7 +254,7 @@ class TestFileLayout:
 
 
 # ===========================================================================
-# Ion schema v6 (Tier-1a mass dynamics) + v5 back-compat shim
+# Ion schema v6 (Anchored-schedule mass dynamics) + v5 back-compat shim
 # ===========================================================================
 class TestIonSchemaV6:
     def test_n_shell_wrong_shape_rejected(self, tmp_path):
@@ -334,14 +334,14 @@ class TestIonSchemaV6:
 
 
 # ===========================================================================
-# Ion schema v7 (Tier-2 E_int reservoir) + v6 back-compat shim
+# Ion schema v7 (Production E_int reservoir) + v6 back-compat shim
 # ===========================================================================
 class TestIonSchemaV7:
     def _write_v6_file(self, tmp_path):
         """Save a current checkpoint, then strip it back to a v6 on-disk file.
 
         Drops ``E_int_eV`` (absent before v7) and stamps ``schema_version``
-        back to 6, mimicking a Tier-1a-era ``ion.npz``.
+        back to 6, mimicking an anchored-schedule-era ``ion.npz``.
         """
         ckpt = _make_ion_checkpoint(num_molecules=2, num_steps=5)
         path = save_ion_checkpoint(ckpt, tmp_path / "v6.npz")

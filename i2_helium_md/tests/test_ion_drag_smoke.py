@@ -1,10 +1,10 @@
-"""Deterministic mechanical-correctness smoke run for the Tier-0 drag branch.
+"""Deterministic mechanical-correctness smoke run for the calibration drag branch.
 
 Slice 4 §8 "thorough debug" artifact: a tiny fixed-seed drag run on a *synthetic*
 neutral checkpoint (decoupled from the neutral stage). Proves the machine runs
 *correctly* -- finite trajectories, tight energy closure, monotone positive
 dissipation, a v5 checkpoint round-trip, and scope-guard rejection. It asserts
-**nothing** about matching TDDFT; that is the separate Tier-0 analysis task.
+**nothing** about matching TDDFT; that is the separate calibration analysis task.
 """
 
 from dataclasses import replace
@@ -79,7 +79,7 @@ def _synthetic_neutral(num_molecules=2, mass_amu=202.953908, droplet_radius=30.0
 
 @pytest.fixture
 def drag_cfg():
-    """Tiny deterministic Tier-0 drag config (20 internal steps, fixed seed)."""
+    """Tiny deterministic calibration drag config (20 internal steps, fixed seed)."""
     return single_pulse_N2000_drag(
         num_molecules=2, ion_simulation_time=0.2, dt_ion=0.01, seed=0,
     )
@@ -131,9 +131,9 @@ def test_checkpoint_v5_round_trip(tmp_path, drag_cfg, neutral):
     loaded = load_ion_checkpoint(path)
     assert loaded.schema_version == 8
     np.testing.assert_array_equal(loaded.E_dissip_eV, ck.E_dissip_eV)
-    # Tier-0 fills survive the round-trip:
+    # Calibration fills survive the round-trip:
     assert np.all(loaded.E_mass_transfer_eV == 0.0)
-    # The Tier-2 E_int reservoir is present and all-zero on a fixed Tier-0 run:
+    # The production E_int reservoir is present and all-zero on a fixed calibration run:
     assert np.all(loaded.E_int_eV == 0.0)
     assert np.all(loaded.number_of_collisions == 0)
     assert np.all(np.isnan(loaded.temperature_diagnostic))
@@ -162,7 +162,7 @@ def test_scope_guard_accepts_m_eff_mass(drag_cfg):
 
 
 # ---------------------------------------------------------------------------
-# docs/calibration.md (Tier-0 ridge): the realised families run through the same driver
+# docs/calibration.md (Calibration ridge): the realised families run through the same driver
 # ---------------------------------------------------------------------------
 def _form_cfg(drag_cfg, form, coefficients):
     """The drag preset re-pointed at a form-phase coefficient bundle.
@@ -184,7 +184,7 @@ def _form_cfg(drag_cfg, form, coefficients):
 _FORM_PHASE_PARAMS = [
     (LINEAR_QUADRATIC, {"a": 4.0, "c": 11.0}),
     (LINEAR_QUADRATIC, {"a": 0.0, "c": 11.0}),   # pure-quadratic variant
-    # Tier-2 §I.10 Slice T1: both adjudicated capped_cubic tails, with the cap
+    # Production §I.10 Slice T1: both adjudicated capped_cubic tails, with the cap
     # placed inside the smoke run's speed range so the tail branch is exercised.
     (CAPPED_CUBIC, {"b": 2.5153509, "v_c": 2.0, "p_tail": 0.0}),
     (CAPPED_CUBIC, {"b": 2.5153509, "v_c": 2.0, "p_tail": -1.0}),
@@ -208,7 +208,7 @@ def test_capped_cubic_above_vmax_run_is_byte_identical(
     """§I.10 in-band invariance at driver level: with the cap above every speed
     the run reaches, capped_cubic IS the preset's locked pure cubic (a = 0) --
     every trajectory/energy array must be byte-for-byte identical, because the
-    in-band branch is the same arithmetic (the Tier-0 lock rides on this)."""
+    in-band branch is the same arithmetic (the calibration lock rides on this)."""
     base = run_ion_propagation(drag_cfg, neutral)
     b = drag_cfg.drag_coefficients.coefficients["b"]  # the shared bundle scale
     assert drag_cfg.drag_coefficients.coefficients["a"] == 0.0  # pure cubic

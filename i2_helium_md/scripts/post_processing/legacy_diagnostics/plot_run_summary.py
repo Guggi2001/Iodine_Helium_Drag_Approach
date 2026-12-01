@@ -27,7 +27,7 @@ The legacy ``simulation_image.m`` velocity overlay against the
 ``data/reference/ihe_ked/`` per-fragment reference (mean-KE table +
 per-fragment curves); see
 ``docs/superpowers/specs/2026-07-14-ihe-ked-run-summary-design.md`` (tag thesis-final).
-The curves are drawn as the KED shapes of the B2 thesis figure for n = 0-7
+The curves are drawn as the KED shapes of the LQ thesis figure for n = 0-7
 (``common/thesis_panels``: 3-D P(E), peak-normalized). Only the 3-D
 representation is shown: the ion distributions are anisotropic, so the 2-D
 detector projections do not compare shapes.
@@ -39,7 +39,7 @@ colour maps are embedded as images in the PDF (``rasterize_meshes``).
 Out of scope (deferred per CLAUDE.md): Abel inversion, pump-probe,
 effusive / gas-phase comparison, live-debug 3D animations.
 
-Fixed-mass runs only (the legacy collision runs and the Tier-0 drag runs):
+Fixed-mass runs only (the legacy collision runs and the calibration drag runs):
 every panel reads ``ion.npz``, the end of the MD window, which is the final
 state only under ``mass_scenario="fixed"``. A biphasic run is refused
 (``postprocess.legacy_diagnostics.scope.require_fixed_mass``); its detected

@@ -1,4 +1,4 @@
-"""Tests for postprocess/scoring/distribution_compare.py (Tier-2 Phase E, Slice E4).
+"""Tests for postprocess/scoring/distribution_compare.py (Production Phase E, Slice E4).
 
 Integer-support 1-D Wasserstein W1 = sum_n |F_sim(n) - F_ref(n)| (the CDF-gap
 sum) between the E1 simulated size distribution and the E3 experimental

@@ -1,9 +1,9 @@
-"""Detection-stage summary for one finished Tier-2 confirmation run.
+"""Detection-stage summary for one finished production confirmation run.
 
 The detector-facing counterpart of ``plot_run_summary.py``
 (TIER2_DETECTION_SUMMARY_SPEC.md (tag thesis-final), delivered 2026-07-22): every panel is
 rendered from the **detection stage** (``detection.npz``, t_detect), the
-asymptotic state of the Tier-2 physics — under the drag + biphasic mass
+asymptotic state of the production physics — under the drag + biphasic mass
 mechanism the ion keeps evolving long after the MD window (E2 relaxation
 + the µs RRK cascade), so end-of-window comparisons are handover
 diagnostics, not detector observables.
@@ -14,25 +14,25 @@ checkpoint-shaped ``DetectedEnsembleView`` — retained ions match no gate
 with their stored detected velocities (the RQ3 bare-peak channel, newly
 populated), and the cov panels pair the molecule's two **detected**
 fragments (the E1 2N convention carried through the detection stage).
-VMI/polar/cov panels carry the Tier-3 caveat: ensemble second moments
-stay under-dispersed until the noise tier is built.
+VMI/polar/cov panels carry the ensemble-width caveat: ensemble second moments
+stay under-dispersed until the noise model is built.
 
 This document has **no legacy mode**: a run dir without ``detection.npz``
 raises ``FileNotFoundError``.
 
 Every page is drawn in the thesis style (``common/thesis_style``: Palatino
 via ``FIG_RC``, the shared palette and font sizes, the thesis text width).
-Two pages are the thesis B2 figures' own panels (``common/thesis_panels``,
-the ``thesis/tier2_b2_thesis_figure`` data and draw layer; nothing re-derived):
-the per-bin mean-KE ratio (panel (b) of ``b2_2_mean_ke``), right after the
-split mean-KE page, and the KED shapes (``b2_3_ked_shapes``: 3-D P(E),
+Two pages are the thesis LQ figures' own panels (``common/thesis_panels``,
+the ``thesis/production_lq_thesis_figure`` data and draw layer; nothing re-derived):
+the per-bin mean-KE ratio (panel (b) of ``lq_2_mean_ke``), right after the
+split mean-KE page, and the KED shapes (``lq_3_ked_shapes``: 3-D P(E),
 experiment raw + movmean vs simulation, peak-normalized) for n = 0-7. Only
 the 3-D representation is shown: the ion distributions are anisotropic, so
 the 2-D detector projections do not compare shapes. Four whole thesis
 figures follow, drawn for this run (``common/thesis_panels``): the chord map
-(``g6_chord_map_b2_only``), exit vs detection and shed timing
+(``g6_chord_map_lq_only``), exit vs detection and shed timing
 (``g13_exit_vs_detection``, ``g13_shed_timing``) and the anisotropy beta per
-fragment (``b2_5_anisotropy``, last, leading into the angular pages). The
+fragment (``lq_5_anisotropy``, last, leading into the angular pages). The
 chord map and the g13 pages need the MD artifacts, which a member and a
 merged pool hold; a run without them (a detection-only pool) skips those
 pages. The g13 pages also skip for sheds other than ``co_moving`` or a
@@ -48,7 +48,7 @@ diagnostic and the neutral balance are empty in drag runs (no collisions,
 a 0.01 ps neutral stage), the radial heatmap and final pair distances
 carry nothing the budget and the detected panels do not, the HeDFT
 comparison has no matching single-trajectory reference for a sampled
-ensemble (``plot_hedft_comparison`` scores the Tier-0 runs), and the
+ensemble (``plot_hedft_comparison`` scores the calibration runs), and the
 Boltzmann overlay assumes one droplet radius.
 
 Edit the ``USER SETTINGS`` block below and run the script (e.g. from
@@ -83,9 +83,9 @@ from i2_helium_md.postprocess import (  # noqa: E402
     load_ihe_ked_reference,
 )
 from i2_helium_md.simulation.run_directory import RunDirectory  # noqa: E402
-from i2_helium_md.postprocess.scoring.tier2_confirmation import (  # noqa: E402
+from i2_helium_md.postprocess.scoring.production_scores import (  # noqa: E402
     knob_columns_from_cfg,
-    read_confirmation_detection,
+    read_production_detection,
 )
 from i2_helium_md.simulation.detection_stage import (  # noqa: E402
     STATE_REASONS,
@@ -133,16 +133,16 @@ _DETECTED_NOTE = (
     "detected ensemble at t_detect; n = 0 = suppressed/bare channel "
     "(RQ3); droplet-retained excluded"
 )
-_TIER3_NOTE = (
+_ENSEMBLE_WIDTH_NOTE = (
     "detected ensemble at t_detect; ensemble second moments "
-    "under-dispersed — Tier-3 noise stubbed; droplet-retained excluded"
+    "under-dispersed — ensemble-width noise stubbed; droplet-retained excluded"
 )
 
 # =============================================================================
 # USER SETTINGS -- edit these and run the script (e.g. from PyCharm)
 # =============================================================================
 # Run directory holding cfg.json + detection.npz (a member also has ion.npz).
-RUN_DIR: Path = PROJECT_ROOT / "data" / "runs" / "B2_N6000"
+RUN_DIR: Path = PROJECT_ROOT / "data" / "runs" / "LQ_N6000"
 
 # Reference paths (same meanings as in plot_run_summary.py). ``None``
 # skips the matching comparison panels.
@@ -158,7 +158,7 @@ PAPER_V2_REFERENCE_DIR: Path | None = (
 PAPER_COV_REFERENCE_DIR: Path | None = (
     PROJECT_ROOT / "data" / "reference" / "paper_cov"
 )
-# Experimental anisotropy beta per fragment (the b2_5_anisotropy reference).
+# Experimental anisotropy beta per fragment (the lq_5_anisotropy reference).
 BETA_REF_PATH: Path | None = (
     PROJECT_ROOT / "data" / "reference" / "ihe_ked" / "IHe_KED_beta.csv"
 )
@@ -354,7 +354,7 @@ def _load_inputs(run_dir: Path):
             "without a detection stage use plot_run_summary.py."
         )
     det = load_detection_result(det_path)
-    read = read_confirmation_detection(det, label=run_dir.name)
+    read = read_production_detection(det, label=run_dir.name)
     view = detected_ensemble_view(det)
     cfg_path = run_dir / "cfg.json"
     cfg = (
@@ -407,31 +407,31 @@ def _sections(*, run_dir, cfg, det, read, view, ked_dir, ked_ref,
         ("detected_paper_v2_vmi",
          lambda: _section_paper_v2_vmi(
              view, paper_v2_ref_dir, EXPERIMENTAL_NOISE_FLOOR,
-             mass_amu=PAPER_V2_MASS_AMU, stage_note=_TIER3_NOTE)),
+             mass_amu=PAPER_V2_MASS_AMU, stage_note=_ENSEMBLE_WIDTH_NOTE)),
         ("detected_paper_v2_polar",
          lambda: _section_paper_v2_polar(
              view, paper_v2_ref_dir, EXPERIMENTAL_NOISE_FLOOR,
-             mass_amu=PAPER_V2_MASS_AMU, stage_note=_TIER3_NOTE)),
+             mass_amu=PAPER_V2_MASS_AMU, stage_note=_ENSEMBLE_WIDTH_NOTE)),
         ("detected_paper_cov_radial_distribution",
          lambda: _section_paper_cov_radial_distribution(
              view, paper_cov_ref_dir, paper_v2_ref_dir,
-             mass_amu=PAPER_V2_MASS_AMU, stage_note=_TIER3_NOTE)),
+             mass_amu=PAPER_V2_MASS_AMU, stage_note=_ENSEMBLE_WIDTH_NOTE)),
         ("detected_paper_cov_phi_distribution",
          lambda: _section_paper_cov_phi_distribution(
              view, paper_cov_ref_dir, mass_amu=PAPER_V2_MASS_AMU,
-             stage_note=_TIER3_NOTE)),
+             stage_note=_ENSEMBLE_WIDTH_NOTE)),
         ("detected_paper_cov_angular_pair_cov",
          lambda: _section_paper_cov_angular(
              view, paper_cov_ref_dir, mass_amu=PAPER_V2_MASS_AMU,
-             stage_note=_TIER3_NOTE)),
+             stage_note=_ENSEMBLE_WIDTH_NOTE)),
         ("detected_paper_cov_radial_pair_cov",
          lambda: _section_paper_cov_radial(
              view, paper_cov_ref_dir, mass_amu=PAPER_V2_MASS_AMU,
-             stage_note=_TIER3_NOTE)),
+             stage_note=_ENSEMBLE_WIDTH_NOTE)),
         ("detected_paper_cov_pair_cov_traces",
          lambda: _section_paper_cov_traces(
              view, paper_cov_ref_dir, mass_amu=PAPER_V2_MASS_AMU,
-             stage_note=_TIER3_NOTE)),
+             stage_note=_ENSEMBLE_WIDTH_NOTE)),
     ]
 
 

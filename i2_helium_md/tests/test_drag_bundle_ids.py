@@ -29,14 +29,14 @@ from i2_helium_md.presets import CALIBRATION_RIDGE_ROOT, same_model
 from i2_helium_md.simulation.run_directory import RunDirectory
 
 _M_EFF = 202.953908
-# B3 = LQ_eff: the effective high-tail cell (a, c, E_bind) of the thesis.
-_B3_A, _B3_C, _B3_E_BIND_EV = 19.8, 1.6, 0.0482
+# LQ_eff: the effective high-tail cell (a, c, E_bind) of the thesis.
+_LQ_EFF_A, _LQ_EFF_C, _LQ_EFF_E_BIND_EV = 19.8, 1.6, 0.0482
 _OLD_LQ = "srho3p5A18A_linear_quadratic"
 _OLD_CC = "shared_pure_cubic"
 
 
 def _stored_coeffs(bundle_id):
-    """As a finished run stores them (the B2 / h405 cfg.json payload shape)."""
+    """As a finished run stores them (the LQ / CC cfg.json payload shape)."""
     if bundle_id is None:
         return DragCoefficients(
             form="capped_cubic",
@@ -131,17 +131,17 @@ class TestThesisLaws:
     def test_catalog(self):
         assert set(DRAG_BUNDLE_CATALOG) == {"LQ", "LQ_eff", "CC"}
 
-    def test_lq_is_b2(self):
+    def test_lq_is_the_ridge_point(self):
         c = load_drag_bundle("LQ", expected_m_eff_amu=_M_EFF)
         assert c.coefficients == {"a": 18.007189923460135, "c": 1.6}
         assert c.effective_binding_energy_I_ion_eV == 0.11727328616561973
         assert c.extraction_gate_steepness_angstrom == 3.5
         assert c.bundle_id == "LQ"
 
-    def test_lq_eff_is_the_b3_cell(self):
+    def test_lq_eff_is_the_effective_cell(self):
         c = load_drag_bundle("LQ_eff", expected_m_eff_amu=_M_EFF)
-        assert c.coefficients == {"a": _B3_A, "c": _B3_C}
-        assert c.effective_binding_energy_I_ion_eV == _B3_E_BIND_EV
+        assert c.coefficients == {"a": _LQ_EFF_A, "c": _LQ_EFF_C}
+        assert c.effective_binding_energy_I_ion_eV == _LQ_EFF_E_BIND_EV
         assert c.extraction_gate_steepness_angstrom == 3.5
         assert c.bundle_id == "LQ_eff"
 
@@ -151,7 +151,7 @@ class TestThesisLaws:
             "linear_cubic", {"a": 0.0, "b": 2.5153508541760052})
         assert c.bundle_id is None and c.extraction_gate_steepness_angstrom is None
 
-    def test_capped_cc_is_the_stored_h405_law(self):
+    def test_capped_cc_is_the_stored_contrast_law(self):
         assert load_capped_cc() == _stored_coeffs(None)
 
 
@@ -163,9 +163,9 @@ def _ridge_check_point(name):
 
 
 class TestCommittedLaws:
-    def test_b2_law_is_the_lq_bundle(self):
+    def test_lq_law_uses_the_lq_bundle(self):
         lq = load_drag_bundle("LQ", expected_m_eff_amu=_M_EFF)
-        assert _ridge_check_point("check_B2.json") == {
+        assert _ridge_check_point("check_LQ.json") == {
             "a": lq.coefficients["a"], "c": 1.6,
             "e_bind_eV": lq.effective_binding_energy_I_ion_eV}
 

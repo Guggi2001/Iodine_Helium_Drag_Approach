@@ -172,7 +172,7 @@ class TestValidation:
 
 
 # ===========================================================================
-# Smoothed-speed reference (Tier-0 same-smoothed comparison)
+# Smoothed-speed reference (Calibration same-smoothed comparison)
 # ===========================================================================
 _SMOOTHED_HEADER = "time,cleaned_SG"
 

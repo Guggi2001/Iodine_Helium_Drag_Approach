@@ -23,7 +23,7 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from tests import test_tier2_confirmation as t2c
+from tests import test_production_scores as t2c
 
 from i2_helium_md.physics.constants import U as U_KG
 from i2_helium_md.physics.shell_schedule import complex_mass_amu

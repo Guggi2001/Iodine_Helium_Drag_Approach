@@ -1,4 +1,4 @@
-"""Detection-time continuation stage (Tier-2 Slice DS -- the I11 resolution).
+"""Detection-time continuation stage (Production Slice DS -- the I11 resolution).
 
 Continues the post-ejection evaporation cascade from the seed checkpoint's
 final state to the detector arrival time ``cfg.detection_time_ps`` (Sourced:

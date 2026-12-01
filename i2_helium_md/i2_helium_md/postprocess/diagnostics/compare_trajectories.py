@@ -102,7 +102,7 @@ def compare_distance(
         Optional ``(t_start, t_end)`` in picoseconds restricting the scored
         overlap to ``[max(t_min, t_start), min(t_max, t_end)]``. ``None``
         (the default) reproduces the whole-overlap behaviour bit-identically.
-        Used by the Tier-0 drag comparison to score only the in-window
+        Used by the calibration drag comparison to score only the in-window
         (extraction-window) region while the full trajectory is plotted but
         not scored.
 
@@ -205,7 +205,7 @@ def compare_speed_to_reference(
 
     Generalises :func:`compare_velocity_magnitude` to a reference that is *not*
     a full :class:`HedftTrajectory` -- e.g. the CEEMDAN+SG-denoised |v2| trace
-    used by the Tier-0 same-smoothed consistency comparison
+    used by the calibration same-smoothed consistency comparison
     (``data/reference/TDDFT/<case>/cleaned_data.csv``). The MD
     speed is reduced exactly as in :func:`compare_velocity_magnitude`, then
     scored against ``(t_ref_ps, ref_speed_Aps)`` through the same

@@ -22,7 +22,7 @@ from i2_helium_md.postprocess.scoring.battery_score import (
     tail_columns,
     write_rows_csv,
 )
-from i2_helium_md.presets import drag_production_B2
+from i2_helium_md.presets import drag_LQ
 
 pytestmark = pytest.mark.filterwarnings("ignore::RuntimeWarning")
 
@@ -45,7 +45,7 @@ def is_number(text):
     return True
 
 
-@pytest.mark.parametrize("law", ["B2", "B3", "h405"])
+@pytest.mark.parametrize("law", ["LQ", "LQ_eff", "CC"])
 def test_score_reproduces_the_committed_decoupled_row(law):
     pool = RUNS / f"{law}_N6000"
     if not (pool / "detection.npz").is_file():
@@ -92,8 +92,8 @@ def test_lowke_columns_of_a_synthetic_read():
     assert got["KE1_mode"] == pytest.approx(0.5 * 3.5 / 40)
 
 
-def test_law_columns_of_b2():
-    got = law_columns(drag_production_B2())
+def test_law_columns_of_lq():
+    got = law_columns(drag_LQ())
     assert (got["E0_eV"], got["tau_ps"], got["gate_A"]) == (pytest.approx(0.3297), 6.4, 3.5)
     assert got["drag_coefficients"]["c"] == 1.6 and got["sampler"] == "post_pickup"
 
