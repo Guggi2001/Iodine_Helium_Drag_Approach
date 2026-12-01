@@ -10,6 +10,10 @@ live names too (goal-number rename, 2026-12-01). They survive only in a citation
 that names that document at its tag, and in the provenance strings of
 ``data/reference/`` (stored with the data).
 
+The work items of historical plans (Slice L, Phase B, T6, C5.3, §I.10,
+Addendum C, ...) are gone from comments as well (plan-id rename, 2026-12-01),
+except in a citation that names its document at the tag.
+
 ``docs/superpowers/`` holds historical specs and plans and is not checked.
 """
 
@@ -33,6 +37,11 @@ OLD_NAME = re.compile(
 #: A goal number (G1-G13, optionally .k); "g11m21" and "g412" inside historical
 #: run and directory names never match.
 GOAL = re.compile(r"(?<![A-Za-z0-9])[Gg](1[0-3]|[1-9])(\.[0-9]+)?(?![A-Za-z0-9])")
+
+#: A work-item id of a historical plan: slice, phase, plan step, cleanup item,
+#: plan section or addendum.
+PLAN_ID = re.compile(r"\bSlices?\b|\bPhase[- ][A-F]\b|\bT[1-9]\b|\bC[56]\.[0-9]\b"
+                     r"|§I\.[0-9]+|\bAddendum [A-I]\b")
 
 #: Whole tokens that are historical names and keep the old wording.
 HISTORICAL = re.compile(
@@ -79,9 +88,10 @@ def old_names(path: str, text: str) -> list[str]:
             token = token_at(line, m.start(), m.end())
             if not HISTORICAL.fullmatch(token):
                 found.append(f"{path}:{n}: {token or m.group(0)}")
-        if "THESIS_FINAL_GOALS" in line or path.startswith("data/reference/"):
+        if "tag thesis-final" in line or path.startswith("data/reference/"):
             continue                       # named citation at the tag; stored provenance
         found += [f"{path}:{n}: {m.group(0)}" for m in GOAL.finditer(line)]
+        found += [f"{path}:{n}: {m.group(0)}" for m in PLAN_ID.finditer(line)]
     return found
 
 
@@ -122,3 +132,10 @@ def test_the_check_finds_goal_numbers_and_spares_named_citations():
             "run ..._g11m21c1p600, g412_ridge/c1p600.json\n")
     assert old_names("x.txt", text) == ["x.txt:1: g13", "x.txt:1: G11.2"]
     assert old_names("data/reference/x.json", '"goal": "G4.11"') == []
+
+
+def test_the_check_finds_plan_ids_and_spares_named_citations():
+    text = ("the Slice-G driver (Phase B, T6, C5.3, §I.10)\n"
+            "PLAN.md §I.11 Addendum C (tag thesis-final)\n")
+    assert old_names("x.txt", text) == ["x.txt:1: Slice", "x.txt:1: Phase B", "x.txt:1: T6",
+                                        "x.txt:1: C5.3", "x.txt:1: §I.10"]
