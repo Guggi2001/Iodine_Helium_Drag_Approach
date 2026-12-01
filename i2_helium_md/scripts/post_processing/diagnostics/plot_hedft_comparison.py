@@ -76,7 +76,7 @@ ENERGY_FIGURE = False
 
 FORCE_FIGURE = True
 
-plasma_colors = plt.cm.get_cmap('plasma', 256)
+plasma_colors = plt.get_cmap('plasma', 256)
 colors = [plasma_colors(i) for i in np.linspace(0, 1,10)]
 
 # =============================================================================
