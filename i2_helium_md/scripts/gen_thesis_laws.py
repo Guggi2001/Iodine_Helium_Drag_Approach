@@ -10,10 +10,6 @@ without running a member. A finished run or pool with the same model is
 skipped; a partial one or one with another model is refused. To vary a
 parameter, set ``OVERRIDES`` and a ``TAG``; the tag keeps the variant's
 directories apart from the thesis runs.
-
-A detection-only pool of the earlier layout is upgraded in place when its
-members are found: set ``MEMBERS_ROOT = RUNS_ROOT`` (where the stored members
-are) and ``KEEP_MEMBERS = True``.
 """
 
 from __future__ import annotations
@@ -38,9 +34,7 @@ from i2_helium_md.postprocess.scoring.battery_score import (  # noqa: E402
 )
 from i2_helium_md.presets import THESIS_MEMBER_SEEDS, THESIS_PRESETS, RUNS_ROOT  # noqa: E402
 from i2_helium_md.simulation.battery import (  # noqa: E402
-    DETECTION_ONLY_POOL_ARTIFACTS,
     POOL_ARTIFACTS,
-    is_detection_only_pool,
     is_finished,
     pool_battery,
     run_battery,
@@ -123,18 +117,13 @@ def _check_settings() -> list[str]:
     return members
 
 
-def _pool_state(law: str) -> str | None:
-    """``"complete"``, ``"detection_only"`` (the earlier layout) or ``None``.
+def _pool_complete(law: str) -> bool:
+    """Whether the law's pool holds every file of ``POOL_ARTIFACTS`` with the
+    same model; False when none of them is there.
 
-    Raises ``RunDirectoryMismatch`` for a partial or claimed pool, or one of
-    another model."""
-    pool, cfg = pool_dir(law), _pool_cfg(law)
-    if all((pool / name).is_file() for name in DETECTION_ONLY_POOL_ARTIFACTS) \
-            and is_detection_only_pool(pool, cfg):
-        return "detection_only"
-    # True when every file is there and the model matches; False when none is
-    # there; raises for a partial or claimed pool or another model
-    return "complete" if is_finished(pool, cfg, POOL_ARTIFACTS) else None
+    Raises ``RunDirectoryMismatch`` for a partial or claimed pool (a pool of
+    the layout before merged pools is partial), or one of another model."""
+    return is_finished(pool_dir(law), _pool_cfg(law), POOL_ARTIFACTS)
 
 
 def main() -> int:
@@ -143,7 +132,7 @@ def main() -> int:
     smoke = RUN_SIZE == "smoke"
     laws = []
     for law in LAWS:
-        if _pool_state(law) == "complete":
+        if _pool_complete(law):
             print(f"[{pool_dir(law).name}] skip (pool complete): no member is run", flush=True)
         else:
             laws.append(law)
@@ -159,7 +148,7 @@ def main() -> int:
         return 0
     # Every law pooled so far, so that a call for one law keeps the others' rows.
     rows = [score_pool(pool_dir(law), law + TAG) for law in THESIS_PRESETS
-            if _pool_state(law) is not None]
+            if _pool_complete(law)]
     print(format_table([{c: row[c] for c in SUMMARY_COLUMNS} for row in rows]))
     print(f"scores -> {write_rows_csv(scores_csv(), rows)}")
     return 0

@@ -61,8 +61,6 @@ POOL_MANIFEST = "pool.json"
 _POOL_MD_ARTIFACTS = ("neutral.npz", "ion.npz", STAGE1_EVENTS_FILENAME, POOL_MANIFEST)
 #: Files of a complete pool directory (a self-contained run of K*N molecules).
 POOL_ARTIFACTS = ("cfg.json", "detection.npz", *_POOL_MD_ARTIFACTS)
-#: The stored pool layout before merged pools (detection only); upgraded in place.
-DETECTION_ONLY_POOL_ARTIFACTS = ("cfg.json", "detection.npz", "README_POOLED.txt")
 _ION_ORDER_TEXT = ("member k of K, member ion i of 2N -> k*N + i if i < N, else "
                    "K*N + k*N + (i - N); per-molecule arrays: molecule j -> k*N + j")
 
@@ -474,11 +472,10 @@ def pool_battery(run_dirs: list[Path], out_dir: Path, *, keep_members: bool = Tr
     ``ion.npz`` and ``stage1_events.npz`` (``simulation.pooling``, one ion
     order in every file) and the manifest ``pool.json`` (member names, seeds,
     N). The merged files are checked against the members (``verify_pool``)
-    before the manifest is written. A detection-only pool of the earlier
-    layout (``DETECTION_ONLY_POOL_ARTIFACTS``) with the same model and equal
-    detection arrays gets the merged files added; its own files stay as they
-    are. Peak memory: the members' and the merged ``ion.npz`` (about 9 GB for
-    six thesis members).
+    before the manifest is written. A pool of the layout before merged pools
+    (``cfg.json``, ``detection.npz``) is refused as incomplete. Peak memory:
+    the members' and the merged ``ion.npz`` (about 9 GB for six thesis
+    members).
 
     Parameters
     ----------
@@ -490,8 +487,7 @@ def pool_battery(run_dirs: list[Path], out_dir: Path, *, keep_members: bool = Tr
         ``num_molecules`` summed.
     keep_members : bool
         False removes the member directories once the pool is complete and
-        verified in this call; a pool complete before the call, and an upgrade
-        of a detection-only pool (built from stored members), leave them.
+        verified in this call; a pool complete before the call leaves them.
 
     Returns
     -------
@@ -511,8 +507,7 @@ def pool_battery(run_dirs: list[Path], out_dir: Path, *, keep_members: bool = Tr
     PoolMergeError
         If the members cannot be merged or the written pool fails
         verification; the members are kept, and the files this call wrote
-        are removed again (a new pool stays empty, an upgraded one
-        detection-only).
+        are removed again (the pool directory stays empty).
     """
     run_dirs, out_dir = [Path(d) for d in run_dirs], Path(out_dir)
     if not run_dirs:
@@ -547,17 +542,6 @@ def pool_battery(run_dirs: list[Path], out_dir: Path, *, keep_members: bool = Tr
     del members
     cfg = dataclasses.replace(cfgs[0], num_molecules=pooled.num_molecules)
 
-    if is_detection_only_pool(out_dir, cfg):
-        _require_same_detection(out_dir, pooled)
-        with claimed(out_dir, cfg, _POOL_MD_ARTIFACTS) as start:
-            if not start:
-                raise RunDirectoryMismatch(f"{out_dir}: another process pooled it meanwhile")
-            with _removed_on_failure(out_dir, _POOL_MD_ARTIFACTS):
-                _write_merged(run_dirs, seeds, out_dir)
-        # the members of an upgrade are the stored ones the pool was built from
-        print(f"[{out_dir.name}] upgraded: merged MD artifacts of {len(run_dirs)} members; "
-              "members kept", flush=True)
-        return out_dir
     if is_finished(out_dir, cfg, POOL_ARTIFACTS):
         _require_same_detection(out_dir, pooled)
         print(f"[{out_dir.name}] skip (complete); members left as they are", flush=True)
@@ -582,9 +566,8 @@ def _removed_on_failure(out_dir: Path, names: Sequence[str]) -> Iterator[None]:
     """Remove the files ``names`` from ``out_dir`` if the block raises.
 
     Used only where none of ``names`` existed before the block (the claim
-    checked it), so a failed write leaves the directory as it was: empty for
-    a new pool, a valid detection-only pool for an upgrade. A killed process
-    cannot run this; its lock file makes the next call refuse.
+    checked it), so a failed write leaves the directory as it was: empty. A
+    killed process cannot run this; its lock file makes the next call refuse.
     """
     try:
         yield
@@ -592,16 +575,6 @@ def _removed_on_failure(out_dir: Path, names: Sequence[str]) -> Iterator[None]:
         for name in names:
             (out_dir / name).unlink(missing_ok=True)
         raise
-
-
-def is_detection_only_pool(out_dir: Path, cfg: SimConfig) -> bool:
-    """A complete pool of the stored layout before merged pools: every file of
-    ``DETECTION_ONLY_POOL_ARTIFACTS`` and none of the merged MD artifacts."""
-    if any((out_dir / name).exists() for name in _POOL_MD_ARTIFACTS):
-        return False
-    if not all((out_dir / name).is_file() for name in DETECTION_ONLY_POOL_ARTIFACTS):
-        return False
-    return is_finished(out_dir, cfg, DETECTION_ONLY_POOL_ARTIFACTS)
 
 
 def _require_same_detection(out_dir: Path, pooled: DetectionResult) -> None:

@@ -21,7 +21,6 @@ from i2_helium_md.presets import (
 from i2_helium_md.simulation import battery
 from i2_helium_md.simulation.battery import (
     ARTIFACTS,
-    DETECTION_ONLY_POOL_ARTIFACTS,
     LOCK_NAME,
     POOL_ARTIFACTS,
     POOL_MANIFEST,
@@ -317,40 +316,20 @@ def test_members_beside_a_complete_pool_are_left_alone(two_members, tmp_path):
     assert all(d.is_dir() for d in members)
 
 
-def _detection_only_pool(two_members, out):
-    """The stored layout before merged pools: cfg.json, detection.npz, README."""
-    full = pool_battery(two_members, out.parent / "full")
+def test_a_detection_only_pool_is_refused_untouched(two_members, tmp_path):
+    """The layout before merged pools (cfg.json, detection.npz, README) is no
+    longer upgraded: pool_battery refuses it as incomplete, naming the
+    missing merged files, and writes nothing."""
+    full = pool_battery(two_members, tmp_path / "full")
+    out = tmp_path / "pool"
     out.mkdir()
-    for name in DETECTION_ONLY_POOL_ARTIFACTS[:2]:
+    for name in ("cfg.json", "detection.npz"):
         shutil.copyfile(full / name, out / name)
     (out / "README_POOLED.txt").write_text("Pooled detection results.\n", encoding="utf-8")
-    return out
-
-
-def test_a_detection_only_pool_is_upgraded(two_members, tmp_path):
-    out = _detection_only_pool(two_members, tmp_path / "pool")
     before = contents(out)
-    pool_battery(two_members, out)
-    after = contents(out)
-    assert {k: after[k] for k in before} == before                # old files untouched
-    assert sorted(after) == sorted({*POOL_ARTIFACTS, "README_POOLED.txt"})
-
-
-def test_a_failed_upgrade_leaves_the_detection_only_pool(two_members, tmp_path, monkeypatch):
-    """Review finding 1: a failed verification must not wedge a stored pool;
-    it stays a valid detection-only pool and the next call upgrades it."""
-    out = _detection_only_pool(two_members, tmp_path / "pool")
-    before = contents(out)
-    real = battery.verify_pool
-    def broken(*args, **kwargs):
-        raise PoolMergeError("injected")
-    monkeypatch.setattr(battery, "verify_pool", broken)
-    with pytest.raises(PoolMergeError, match="injected"):
+    with pytest.raises(RunDirectoryMismatch, match="missing.*ion.npz"):
         pool_battery(two_members, out)
     assert contents(out) == before
-    monkeypatch.setattr(battery, "verify_pool", real)
-    pool_battery(two_members, out)
-    assert (out / POOL_MANIFEST).is_file()
 
 
 def test_a_refused_merge_leaves_no_new_pool(two_members, tmp_path, monkeypatch):
@@ -363,23 +342,6 @@ def test_a_refused_merge_leaves_no_new_pool(two_members, tmp_path, monkeypatch):
     with pytest.raises(PoolMergeError, match="injected"):
         pool_battery(two_members, out)
     assert [p.name for p in out.iterdir()] == []
-
-
-def test_an_upgrade_never_removes_members(two_members, tmp_path):
-    """Regraded review finding 4: an upgrade reads stored members, which the
-    spec leaves untouched, so keep_members=False does not apply to it."""
-    members = _copies(two_members, tmp_path)
-    out = _detection_only_pool(members, tmp_path / "pool")
-    pool_battery(members, out, keep_members=False)
-    assert all(d.is_dir() for d in members)
-
-
-def test_a_detection_only_pool_with_other_arrays_is_refused_and_untouched(two_members, tmp_path):
-    out = _detection_only_pool(two_members, tmp_path / "pool")
-    before = contents(out)
-    with pytest.raises(RunDirectoryMismatch, match="pool"):
-        pool_battery(two_members[::-1], out)
-    assert contents(out) == before
 
 
 def test_a_crashed_pool_write_is_refused_and_members_kept(two_members, tmp_path):

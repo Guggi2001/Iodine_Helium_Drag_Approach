@@ -45,7 +45,7 @@ postprocess/scoring/battery_score.py    scores of finished members and pools
 | member | `cfg.json`, `neutral.npz`, `ion.npz`, `stage1_events.npz`, `detection.npz` (`ARTIFACTS`) |
 | two-stage run (legacy, Tier 0) | `cfg.json`, `neutral.npz`, `ion.npz` (`TWO_STAGE_ARTIFACTS`) |
 | pool | `cfg.json`, `neutral.npz`, `ion.npz`, `stage1_events.npz`, `detection.npz`, `pool.json` (`POOL_ARTIFACTS`) |
-| detection-only pool (the layout before 2026-12-01) | `cfg.json`, `detection.npz`, `README_POOLED.txt` (`DETECTION_ONLY_POOL_ARTIFACTS`) |
+| detection-only pool (the layout before 2026-12-01; read only, never written or upgraded) | `cfg.json`, `detection.npz`, `README_POOLED.txt` |
 
 Other entries in a directory are ignored. A pool's `cfg.json` is the first
 member's with `num_molecules` summed. A pool is a self-contained run of
@@ -97,7 +97,6 @@ runs (`smoke=True`) skip both checks.
 | `run_battery(cfgs, *, concurrency=2, smoke=False)` | several members, `concurrency` processes at a time; returns the directories in the given order |
 | `run_neutral_and_ion(cfg, run_dir)` | neutral and ion stage only, into `TWO_STAGE_ARTIFACTS`; or skip |
 | `pool_battery(run_dirs, out_dir, *, keep_members=True)` | merge finished members into `out_dir`, verify, then remove the members if asked; or leave an equal pool as it is |
-| `is_detection_only_pool(out_dir, cfg)` | whether `out_dir` is a complete pool of the earlier layout, to be upgraded |
 | `pool_members(members)` | the in-memory pooling of `DetectionResult`s |
 | `is_finished`, `claimed`, `verify_handover_alignment` | as above |
 | `RunDirectoryMismatch` | the error for partial, damaged, claimed or different directories |
@@ -139,17 +138,14 @@ merged event log replays the merged `n_shell` at every stored column; and the
 per molecule (`STAGE_BOUNDARY_TOL_EV`). `pool.json` is written only after
 that, and the analyses read a pool only when it holds `pool.json`. A refused
 merge or a failed verification removes the files this call wrote, so the
-directory is as before: empty for a new pool, detection-only for an upgrade;
-the members stay. A killed process leaves its `.running` lock and the next
+directory is as before, empty; the members stay. A killed process leaves its `.running` lock and the next
 call refuses until the directory is cleaned up. The merge holds the members' and the merged `ion.npz` in memory (about 9 GB for
 six thesis members); a pooled `ion.npz` is about 2 GB on disk and 4.5 GB
 when loaded.
 
-A detection-only pool of the earlier layout with the same model gets the
-merged files added, after its stored `detection.npz` is checked equal to the
-re-pooled one; its own three files stay as they are, and its members are
-never removed (they are the stored members it was built from). A pool
-complete before the call is skipped and its members are left as they are.
+A detection-only pool of the earlier layout is refused as incomplete (the
+merged files are missing); move it away to pool again. A pool complete
+before the call is skipped and its members are left as they are.
 
 `pool_battery` refuses, before writing:
 
@@ -173,7 +169,7 @@ These are locked in by `tests/test_battery.py`:
 | A failure stops new members and is named; started members finish; a killed worker is reported; zero workers refused | as stated |
 | The thesis pool detection is rebuilt array for array; fragment pairs stay together; `pool.json` names members, seeds and order | exact |
 | A new pool holds `POOL_ARTIFACTS` and verifies; members are kept by default, removed only after a verified merge, and left beside a pool complete before the call | as stated |
-| A detection-only pool is upgraded with its files untouched, or refused untouched when its arrays differ; a crashed pool write is refused and the members kept | as stated |
+| A detection-only pool is refused as incomplete, untouched; a crashed pool write is refused and the members kept | as stated |
 | Every pool refusal listed above | as stated |
 | Two-stage runs hold three files, are skipped when complete and refused otherwise | as stated |
 

@@ -158,18 +158,24 @@ def test_a_complete_pool_skips_its_law(monkeypatch, tmp_path, short_production):
     assert driver.main() == 0
 
 
-def test_a_detection_only_pool_is_upgraded_from_kept_members(monkeypatch, tmp_path,
-                                                             short_production):
-    """The upgrade of the stored thesis pools: members beside an old-layout pool."""
-    set_(monkeypatch, LAWS=("B2",), KEEP_MEMBERS=True)
-    assert driver.main() == 0
+def test_an_old_layout_pool_is_refused_before_any_member_runs(monkeypatch):
+    """A pool of the layout before merged pools (cfg.json, detection.npz,
+    README_POOLED.txt) is no longer upgraded: it is refused as incomplete,
+    naming the missing files, before a member runs, and left untouched.
+    Without this, the default MEMBERS_ROOT re-ran all six members unwarned."""
+    set_(monkeypatch, LAWS=("B2",))
     pool = driver.pool_dir("B2")
-    for name in ("neutral.npz", "ion.npz", "stage1_events.npz", battery.POOL_MANIFEST):
-        (pool / name).unlink()
+    RunDirectory(pool).save_cfg(driver._pool_cfg("B2"))
+    (pool / "detection.npz").write_bytes(b"stored detection")
     (pool / "README_POOLED.txt").write_text("old layout", encoding="utf-8")
-    assert driver.main() == 0
-    assert sorted(p.name for p in pool.iterdir()) == sorted(
-        {*battery.POOL_ARTIFACTS, "README_POOLED.txt"})
+    before = {p.name: p.read_bytes() for p in pool.iterdir()}
+    def refuse(*args, **kwargs):
+        raise AssertionError("a member was run for an old-layout pool")
+    monkeypatch.setattr(battery, "run_member", refuse)
+    with pytest.raises(battery.RunDirectoryMismatch, match="missing.*ion.npz"):
+        driver.main()
+    assert {p.name: p.read_bytes() for p in pool.iterdir()} == before
+    assert not driver.member_dir("B2", "s1").exists()
 
 
 def test_score_table_lands_next_to_the_runs_and_carries_the_tag(monkeypatch, tmp_path):

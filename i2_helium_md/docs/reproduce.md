@@ -55,12 +55,9 @@ running a member.
 - Members, while they run or with `KEEP_MEMBERS`:
   `data/runs/.members/<law>_N1000_s1` … `_s6`.
 
-**Upgrading a pool of the earlier layout.** Pools written before 2026-12-01
-hold only `cfg.json`, `detection.npz` and `README_POOLED.txt`, with the
-members beside them in `data/runs/`. Set `MEMBERS_ROOT = RUNS_ROOT` and
-`KEEP_MEMBERS = True` and run the script: every member is skipped as
-complete, and each pool gets its merged files added and verified (about
-9 GB of memory per law during the merge).
+A pool of the layout before 2026-12-01 (`cfg.json`, `detection.npz` and
+`README_POOLED.txt` only) under a thesis name is refused as incomplete
+before any member runs; move it away to build the pool again.
 - Scores: `data/runs/thesis_scores.csv`. Its decoupled rows equal
   `data/runs/h2b_forward_model/g13_decoupled_table.csv` (see
   [calibration.md](calibration.md#scores)).
