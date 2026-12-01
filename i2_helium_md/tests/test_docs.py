@@ -80,6 +80,7 @@ KEPT_DOCS: tuple[str, ...] = (
     "docs/sampling/orientations_module.md",
     "docs/sampling/radial_positions_module.md",
     "docs/postprocess/README.md",
+    "scripts/README.md",
     "scripts/post_processing/README.md",
     "data/figures/README.md",
     "data/reference/ihe_ked/COLUMNS.md",
