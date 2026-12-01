@@ -257,3 +257,22 @@ def test_unreadable_image_is_not_rendered_and_the_next_script_runs(
     assert (project / "data/figures_regenerated/ch/a.csv").exists()
     assert not (project / "data/figures_regenerated/ch/p.png").exists()
     assert git_status(project) == ""
+
+
+def test_a_dirty_data_folder_is_refused_with_both_groups_and_the_restore_command(project):
+    (project / "data/figures/ch/a.csv").write_bytes(b"new\n")
+    (project / "data/tables/t.csv").unlink()
+    with pytest.raises(RuntimeError) as err:
+        driver.assert_clean(project)
+    message = str(err.value)
+    modified, deleted = message.index("modified:"), message.index("deleted:")
+    assert modified < message.index("data/figures/ch/a.csv") < deleted
+    assert deleted < message.index("data/tables/t.csv")
+    assert "git restore data/figures data/tables" in message
+    assert "Restore or replace the committed figures" in message
+
+
+def test_a_staged_deletion_and_a_changed_document_are_not_refused(project):
+    subprocess.run(["git", "rm", "-q", "data/tables/t.csv"], cwd=project, check=True)
+    (project / "data/figures/README.md").write_text("changed\n")
+    driver.assert_clean(project)

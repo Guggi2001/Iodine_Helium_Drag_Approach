@@ -102,15 +102,26 @@ def assert_clean(root: Path, subdir: str = "data") -> None:
     """Raise if a tracked file under ``subdir`` differs from HEAD (documents aside).
 
     A deletion staged with ``git rm`` does not count: the file has left the index,
-    so the driver neither reads nor restores it.
+    so the driver neither reads nor restores it. The message lists the modified and
+    the deleted files apart and names the ``git restore`` that puts them back.
     """
-    dirty = "".join(
-        line for line in git(root, "status", "--porcelain", "--untracked-files=no", "--",
-                             subdir, ":(exclude)*.md").splitlines(keepends=True)
-        if not line.startswith("D  "))
-    if dirty.strip():
-        raise RuntimeError(f"tracked files under {subdir}/ are modified; commit them or "
-                           f"put them back first:\n{dirty}")
+    groups: dict[str, list[str]] = {"modified": [], "deleted": []}
+    for line in git(root, "status", "--porcelain", "--untracked-files=no", "--",
+                    subdir, ":(exclude)*.md").splitlines():
+        if line.strip() and not line.startswith("D  "):
+            groups["deleted" if line[1] == "D" else "modified"].append(line[3:])
+    if not any(groups.values()):
+        return
+    folders = {"/".join(path.split("/")[:2]) for paths in groups.values() for path in paths}
+    committed = {f"{subdir}/figures", f"{subdir}/tables"}
+    restore = " ".join(sorted(committed if folders <= committed else folders))
+    listing = "".join(f"  {group}:\n" + "".join(f"    {path}\n" for path in paths)
+                      for group, paths in groups.items() if paths)
+    raise RuntimeError(
+        f"tracked files under {subdir}/ differ from git:\n{listing}"
+        f"To put the committed files back:  git restore {restore}\n"
+        "To keep new versions: commit them first (docs/reproduce.md, "
+        '"Restore or replace the committed figures").')
 
 
 def same_content(new: bytes, old: bytes, suffix: str) -> bool:

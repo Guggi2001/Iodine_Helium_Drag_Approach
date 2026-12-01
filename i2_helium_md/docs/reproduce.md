@@ -140,6 +140,16 @@ anything is written.
 **Exit code** 1 if a script failed, a figure was not rendered or a number
 differs. A figure that only differs is not a failure.
 
+**Restore or replace the committed figures.** The driver never replaces a
+committed file, and it refuses to start while a tracked file under `data/`
+differs from git.
+1. Changed or deleted by accident: `git restore data/figures data/tables`
+   brings back the exact submitted files, including the unseeded
+   `thesis_legacy` figures that no rerun reproduces.
+2. A deliberate new version: run that figure's script directly (it writes in
+   place), or copy the file from `data/figures_regenerated/`. Check
+   what changed with `git diff --stat`, then commit.
+
 The figure table in `data/figures/README.md` is read by the driver and by the
 tests: one row per figure file, with its script and its inputs.
 
