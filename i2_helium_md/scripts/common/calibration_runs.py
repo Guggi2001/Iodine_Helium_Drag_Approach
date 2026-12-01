@@ -164,7 +164,7 @@ def build_drag_cfg(
     _validate_case(case)
     if variant not in DRAG_BUNDLE_CATALOG:
         raise ValueError(
-            f"VARIANT must be one of {sorted(DRAG_BUNDLE_CATALOG)}, got {variant!r}"
+            f"variant must be one of {sorted(DRAG_BUNDLE_CATALOG)}, got {variant!r}"
         )
     coeffs = load_drag_bundle(variant, expected_m_eff_amu=BUNDLE_M_EFF_AMU)
 
@@ -198,7 +198,7 @@ def build_drag_cfg(
 
     # The selector (the stamp refit): the bundle id rides on the cfg, and a bundle
     # that stamps the gate width it was extracted under brings that gate with it
-    # (one VARIANT switches bundle + gate together; the §6.5.2 guard
+    # (one ``variant`` switches bundle + gate together; the §6.5.2 guard
     # cross-checks). Unstamped bundles run at the legacy gate they were
     # extracted under (set explicitly since the config defaults, which made the defaults None).
     gate_fields: dict[str, object] = {

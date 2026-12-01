@@ -434,7 +434,7 @@ def test_unknown_override_key_for_form_raises():
 def test_unknown_case_and_variant_raise():
     with pytest.raises(ValueError, match="CASE must be one of"):
         build_drag_cfg("12A", "CC", **_BUILD_KW)
-    with pytest.raises(ValueError, match="VARIANT must be one of"):
+    with pytest.raises(ValueError, match="variant must be one of"):
         build_drag_cfg("9A", "nope", **_BUILD_KW)
 
 
