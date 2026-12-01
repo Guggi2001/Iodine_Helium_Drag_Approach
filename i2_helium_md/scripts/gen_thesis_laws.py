@@ -3,7 +3,7 @@
 Set the options below, then: ``python scripts/gen_thesis_laws.py``.
 
 The six members of a law run in parallel in a work directory
-(``MEMBERS_ROOT``); the pool ``<law>_N6000_pooled`` then holds every artifact
+(``MEMBERS_ROOT``); the pool ``<law>_N6000`` then holds every artifact
 (``battery.POOL_ARTIFACTS``), checked against the members, and the members
 are removed unless ``KEEP_MEMBERS``. A law whose pool is complete is skipped
 without running a member. A finished run or pool with the same model is
@@ -84,7 +84,7 @@ def pool_dir(law: str) -> Path:
     """Directory of the six-member pool."""
     if RUN_SIZE == "smoke":
         n = SMOKE["num_molecules"] * len(THESIS_MEMBER_SEEDS)
-        return _root() / f"{law}{TAG}_N{n}_pooled"
+        return _root() / f"{law}{TAG}_N{n}"
     return presets.pool_dir(law, root=OUTPUT_ROOT, tag=TAG)
 
 

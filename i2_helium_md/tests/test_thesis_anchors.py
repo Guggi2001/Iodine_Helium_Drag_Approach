@@ -301,7 +301,7 @@ def test_diagnostics_name_the_driver_of_their_run(tmp_path, monkeypatch, state):
 
 def test_g13_refuses_an_unverified_pool(tmp_path, monkeypatch):
     """Review finding 3: merged files without pool.json were never verified."""
-    pool = tmp_path / "B2_N6000_pooled"
+    pool = tmp_path / "B2_N6000"
     pool.mkdir()
     (pool / "stage1_events.npz").write_bytes(b"")
     monkeypatch.setattr(tier2_g13_shed_timing, "pool_dir", lambda law: pool)
@@ -347,7 +347,7 @@ def test_unfinished_run_names_the_driver(tmp_path, monkeypatch):
     laws, legacy = "gen_thesis_laws.py", "gen_legacy_runs.py"
     monkeypatch.setattr(tier2_law_comparison_figure, "RUNS_DIR", tmp_path)
     monkeypatch.setattr(legacy_continuum_drag_figure, "RUNS_ROOT", tmp_path)
-    for name in ("B2_N6000_pooled", "legacy_9A_N2000"):
+    for name in ("B2_N6000", "legacy_9A_N2000"):
         (tmp_path / name).mkdir()
     for mod in (tier2_g13_shed_timing, tier2_g6_chord_map):
         monkeypatch.setattr(mod, "pool_dir", lambda law: empty)

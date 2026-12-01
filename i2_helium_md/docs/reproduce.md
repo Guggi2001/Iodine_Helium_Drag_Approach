@@ -49,7 +49,7 @@ against the experiment. A law whose pool is complete is skipped without
 running a member.
 
 **Output.**
-- Pools: `data/runs/<law>_N6000_pooled`, a self-contained run of N = 6000
+- Pools: `data/runs/<law>_N6000`, a self-contained run of N = 6000
   (about 2 GB, mostly `ion.npz`; 4.5 GB in memory when an analysis loads
   it). These are what the figures read.
 - Members, while they run or with `KEEP_MEMBERS`:

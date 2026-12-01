@@ -248,7 +248,7 @@ def two_members(finished, tmp_path_factory):
 @pytest.mark.parametrize("law", list(THESIS_PRESETS))
 def test_thesis_pool_is_rebuilt_array_for_array(law, tmp_path):
     members = [RUNS / f"{law}_N1000_s{k}" for k in range(1, 7)]
-    committed = RUNS / f"{law}_N6000_pooled"
+    committed = RUNS / f"{law}_N6000"
     if not all((d / "detection.npz").is_file() for d in [*members, committed]):
         pytest.skip("thesis runs not on disk")
     # detection only: a full merge here would write ~2 GB per law in the suite

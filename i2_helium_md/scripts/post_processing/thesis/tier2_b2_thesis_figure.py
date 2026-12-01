@@ -1,7 +1,7 @@
 """Tier-2 thesis figures for the production law B2 (detected ensemble).
 
 Four figures, rendered from the pooled N = 6000 B2 thesis container
-(``B2_N6000_pooled``, s1-s6, ``self_bound_gate_release = decoupled``,
+(``B2_N6000``, s1-s6, ``self_bound_gate_release = decoupled``,
 docs/physics.md §4) at the thesis text width
 (``TEXTWIDTH_CM``) and written to ``data/figures/thesis_results_discussion/``. Pipeline
 vocabulary (scored / detected read, median anchor provenance, chi^2,
@@ -66,7 +66,7 @@ if str(PROJECT_ROOT) not in sys.path:
 # =============================================================================
 # USER SETTINGS
 # =============================================================================
-RUN_DIR: Path = PROJECT_ROOT / "data" / "runs" / "B2_N6000_pooled"
+RUN_DIR: Path = PROJECT_ROOT / "data" / "runs" / "B2_N6000"
 # G13: decoupled rows, v2 scorer (corrected ihe_ked reference, G12)
 WINNERS_CSV: Path = PROJECT_ROOT / "data" / "runs" / "h2b_forward_model" / "g13_decoupled_table.csv"
 WINNERS_LABEL: str = "B2"

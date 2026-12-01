@@ -74,11 +74,11 @@ def test_expand():
     assert expand("{B2,h405}_x") == ["B2_x", "h405_x"]
     assert expand("B2_N1000_s1…s3") == ["B2_N1000_s1", "B2_N1000_s2", "B2_N1000_s3"]
     assert "h405_N1000_s6" in expand("{law}_N1000_s1…s6")
-    assert expand("<law>_N6000_pooled") == [f"{law}_N6000_pooled" for law in THESIS_PRESETS]
+    assert expand("<law>_N6000") == [f"{law}_N6000" for law in THESIS_PRESETS]
 
 
 def test_readme_names_are_found():
-    assert {"B2_N6000_pooled", "B2_N1000_s6", "legacy_droplet_N20000"} <= named_runs(README)
+    assert {"B2_N6000", "B2_N1000_s6", "legacy_droplet_N20000"} <= named_runs(README)
 
 
 @pytest.mark.parametrize("item", ["data/figures/README.md", *SECTION7_DOCS, *kept_scripts()])

@@ -4,7 +4,7 @@ One panel, written to ``data/figures/thesis_results_discussion/b2_5_anisotropy``
 beta of I+He_n against n for
 
 * the production law B2 (printed as LQ), pooled N = 6000 container
-  ``B2_N6000_pooled`` (``self_bound_gate_release = decoupled``), and
+  ``B2_N6000`` (``self_bound_gate_release = decoupled``), and
 * the experiment, ``data/reference/ihe_ked/IHe_KED_beta.csv`` (v2, corrected
   inversion about the polarisation axis), column ``beta_mean``.
 
@@ -48,7 +48,7 @@ if str(PROJECT_ROOT) not in sys.path:
 # =============================================================================
 # USER SETTINGS
 # =============================================================================
-RUN_DIR: Path = PROJECT_ROOT / "data" / "runs" / "B2_N6000_pooled"
+RUN_DIR: Path = PROJECT_ROOT / "data" / "runs" / "B2_N6000"
 BETA_REF_PATH: Path = PROJECT_ROOT / "data" / "reference" / "ihe_ked" / "IHe_KED_beta.csv"
 OUT_DIR: Path = PROJECT_ROOT / "data" / "figures" / "thesis_results_discussion"
 STEM: str = "b2_5_anisotropy"

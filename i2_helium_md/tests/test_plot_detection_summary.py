@@ -162,13 +162,13 @@ class TestMdArtifacts:
     def test_an_unverified_pool_skips(self, tmp_path):
         """Review finding 3: a pool directory without pool.json was never
         verified against its members and is not read."""
-        pool = tmp_path / "B2_N6000_pooled"
+        pool = tmp_path / "B2_N6000"
         _touch_artifacts(pool, self.ARTS)
         with pytest.raises(thesis_panels._SectionSkipped, match="pool.json"):
             thesis_panels.require_artifacts(pool, self.ARTS)
 
     def test_a_detection_only_pool_skips_and_names_the_gap(self, tmp_path):
-        pool = tmp_path / "B2_N6000_pooled"
+        pool = tmp_path / "B2_N6000"
         _touch_artifacts(pool, ("cfg.json", "detection.npz", "README_POOLED.txt"))
         with pytest.raises(thesis_panels._SectionSkipped,
                            match="neutral.npz, ion.npz, stage1_events.npz"):
@@ -199,7 +199,7 @@ class TestMdArtifacts:
         assert ok() == ok() == "read" and calls.count(2) == 1
 
     def test_run_name_is_the_printed_law_name_or_the_directory(self, tmp_path):
-        assert thesis_panels.run_name(tmp_path / "B2_N6000_pooled") == "LQ"
+        assert thesis_panels.run_name(tmp_path / "B2_N6000") == "LQ"
         assert thesis_panels.run_name(tmp_path / "my_run") == "my_run"
 
 

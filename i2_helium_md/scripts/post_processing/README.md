@@ -45,7 +45,7 @@ Point `RUN_DIR` at a finished run.
 
 | Script | What it shows | Default run | Output |
 |---|---|---|---|
-| `plot_detection_summary` | every in-scope panel of the **detected** ensemble (`detection.npz`) in one PDF, plus the ion energy budget; the summary for biphasic runs, including pooled containers | `B2_N6000_pooled` | `<run>/figures/detection_summary.pdf` + PNGs |
+| `plot_detection_summary` | every in-scope panel of the **detected** ensemble (`detection.npz`) in one PDF, plus the ion energy budget; the summary for biphasic runs, including pooled containers | `B2_N6000` | `<run>/figures/detection_summary.pdf` + PNGs |
 | `plot_hedft_comparison` | scores a deterministic, fixed-`m_eff` drag run against the HeDFT/TDDFT reference inside the extraction window (the Tier-0 step), and plots the full trajectory | `tier0_18A_B2` | printed scores, on screen |
 
 `plot_detection_summary` is drawn in the thesis style (`common/thesis_style`)
@@ -65,7 +65,7 @@ exit vs detection and shed timing (`exit_vs_detection`, `shed_timing`, the two
 g13 figures) and the anisotropy beta per fragment (`detected_anisotropy`,
 `b2_5_anisotropy`), the last before the angular VMI pages. The chord map
 needs `neutral.npz` and the g13 pages also `ion.npz` and `stage1_events.npz`,
-which every member and every merged pool holds; for `B2_N6000_pooled` these
+which every member and every merged pool holds; for `B2_N6000` these
 pages are the thesis figures. A run without them (a detection-only pool)
 skips them. The g13 pages also skip, with the reason printed, for sheds other
 than `co_moving` and when an identity check of `read_member` fails. The VMI,

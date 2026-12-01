@@ -36,20 +36,20 @@ Figures marked *committed data* need only files in this repo.
 
 | File | Script | Inputs |
 |---|---|---|
-| [`b2_1_size_distribution.png`](thesis_results_discussion/b2_1_size_distribution.png) | [`tier2_b2_thesis_figure.py`](../../scripts/post_processing/thesis/tier2_b2_thesis_figure.py) | `data/runs/B2_N6000_pooled` |
-| [`b2_2_mean_ke.png`](thesis_results_discussion/b2_2_mean_ke.png) | [`tier2_b2_thesis_figure.py`](../../scripts/post_processing/thesis/tier2_b2_thesis_figure.py) | `data/runs/B2_N6000_pooled` |
-| [`b2_2_mean_ke_split.png`](thesis_results_discussion/b2_2_mean_ke_split.png) | [`tier2_b2_thesis_figure.py`](../../scripts/post_processing/thesis/tier2_b2_thesis_figure.py) | `data/runs/B2_N6000_pooled` |
-| [`b2_3_ked_shapes.png`](thesis_results_discussion/b2_3_ked_shapes.png) | [`tier2_b2_thesis_figure.py`](../../scripts/post_processing/thesis/tier2_b2_thesis_figure.py) | `data/runs/B2_N6000_pooled` |
-| [`b2_4_ked_shapes_2d.png`](thesis_results_discussion/b2_4_ked_shapes_2d.png) | [`tier2_b2_thesis_figure.py`](../../scripts/post_processing/thesis/tier2_b2_thesis_figure.py) | `data/runs/B2_N6000_pooled` |
-| [`b2_5_anisotropy.png`](thesis_results_discussion/b2_5_anisotropy.png) | [`tier2_anisotropy_figure.py`](../../scripts/post_processing/thesis/tier2_anisotropy_figure.py) | `data/runs/B2_N6000_pooled`, `data/reference/ihe_ked/IHe_KED_beta.csv` |
-| [`laws_1_size_distribution_b3.png`](thesis_results_discussion/laws_1_size_distribution_b3.png) | [`tier2_law_comparison_figure.py`](../../scripts/post_processing/thesis/tier2_law_comparison_figure.py) | `data/runs/{B2,B3}_N6000_pooled` |
-| [`laws_1_size_distribution_h405.png`](thesis_results_discussion/laws_1_size_distribution_h405.png) | [`tier2_law_comparison_figure.py`](../../scripts/post_processing/thesis/tier2_law_comparison_figure.py) | `data/runs/{B2,h405}_N6000_pooled` |
-| [`laws_2_mean_ke_b3.png`](thesis_results_discussion/laws_2_mean_ke_b3.png) | [`tier2_law_comparison_figure.py`](../../scripts/post_processing/thesis/tier2_law_comparison_figure.py) | `data/runs/{B2,B3}_N6000_pooled` |
-| [`laws_2_mean_ke_h405.png`](thesis_results_discussion/laws_2_mean_ke_h405.png) | [`tier2_law_comparison_figure.py`](../../scripts/post_processing/thesis/tier2_law_comparison_figure.py) | `data/runs/{B2,h405}_N6000_pooled` |
-| [`laws_3_ked_shapes_b3.png`](thesis_results_discussion/laws_3_ked_shapes_b3.png) | [`tier2_law_comparison_figure.py`](../../scripts/post_processing/thesis/tier2_law_comparison_figure.py) | `data/runs/{B2,B3}_N6000_pooled` |
-| [`laws_3_ked_shapes_h405.png`](thesis_results_discussion/laws_3_ked_shapes_h405.png) | [`tier2_law_comparison_figure.py`](../../scripts/post_processing/thesis/tier2_law_comparison_figure.py) | `data/runs/{B2,h405}_N6000_pooled` |
-| [`laws_4_size_with_bare_lq.png`](thesis_results_discussion/laws_4_size_with_bare_lq.png) | [`tier2_law_comparison_figure.py`](../../scripts/post_processing/thesis/tier2_law_comparison_figure.py) | `data/runs/B2_N6000_pooled` |
-| [`laws_5_ked_n012_lq.png`](thesis_results_discussion/laws_5_ked_n012_lq.png) | [`tier2_law_comparison_figure.py`](../../scripts/post_processing/thesis/tier2_law_comparison_figure.py) | `data/runs/B2_N6000_pooled` |
+| [`b2_1_size_distribution.png`](thesis_results_discussion/b2_1_size_distribution.png) | [`tier2_b2_thesis_figure.py`](../../scripts/post_processing/thesis/tier2_b2_thesis_figure.py) | `data/runs/B2_N6000` |
+| [`b2_2_mean_ke.png`](thesis_results_discussion/b2_2_mean_ke.png) | [`tier2_b2_thesis_figure.py`](../../scripts/post_processing/thesis/tier2_b2_thesis_figure.py) | `data/runs/B2_N6000` |
+| [`b2_2_mean_ke_split.png`](thesis_results_discussion/b2_2_mean_ke_split.png) | [`tier2_b2_thesis_figure.py`](../../scripts/post_processing/thesis/tier2_b2_thesis_figure.py) | `data/runs/B2_N6000` |
+| [`b2_3_ked_shapes.png`](thesis_results_discussion/b2_3_ked_shapes.png) | [`tier2_b2_thesis_figure.py`](../../scripts/post_processing/thesis/tier2_b2_thesis_figure.py) | `data/runs/B2_N6000` |
+| [`b2_4_ked_shapes_2d.png`](thesis_results_discussion/b2_4_ked_shapes_2d.png) | [`tier2_b2_thesis_figure.py`](../../scripts/post_processing/thesis/tier2_b2_thesis_figure.py) | `data/runs/B2_N6000` |
+| [`b2_5_anisotropy.png`](thesis_results_discussion/b2_5_anisotropy.png) | [`tier2_anisotropy_figure.py`](../../scripts/post_processing/thesis/tier2_anisotropy_figure.py) | `data/runs/B2_N6000`, `data/reference/ihe_ked/IHe_KED_beta.csv` |
+| [`laws_1_size_distribution_b3.png`](thesis_results_discussion/laws_1_size_distribution_b3.png) | [`tier2_law_comparison_figure.py`](../../scripts/post_processing/thesis/tier2_law_comparison_figure.py) | `data/runs/{B2,B3}_N6000` |
+| [`laws_1_size_distribution_h405.png`](thesis_results_discussion/laws_1_size_distribution_h405.png) | [`tier2_law_comparison_figure.py`](../../scripts/post_processing/thesis/tier2_law_comparison_figure.py) | `data/runs/{B2,h405}_N6000` |
+| [`laws_2_mean_ke_b3.png`](thesis_results_discussion/laws_2_mean_ke_b3.png) | [`tier2_law_comparison_figure.py`](../../scripts/post_processing/thesis/tier2_law_comparison_figure.py) | `data/runs/{B2,B3}_N6000` |
+| [`laws_2_mean_ke_h405.png`](thesis_results_discussion/laws_2_mean_ke_h405.png) | [`tier2_law_comparison_figure.py`](../../scripts/post_processing/thesis/tier2_law_comparison_figure.py) | `data/runs/{B2,h405}_N6000` |
+| [`laws_3_ked_shapes_b3.png`](thesis_results_discussion/laws_3_ked_shapes_b3.png) | [`tier2_law_comparison_figure.py`](../../scripts/post_processing/thesis/tier2_law_comparison_figure.py) | `data/runs/{B2,B3}_N6000` |
+| [`laws_3_ked_shapes_h405.png`](thesis_results_discussion/laws_3_ked_shapes_h405.png) | [`tier2_law_comparison_figure.py`](../../scripts/post_processing/thesis/tier2_law_comparison_figure.py) | `data/runs/{B2,h405}_N6000` |
+| [`laws_4_size_with_bare_lq.png`](thesis_results_discussion/laws_4_size_with_bare_lq.png) | [`tier2_law_comparison_figure.py`](../../scripts/post_processing/thesis/tier2_law_comparison_figure.py) | `data/runs/B2_N6000` |
+| [`laws_5_ked_n012_lq.png`](thesis_results_discussion/laws_5_ked_n012_lq.png) | [`tier2_law_comparison_figure.py`](../../scripts/post_processing/thesis/tier2_law_comparison_figure.py) | `data/runs/B2_N6000` |
 | [`g13_shed_timing.png`](thesis_results_discussion/g13_shed_timing.png) | [`tier2_g13_shed_timing.py`](../../scripts/post_processing/thesis/tier2_g13_shed_timing.py) | `data/runs/{law}_N1000_s1…s6` |
 | [`g13_exit_vs_detection.png`](thesis_results_discussion/g13_exit_vs_detection.png) | [`tier2_g13_shed_timing.py`](../../scripts/post_processing/thesis/tier2_g13_shed_timing.py) | `data/runs/{law}_N1000_s1…s6` |
 | [`g6_chord_map_b2_only.jpg`](thesis_results_discussion/g6_chord_map_b2_only.jpg) | [`tier2_g6_chord_map.py`](../../scripts/post_processing/thesis/tier2_g6_chord_map.py) | `data/runs/B2_N1000_s1…s6` |

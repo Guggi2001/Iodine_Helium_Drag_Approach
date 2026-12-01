@@ -1,6 +1,6 @@
 """When and where the ion sheds He: shed timing and exit vs detection (G13).
 
-Reads the thesis pools (``{law}_N6000_pooled``: members s1-s6 merged into
+Reads the thesis pools (``{law}_N6000``: members s1-s6 merged into
 one run with every artifact, ``simulation/pooling``;
 ``self_bound_gate_release = decoupled``, docs/physics.md §4) of B2 and, as
 contrast, B3 and the re-landed h405. Runs no MD.

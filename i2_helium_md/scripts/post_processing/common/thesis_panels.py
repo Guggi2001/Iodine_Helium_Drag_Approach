@@ -56,7 +56,7 @@ if str(PROJECT_ROOT) not in sys.path:
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
-from i2_helium_md.presets import thesis_law_of  # noqa: E402
+from i2_helium_md.presets import pool_dir, thesis_law_of  # noqa: E402
 from i2_helium_md.simulation.battery import POOL_MANIFEST  # noqa: E402
 from i2_helium_md.simulation.run_directory import RunDirectory  # noqa: E402
 from scripts.post_processing.common.summary_sections import (  # noqa: E402
@@ -178,10 +178,11 @@ def run_name(run_dir: Path) -> str:
 def require_artifacts(run_dir: Path, artifacts: tuple[str, ...]) -> Path:
     """``run_dir``, or ``_SectionSkipped`` naming the ``artifacts`` it lacks.
 
-    A pool (``*_pooled``) also needs ``pool.json``: it is written only after
-    the merged files were verified against the members."""
+    A thesis pool (``presets.pool_dir`` name) also needs ``pool.json``: it is
+    written only after the merged files were verified against the members."""
     run_dir = Path(run_dir)
-    if run_dir.name.endswith("_pooled"):
+    law = thesis_law_of(run_dir)
+    if law is not None and run_dir.name == pool_dir(law).name:
         artifacts = (*artifacts, POOL_MANIFEST)
     missing = [a for a in artifacts if not (run_dir / a).is_file()]
     if missing:

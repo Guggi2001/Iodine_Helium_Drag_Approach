@@ -47,7 +47,7 @@ def is_number(text):
 
 @pytest.mark.parametrize("law", ["B2", "B3", "h405"])
 def test_score_reproduces_the_committed_decoupled_row(law):
-    pool = RUNS / f"{law}_N6000_pooled"
+    pool = RUNS / f"{law}_N6000"
     if not (pool / "detection.npz").is_file():
         pytest.skip("thesis pool not on disk")
     want = decoupled_row(law)

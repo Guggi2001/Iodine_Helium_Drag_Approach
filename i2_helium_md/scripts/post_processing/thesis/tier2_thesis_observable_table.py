@@ -1,6 +1,6 @@
 """THESIS_DISCUSSION.md §15 (tag thesis-final) — per-n profile and extra observables, B2 / B3 / h405 vs experiment.
 
-Zero-MD. Reads the thesis production pools (``data/runs/{B2,B3,h405}_N6000_pooled``,
+Zero-MD. Reads the thesis production pools (``data/runs/{B2,B3,h405}_N6000``,
 ``self_bound_gate_release = decoupled``, docs/physics.md §4) with the
 scorer's reader (``read_confirmation_detection``, ``solvated_renormalized``)
 and the v2 references the scorer uses (``integrated_i_he_abundance.csv``,

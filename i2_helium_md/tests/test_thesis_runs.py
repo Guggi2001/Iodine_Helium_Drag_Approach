@@ -16,15 +16,15 @@ from i2_helium_md.presets import (
 
 def test_names_of_members_and_pools(tmp_path):
     assert member_dir("B2", "s6").name == "B2_N1000_s6"
-    assert pool_dir("h405", tag="_x").name == "h405_x_N6000_pooled"
+    assert pool_dir("h405", tag="_x").name == "h405_x_N6000"
     assert member_dir("B3", "s1", root=tmp_path, tag="_x") == tmp_path / "B3_x_N1000_s1"
     assert pool_dir("B2").parent == RUNS_ROOT
 
 
 def test_law_of_members_and_pools_by_name(tmp_path):
     assert thesis_law_of(tmp_path / "B2_N1000_s3") == "B2"
-    assert thesis_law_of(tmp_path / "h405_N6000_pooled") == "h405"
-    assert thesis_law_of(tmp_path / "B2_x_N6000_pooled") is None      # tagged: not a thesis run
+    assert thesis_law_of(tmp_path / "h405_N6000") == "h405"
+    assert thesis_law_of(tmp_path / "B2_x_N6000") is None      # tagged: not a thesis run
     assert thesis_law_of(tmp_path / "9A_drag_pooled_th500") is None
 
 

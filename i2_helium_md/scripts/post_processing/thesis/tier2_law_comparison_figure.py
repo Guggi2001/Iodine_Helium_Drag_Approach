@@ -4,7 +4,7 @@ The discussion-chapter twins of the B2 thesis figures
 (``tier2_b2_thesis_figure``), keyed to THESIS_DISCUSSION.md §0 (tag thesis-final)
 (identifiability), §11 (B2 vs the re-landed h405 under identical settings)
 and §15 (final observable table). Every law is read from its pooled N = 6000
-thesis container (``{B2,B3,h405}_N6000_pooled``, s1-s6,
+thesis container (``{B2,B3,h405}_N6000``, s1-s6,
 ``self_bound_gate_release = decoupled``), written to
 ``data/figures/thesis_results_discussion/`` -- L-1 and L-2 at half the thesis text width
 (side-by-side subfigures, equal height), L-3 to L-5 at the full width --
@@ -87,9 +87,9 @@ RUNS_DIR: Path = PROJECT_ROOT / "data" / "runs"
 # the same place in every variant; B2 (drawn first, by the B2 draw layer) is 0.
 LAWS: dict[str, tuple[str, str, str, str, str, int]] = {
     # legend names = thesis_style.THESIS_NAMES (B2 -> LQ, h405 -> CC5.4)
-    "B2": ("B2_N6000_pooled", THESIS_NAMES["B2"], SIM_COLOR, "s", "--", 0),
-    "B3": ("B3_N6000_pooled", THESIS_NAMES["B3"], B3_COLOR, "^", "-.", -1),
-    "h405": ("h405_N6000_pooled", THESIS_NAMES["h405"], CONTRAST_COLOR, "v", ":", 1),
+    "B2": ("B2_N6000", THESIS_NAMES["B2"], SIM_COLOR, "s", "--", 0),
+    "B3": ("B3_N6000", THESIS_NAMES["B3"], B3_COLOR, "^", "-.", -1),
+    "h405": ("h405_N6000", THESIS_NAMES["h405"], CONTRAST_COLOR, "v", ":", 1),
 }
 # file-stem suffix -> laws drawn
 VARIANTS: dict[str, tuple[str, ...]] = {

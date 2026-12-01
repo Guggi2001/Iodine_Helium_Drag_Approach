@@ -690,7 +690,7 @@ def member_dir(law: str, member: str, *, root: Path = RUNS_ROOT, tag: str = "") 
 def pool_dir(law: str, *, root: Path = RUNS_ROOT, tag: str = "") -> Path:
     """Directory of the pool of all members; arguments as for :func:`member_dir`."""
     _check_law(law)
-    return root / f"{law}{tag}_N{PRODUCTION_N * len(THESIS_MEMBER_SEEDS)}_pooled"
+    return root / f"{law}{tag}_N{PRODUCTION_N * len(THESIS_MEMBER_SEEDS)}"
 
 
 def thesis_law_of(run_dir: Path) -> str | None:

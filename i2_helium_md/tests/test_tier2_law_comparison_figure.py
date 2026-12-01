@@ -55,7 +55,7 @@ class TestSettings:
     def test_law_table_is_the_three_thesis_pools(self, mod):
         assert list(mod.LAWS) == ["B2", "B3", "h405"]
         assert [v[0] for v in mod.LAWS.values()] == [
-            "B2_N6000_pooled", "B3_N6000_pooled", "h405_N6000_pooled"]
+            "B2_N6000", "B3_N6000", "h405_N6000"]
 
     def test_colours_markers_dashes_slots_are_distinct(self, mod):
         for col in (2, 3, 4, 5):

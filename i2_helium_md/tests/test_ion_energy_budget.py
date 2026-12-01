@@ -114,16 +114,16 @@ def test_stage_boundary_closes_on_a_thesis_member():
     assert abs(det.E_system_eV - md_end) < 1e-9
 
 
-@pytest.mark.skipif(not (RUNS / "B2_N6000_pooled" / "ion.npz").exists(),
-                    reason="merged thesis pool B2_N6000_pooled not present")
+@pytest.mark.skipif(not (RUNS / "B2_N6000" / "ion.npz").exists(),
+                    reason="merged thesis pool B2_N6000 not present")
 def test_stage_boundary_closes_on_the_thesis_pool():
     """The merged ion.npz end meets the pool's detection.npz: both describe
     the same ions in one order. Same 1e-9 eV bound as the member check
     (summation over 12000 ions)."""
     from i2_helium_md.simulation.detection_stage import load_detection_result
 
-    totals = pds._md_totals(RUNS / "B2_N6000_pooled")
-    det = detected_energy_totals(load_detection_result(RUNS / "B2_N6000_pooled" / "detection.npz"))
+    totals = pds._md_totals(RUNS / "B2_N6000")
+    det = detected_energy_totals(load_detection_result(RUNS / "B2_N6000" / "detection.npz"))
     assert abs(det.E_system_eV - totals.E_system_eV[-1]) < 1e-9
 
 

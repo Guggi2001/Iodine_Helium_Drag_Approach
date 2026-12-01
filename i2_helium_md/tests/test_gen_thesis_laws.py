@@ -35,10 +35,10 @@ def set_(monkeypatch, **values):
 
 def test_directory_names(monkeypatch, tmp_path):
     assert driver.member_dir("B2", "s1") == tmp_path / "runs" / ".members" / "B2_N1000_s1"
-    assert driver.pool_dir("B2").name == "B2_N6000_pooled"
+    assert driver.pool_dir("B2").name == "B2_N6000"
     set_(monkeypatch, TAG="_rrk10")
     assert driver.member_dir("h405", "s6").name == "h405_rrk10_N1000_s6"
-    assert driver.pool_dir("h405").name == "h405_rrk10_N6000_pooled"
+    assert driver.pool_dir("h405").name == "h405_rrk10_N6000"
 
 
 def test_overrides_need_a_tag(monkeypatch, tmp_path):
@@ -90,7 +90,7 @@ def test_smoke_run_pools_and_removes_members(monkeypatch, tmp_path):
     set_(monkeypatch, RUN_SIZE="smoke", LAWS=("B2",))
     assert driver.main() == 0
     pool = driver.pool_dir("B2")
-    assert pool == tmp_path / "runs" / "smoke" / "B2_N120_pooled"
+    assert pool == tmp_path / "runs" / "smoke" / "B2_N120"
     assert sorted(p.name for p in pool.iterdir()) == sorted(battery.POOL_ARTIFACTS)
     assert list((tmp_path / "runs" / "smoke" / ".members").iterdir()) == []
     assert not (tmp_path / "runs" / "thesis_scores.csv").exists()               # smoke: no score
@@ -123,7 +123,7 @@ def test_production_pools_scores_and_skips_on_the_second_call(
     assert load_detection_result(pool / "detection.npz").num_molecules == 120
     with open(tmp_path / "scores.csv", newline="", encoding="utf-8") as fh:
         rows = list(csv.DictReader(fh))
-    assert [(r["label"], r["container"]) for r in rows] == [("B2", "B2_N6000_pooled")]
+    assert [(r["label"], r["container"]) for r in rows] == [("B2", "B2_N6000")]
     files = [p for d in (tmp_path / "runs").iterdir() for p in d.iterdir()]
     before = {p: p.stat().st_mtime_ns for p in files}
     assert driver.main() == 0
