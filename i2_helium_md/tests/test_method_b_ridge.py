@@ -7,7 +7,7 @@ covered on the stub landscape in test_extraction_trajectory_matching.py.
 import numpy as np
 import pytest
 
-from scripts.extraction.method_b_g412_ridge import (
+from scripts.extraction.method_b_ridge import (
     AT_BOUND_APS,
     exit_bound,
     lq_force,
@@ -19,7 +19,7 @@ from scripts.extraction.method_b_g412_ridge import (
 
 
 def test_lq_force_matches_draft_projection():
-    # F(3) = 67 fixed -> a = 22.33 - 3c; F(9.7) = 216.6 + 65c (G4.12 "Why").
+    # F(3) = 67 fixed -> a = 22.33 - 3c; F(9.7) = 216.6 + 65c.
     for c in (0.0, 1.0, 3.1):
         a = (67.0 - 9.0 * c) / 3.0
         assert lq_force(a, c, 3.0) == pytest.approx(67.0, rel=1e-12)

@@ -306,7 +306,7 @@ def pool_production_reads(
     concatenate; the retained/suppressed classes recount exactly via
     ``int(round(frac * denominator))`` (each fraction was ``count / denom``,
     so the round-trip is exact in integers). No pooled container dir is
-    involved — this is the in-memory §4cc pooling (atlas G4 Step 2 Block V).
+    involved — this is the in-memory §4cc pooling (sensitivity atlas, Step 2 Block V, tag thesis-final).
 
     Parameters
     ----------

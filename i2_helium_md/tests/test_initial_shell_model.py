@@ -348,7 +348,7 @@ class TestBareArm:
                                    rtol=0, atol=1e-12)
 
     def test_sigma_proportional_inert_on_full_arm(self, small_neutral_run):
-        # The G8 parents run `full` + `constant`; the bare cfg differs only in
+        # The bare-start screen's parents run `full` + `constant`; the bare cfg differs only in
         # the two keys. Under `full` the p-law factor is Sigma(21)/Sigma(21)
         # = 1, so switching the law alone leaves the intact seed unchanged.
         cfg, neutral = small_neutral_run

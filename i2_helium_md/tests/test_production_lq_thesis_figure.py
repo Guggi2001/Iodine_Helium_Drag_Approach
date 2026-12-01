@@ -237,7 +237,7 @@ class TestBuilders:
             plt.close(fig)
 
     def test_lq_1_bare_bin_is_a_plain_bar_with_bare_fraction(self, mod, inputs):
-        # G13: n = 0 is bare I+ -- drawn like every other bar (no hatch, no
+        # Decoupled release: n = 0 is bare I+ -- drawn like every other bar (no hatch, no
         # legend entry) and annotated as the n = 0 share of the scored ions
         d = mod.size_data(inputs["read"], inputs["abundance"])
         assert d.bare_frac == pytest.approx(d.frac_scored[d.n_scored == 0].sum())

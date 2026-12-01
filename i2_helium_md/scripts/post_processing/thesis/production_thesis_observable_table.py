@@ -5,7 +5,7 @@ Zero-MD. Reads the thesis production pools (``data/runs/{LQ,LQ_eff,CC}_N6000``,
 scorer's reader (``read_production_detection``, ``solvated_renormalized``)
 and the v2 references the scorer uses (``integrated_i_he_abundance.csv``,
 ``IHe_KED_reference.csv``). Writes the two blocks of THESIS_DISCUSSION.md §15 (tag thesis-final)
-that are not columns of ``g13_decoupled_table.csv``:
+that are not columns of ``decoupled_release_scores.csv``:
 
 * per n = 1-20: solvated share f(n) (share of n among n >= 1) and mean KE(n)
   [eV] with the scored-ion count; KE is blank below the scorer's minimum bin
@@ -17,7 +17,7 @@ that are not columns of ``g13_decoupled_table.csv``:
 
 Reported: where a law's f(1), KE(1) or KE1 / KE2 median differ from the
 ``n1_solv`` / ``KE1_mean`` / ``KE1_med`` / ``KE2_med`` of its row in
-``g13_decoupled_table.csv`` at 4 dp, and, before writing, every cell that differs
+``decoupled_release_scores.csv`` at 4 dp, and, before writing, every cell that differs
 from the two output files on disk (4 dp).
 
 Output (commit with ``git add -f``):
@@ -71,7 +71,7 @@ from scripts.post_processing.thesis.anchors import (  # noqa: E402
 
 LAWS = ("LQ", "LQ_eff", "CC")
 N_MAX = 20                          # the abundance reference ends at n = 20
-SCORE_TABLE_CSV = TABLES_ROOT / "g13_decoupled_table.csv"
+SCORE_TABLE_CSV = TABLES_ROOT / "decoupled_release_scores.csv"
 OUT_PER_N_CSV = TABLES_ROOT / "thesis_observables_per_n.csv"
 OUT_EXTRA_CSV = TABLES_ROOT / "thesis_observables_extra.csv"
 

@@ -1,7 +1,7 @@
 """Shared style of the production thesis figures (``data/figures/thesis_results_discussion/``).
 
 One palette, font and size for every thesis figure script
-(``production_g13_shed_timing``, ``production_g6_chord_map``, ``production_lq_thesis_figure``):
+(``production_shed_timing``, ``production_chord_map``, ``production_lq_thesis_figure``):
 
 * simulation colours are samples of matplotlib's ``viridis`` (hex =
   ``viridis(x)``, x in the key; LQ blue 0.30); the experiment is one warm

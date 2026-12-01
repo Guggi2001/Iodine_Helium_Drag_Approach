@@ -1,6 +1,6 @@
 """THESIS_FINAL_GOALS.md G4 (tag thesis-final): Calibration refit surface at the sourced density width.
 
-Covers the G4.3 code changes, all without production MD:
+Covers the stamp-refit code changes, all without production MD:
 
 1. gate pass-through into the extraction setup (``build_case_setup(cfg_overrides=)``);
 2. the escape criterion reads the *potential* width, not the drag-gate width;
@@ -116,7 +116,7 @@ class TestGatePassThrough:
         assert compared >= 2
 
     def test_mass_override_restamps_placeholder_and_keeps_neutral(self):
-        """G11.2: an m_eff override validates (placeholder re-stamped) and is ion-stage only."""
+        """Extraction mass: an m_eff override validates (placeholder re-stamped) and is ion-stage only."""
         m21 = 126.90 + 21 * 4.0026
         gated = build_case_setup(
             "9A", num_molecules=2, ion_time_ps=20.0, cfg_overrides=_GATE_3P5,

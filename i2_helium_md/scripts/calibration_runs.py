@@ -15,7 +15,7 @@ This module holds
 Runs are made by ``scripts/gen_calibration_runs.py``; the figure scripts only read them.
 Two masses appear: :data:`BUNDLE_M_EFF_AMU` (I+ + 19 He) is the mass every bundle
 was fitted at and stamps, and the loader checks it; the thesis runs use
-:data:`CALIBRATION_M_EFF_AMU` (I+ + 21 He, G11.2). Drag laws: force a*v + c*v^2 with a
+:data:`CALIBRATION_M_EFF_AMU` (I+ + 21 He). Drag laws: force a*v + c*v^2 with a
 in amu/ps, c in amu/Angstrom; bindings in eV.
 """
 
@@ -47,11 +47,11 @@ from i2_helium_md.physics.drag import _REQUIRED_COEFF_KEYS  # noqa: E402
 from i2_helium_md.presets import CALIBRATION_RIDGE_ROOT, RUNS_ROOT, require_run  # noqa: E402
 from i2_helium_md.simulation.battery import TWO_STAGE_ARTIFACTS, is_finished  # noqa: E402
 from i2_helium_md.simulation.run_directory import RunDirectory  # noqa: E402
-from scripts.extraction.method_b_g412_ridge import (  # noqa: E402
+from scripts.extraction.method_b_ridge import (  # noqa: E402
     BOUND_DT_ION_PS,
     BOUND_ION_TIME_PS,
     BOUND_N,
-    G11_M_EFF_AMU,
+    RIDGE_M_EFF_AMU,
     SEED,
     check_point,
     point_cfg,
@@ -64,8 +64,8 @@ DRIVER = "gen_calibration_runs.py"
 # each bundle's meff_amu.
 BUNDLE_M_EFF_AMU = 202.953908
 
-#: Fixed ion mass of the thesis calibration runs, I+ + 21 He (G11.2) [amu].
-CALIBRATION_M_EFF_AMU = G11_M_EFF_AMU
+#: Fixed ion mass of the thesis calibration runs, I+ + 21 He [amu].
+CALIBRATION_M_EFF_AMU = RIDGE_M_EFF_AMU
 
 # Valid droplet-geometry cases -> the non-drag base preset for each. The *drag*
 # presets are form-frozen (linear_cubic / CC), so this module
@@ -193,10 +193,10 @@ def build_drag_cfg(
         extraction_mass_amu=mass_amu,
     )
 
-    # The selector (G4.3 change 6): the bundle id rides on the cfg, and a bundle
+    # The selector (the stamp refit): the bundle id rides on the cfg, and a bundle
     # that stamps the gate width it was extracted under brings that gate with it
     # (one VARIANT switches bundle + gate together; the §6.5.2 guard
-    # cross-checks). Unstamped (pre-G4) bundles run at the legacy gate they were
+    # cross-checks). Unstamped bundles run at the legacy gate they were
     # extracted under (set explicitly since C5.3, which made the defaults None).
     gate_fields: dict[str, object] = {
         "drag_spatial_gate": LEGACY_DRAG_DEFAULTS["drag_spatial_gate"],
@@ -360,7 +360,7 @@ LINEAR_QUADRATIC_LAWS = {
 
 
 def cc_9a_cfg() -> SimConfig:
-    """Radial 9 A calibration config of the re-landed CC (G4.12 bound settings, m = 21, 3.5 A)."""
+    """Radial 9 A calibration config of the re-landed CC (9 A exit-bound settings, m = 21, 3.5 A)."""
     return build_calibration_cfg("9A", "CC", num_molecules=BOUND_N,
                            ion_time_ps=BOUND_ION_TIME_PS, dt_ion_ps=BOUND_DT_ION_PS,
                            seed=SEED, m_eff_amu=CALIBRATION_M_EFF_AMU)

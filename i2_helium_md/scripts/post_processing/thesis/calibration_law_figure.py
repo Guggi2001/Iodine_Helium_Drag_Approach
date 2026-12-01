@@ -11,7 +11,7 @@ the thesis text width with the shared ``thesis_style``:
     annotated.
 (b) 9 Å (held out, radial MD): ensemble-mean |v| vs TDDFT atoms 1 / 2 (drawn
     like the raw traces in (a)); exit window shaded, the exit-speed bound
-    (atom 1's exit-window mean) dashed, exit margin annotated (G4.12 step 2).
+    (atom 1's exit-window mean) dashed, exit margin annotated (9 A exit bound).
 (c) The ungated bulk laws F(v); the 18 Å trace speeds shaded.
 
 Laws as in ``calibration_thesis_figure`` (m = I+ + 21 He, 3.5 Å gate): LQ, LQ_eff and
@@ -118,8 +118,8 @@ from i2_helium_md import load_capped_cc, load_drag_bundle, tddft_reference_path 
 from i2_helium_md.physics.drag import drag_force  # noqa: E402
 from i2_helium_md.postprocess import load_hedft_trajectory  # noqa: E402
 from i2_helium_md.postprocess.references.hedft_loader import load_smoothed_speed_reference  # noqa: E402
-from scripts.extraction.method_b_g412_ridge import (  # noqa: E402
-    BOUND_VARIANT, EXIT_WINDOW_PS, G11_BOUND_DIR, G11_RIDGE_DIR, HEDFT_9A_PATH,
+from scripts.extraction.method_b_ridge import (  # noqa: E402
+    BOUND_VARIANT, EXIT_WINDOW_PS, EXIT_BOUND_DIR, RIDGE_DIR, HEDFT_9A_PATH,
     REFERENCE_FILENAME, load_json,
 )
 from scripts.post_processing.thesis.anchors import report  # noqa: E402
@@ -167,14 +167,14 @@ def law_coefficients() -> dict[str, object]:
 
 def anchor_differences(scores: dict[str, dict[str, str]],
                        series: dict[tuple[str, str], tuple[np.ndarray, np.ndarray]]) -> list[str]:
-    """LQ RMSE / margin that differ from the committed G11 JSONs (exact). Raises
+    """LQ RMSE / margin that differ from the committed ridge JSONs (exact). Raises
     ``ValueError`` if a law has no series."""
     lq = scores["LQ"]
     out = [f"LQ {name}: scores CSV {value!r} vs {committed!r}" for name, value, committed in (
         ("18 Å RMSE", float(lq["rmse_18A_Aps"]),
-         load_json(G11_RIDGE_DIR / "check_LQ.json")["rmse_18A_Aps"]),
+         load_json(RIDGE_DIR / "check_LQ.json")["rmse_18A_Aps"]),
         ("9 Å margin", float(lq["margin_9A_Aps"]),
-         load_json(G11_BOUND_DIR / "LQ.json")["margin_Aps"])) if value != committed]
+         load_json(EXIT_BOUND_DIR / "LQ.json")["margin_Aps"])) if value != committed]
     missing = [(case, law) for keys in VARIANTS.values() for law in keys
                for case in ("18A", "9A") if (case, law) not in series]
     if missing:
@@ -182,7 +182,7 @@ def anchor_differences(scores: dict[str, dict[str, str]],
     return out
 
 
-def read_ridge(lq_coeffs, path: Path = G11_RIDGE_DIR / "ridge_m21.csv"
+def read_ridge(lq_coeffs, path: Path = RIDGE_DIR / "ridge_m21.csv"
                ) -> list[tuple[float, float, bool]]:
     """Ridge-grid rows ``(c [amu/A], a [amu/ps], passes 9 Å)`` of ``ridge_m21.csv``.
 
@@ -244,7 +244,7 @@ def build_calibration(keys: tuple[str, ...], series, scores, coeffs, ref18, hedf
     ax9.axvspan(*EXIT_WINDOW_PS, color=st["shade"], zorder=0, lw=0)
     ax9.plot(hedft9.time_ps, hedft9.v1_magnitude_Aps, **st["tddft_raw"])
     ax9.plot(hedft9.time_ps, hedft9.v2_magnitude_Aps, **st["tddft_raw"])
-    # the bound every law's exit-window mean speed must reach (atom 1, G4.12 step 2)
+    # the bound every law's exit-window mean speed must reach (atom 1, 9 A exit bound)
     ax9.axhline(exit_bound_Aps(scores, keys), **st["exit_bound"], label=st["exit_bound_label"])
     for k in keys:
         ax9.plot(*series[("9A", k)], **line[k])
@@ -332,7 +332,7 @@ def build_ridge(ridge: list[tuple[float, float, bool]], lq_coeffs, ref18,
 def main() -> int:
     series, scores = read_series(), read_scores()
     report(anchor_differences(scores, series),
-           "[calibration_law] anchor OK: LQ RMSE / 9 Å margin vs committed G11 JSONs")
+           "[calibration_law] anchor OK: LQ RMSE / 9 Å margin vs committed ridge JSONs")
     coeffs = law_coefficients()
     ref18 = load_smoothed_speed_reference(tddft_reference_path("18A", REFERENCE_FILENAME))
     hedft18, hedft9 = load_hedft_trajectory(HEDFT_18A_PATH), load_hedft_trajectory(HEDFT_9A_PATH)

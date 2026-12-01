@@ -275,7 +275,7 @@ def score_pool(pool_dir: Path, label: str) -> dict[str, float | int | str]:
     Returns
     -------
     dict
-        Columns of ``g13_decoupled_table.csv``. Energies in eV, times in ps,
+        Columns of ``decoupled_release_scores.csv``. Energies in eV, times in ps,
         widths in Angstrom; ``KE*``, ``midHot`` and ``deepKE`` are NaN when too
         few ions populate their bins.
 

@@ -12,7 +12,7 @@ surface at the internal step ``dt_ion``, independent of the storage stride:
   so ``n_after`` of the shed is ``n_before`` of the pickup.
 * **Crossings** (one row per sign change of the depth ``r - R``): ion index,
   internal step, the linearly interpolated crossing time, and the direction
-  (+1 outward, -1 inward). Outside is ``depth > 0`` (the §12 / G13 rule).
+  (+1 outward, -1 inward). Outside is ``depth > 0`` (the §12 / decoupled-release rule).
 
 Step convention: internal step ``k`` (1-based, the driver's ``internal_id``)
 advances ``t_{k-1} -> t_k``. Events are applied at its pre-step seam, at time

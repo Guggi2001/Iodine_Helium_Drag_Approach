@@ -38,7 +38,7 @@ DT_ION_PS = 0.01
 SEED = 20260604
 
 E_BIND_OVERRIDE = None                     # eV, or None for the law's own binding
-M_EFF_AMU = None   # fixed ion mass [amu]; None = I+ + 21 He (G11.2)
+M_EFF_AMU = None   # fixed ion mass [amu]; None = I+ + 21 He
 
 # Marker appended to the run-dir name; set the same value in
 # plot_hedft_comparison.py to score the run.

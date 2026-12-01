@@ -197,7 +197,7 @@ def merge_stage1_events(members: list[Stage1EventLog], num_molecules: int) -> St
     Event and crossing rows are concatenated in member order (all of member
     0, then member 1, ...), so the pooled rows are not in step order; each
     member's rows keep their own order, and one ion's rows all come from
-    its member (``replay_n_shell`` and the g13 exit read work per ion and
+    its member (``replay_n_shell`` and the exit read work per ion and
     need no global order). ``event_ion`` and ``crossing_ion``
     are mapped to pooled ions. Steps and times are kept (one ``dt_ps``).
 

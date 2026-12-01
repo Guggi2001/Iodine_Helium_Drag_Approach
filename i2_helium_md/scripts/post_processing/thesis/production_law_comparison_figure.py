@@ -33,7 +33,7 @@ variant LQ_eff; both L-1 to L-3):
   through n = 0, an open marker there), bare shares annotated; (b) the
   solvated branch, L-1 (a). n = 0 is shown, not scored: the experimental
   bare peak is mostly channel-external (RQ8), the simulated n = 0 is the
-  boiled-off class under decoupled release (G13).
+  boiled-off class under decoupled release.
 * **L-5 KED shapes n = 0, 1, 2** -- the L-3 traces side by side, mean
   (filled triangle) and median (open diamond) of the experiment and each law
   as marker rows above the traces (value box for <= 2 series). The n = 0
@@ -50,7 +50,7 @@ own colour / marker / dash. Nothing is re-derived.
 
 Anchor guard: per law, the quoted scalars (``anchor_values``) are compared
 with that law's decoupled row of
-``data/runs/h2b_forward_model/g13_decoupled_table.csv`` to 4 dp (row label
+``data/runs/h2b_forward_model/decoupled_release_scores.csv`` to 4 dp (row label
 = law, container = pool name), plus KE1 / KE2 mean and median there; the
 bare share, the n = 0 mean / median KE and the KE1 / KE2 medians against
 ``thesis_observables_extra.csv``; a difference is reported, another pool raises.
@@ -105,8 +105,8 @@ FIGURE_VARIANTS: dict[str, tuple[str, ...]] = {
     "l_4": ("lq",),                       # n = 0 discussion: production law only
     "l_5": ("lq",),
 }
-WINNERS_CSV: Path = RUNS_DIR / "h2b_forward_model" / "g13_decoupled_table.csv"
-# bare share and the n = 0 / median KE columns (not in the g13 table)
+WINNERS_CSV: Path = RUNS_DIR / "h2b_forward_model" / "decoupled_release_scores.csv"
+# bare share and the n = 0 / median KE columns (not in the decoupled-release score table)
 EXTRA_CSV: Path = RUNS_DIR / "h2b_forward_model" / "thesis_observables_extra.csv"
 ANCHOR_CHECK: bool = True
 IHE_KED_REFERENCE_DIR: Path = PROJECT_ROOT / "data" / "reference" / "ihe_ked"
@@ -288,12 +288,12 @@ def exp_ke_moments(ked_ref, n: int) -> tuple[float, float]:
 
 
 def moment_anchor_values(law: LawData) -> tuple[dict[str, float], dict[str, float]]:
-    """The L-4 / L-5 scalars, keyed by (g13 column, extra-table column)."""
+    """The L-4 / L-5 scalars, keyed by (score-table column, extra-table column)."""
     (m1, d1), (m2, d2), (m0, d0) = (ke_moments(law.read, n) for n in (1, 2, 0))
-    g13 = {"KE1_mean": m1, "KE1_med": d1, "KE2_mean": m2, "KE2_med": d2}
+    scores = {"KE1_mean": m1, "KE1_med": d1, "KE2_mean": m2, "KE2_med": d2}
     extra = {"bare_share": law.size.bare_frac, "KE0_mean_eV": m0, "KE0_median_eV": d0,
              "KE1_median_eV": d1, "KE2_median_eV": d2}
-    return g13, extra
+    return scores, extra
 
 
 def coulomb_benchmarks_eV(cfg_path: Path) -> dict[str, float]:
@@ -319,8 +319,8 @@ def check_benchmarks(values: dict[str, float]) -> None:
 
 def anchor_differences(law: LawData) -> list[str]:
     """Quoted scalars of ``law`` that differ from its committed rows at 4 dp."""
-    g13, extra = moment_anchor_values(law)
-    return (row_differences(anchor_values(law.size, law.ke) | g13, WINNERS_CSV, law.key,
+    scores, extra = moment_anchor_values(law)
+    return (row_differences(anchor_values(law.size, law.ke) | scores, WINNERS_CSV, law.key,
                             LAWS[law.key][0])
             + row_differences(extra, EXTRA_CSV, law.key))
 

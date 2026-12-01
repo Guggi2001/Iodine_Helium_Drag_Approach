@@ -20,20 +20,20 @@ Four more pages are whole thesis figures, drawn for the summarised run
 instead of the thesis law (no contrast-law overlay, no anchor checks
 against the committed thesis tables; those belong to the thesis scripts):
 
-* ``section_chord_map`` -- ``g6_chord_map_lq_only``
-  (``thesis/production_g6_chord_map``): chord -> scored n, chord -> detected KE,
+* ``section_chord_map`` -- ``chord_map_lq_only``
+  (``thesis/production_chord_map``): chord -> scored n, chord -> detected KE,
   chord distribution. Suppressed ions are scored at n = 0, as in the
   scorer.
 * ``section_exit_vs_detection`` and ``section_shed_timing`` --
-  ``g13_exit_vs_detection`` and ``g13_shed_timing``
-  (``thesis/production_g13_shed_timing``). Need ``co_moving`` sheds; the
+  ``exit_vs_detection`` and ``shed_timing``
+  (``thesis/production_shed_timing``). Need ``co_moving`` sheds; the
   identity checks of ``read_run_arrays`` run on every run read, and a failed
   check skips both pages with its message.
 * ``section_anisotropy`` -- ``lq_5_anisotropy``
   (``thesis/production_anisotropy_figure``): beta per fragment vs experiment.
 
-The chord map and the g13 pages need the MD artifacts (``neutral.npz``,
-and for g13 ``ion.npz`` + ``stage1_events.npz``), which every member and
+The chord map and the shed pages need the MD artifacts (``neutral.npz``,
+and for the shed pages ``ion.npz`` + ``stage1_events.npz``), which every member and
 every merged pool holds (``simulation/pooling``); for the thesis pools these
 pages are the thesis figures. A run without them (a detection-only pool)
 skips the pages, naming the missing files.
@@ -70,8 +70,8 @@ from scripts.post_processing.common.thesis_style import (  # noqa: E402
     THESIS_NAMES,
 )
 from scripts.post_processing.thesis import production_anisotropy_figure as anisotropy  # noqa: E402
-from scripts.post_processing.thesis import production_g13_shed_timing as g13  # noqa: E402
-from scripts.post_processing.thesis import production_g6_chord_map as g6  # noqa: E402
+from scripts.post_processing.thesis import production_shed_timing as shed  # noqa: E402
+from scripts.post_processing.thesis import production_chord_map as chord  # noqa: E402
 from scripts.post_processing.thesis.production_lq_thesis_figure import (  # noqa: E402
     FIG_LQ_2,
     FIG_LQ_3,
@@ -165,7 +165,7 @@ def section_ke_ratio(read, ked_ref) -> plt.Figure:
 
 #: Artifacts the chord map reads per run (birth points: ``emission_chords``).
 CHORD_ARTIFACTS: tuple[str, ...] = ("detection.npz", "neutral.npz")
-#: Artifacts the g13 read (``production_g13_shed_timing.read_run_arrays``) needs per run.
+#: Artifacts the shed read (``production_shed_timing.read_run_arrays``) needs per run.
 SHED_ARTIFACTS: tuple[str, ...] = ("detection.npz", "neutral.npz", "ion.npz",
                                    "stage1_events.npz")
 
@@ -194,7 +194,7 @@ def require_artifacts(run_dir: Path, artifacts: tuple[str, ...]) -> Path:
 
 def once(load: Callable[[], object]) -> Callable[[], object]:
     """``load`` called at most once: later calls return its result, or raise
-    its ``_SectionSkipped`` again (the two g13 pages share one read)."""
+    its ``_SectionSkipped`` again (the two shed pages share one read)."""
     box: list[tuple[object, _SectionSkipped | None]] = []
 
     def get():
@@ -212,7 +212,7 @@ def once(load: Callable[[], object]) -> Callable[[], object]:
 
 
 def section_chord_map(run_dir: Path, ked_ref, *, stage_note: str | None = None) -> plt.Figure:
-    """``g6_chord_map_lq_only`` for the run (``production_g6_chord_map`` read and draw).
+    """``chord_map_lq_only`` for the run (``production_chord_map`` read and draw).
 
     Parameters
     ----------
@@ -228,20 +228,20 @@ def section_chord_map(run_dir: Path, ked_ref, *, stage_note: str | None = None) 
         raise _SectionSkipped("IHE_KED_REFERENCE_DIR is None")
     run_dir = require_artifacts(run_dir, CHORD_ARTIFACTS)
     with warnings.catch_warnings():
-        warnings.simplefilter("ignore", RuntimeWarning)   # as production_g6_chord_map.main
-        d = g6._per_ion([run_dir])
+        warnings.simplefilter("ignore", RuntimeWarning)   # as production_chord_map.main
+        d = chord._per_ion([run_dir])
     n1 = d["scored"] & np.isfinite(d["ke"]) & (d["n"] == 1)
     if n1.sum() < 2:
         raise _SectionSkipped(f"{int(n1.sum())} scored n = 1 ions; the n = 1 window needs 2")
-    stats = g6._g7_stats(d)
-    fig = g6._draw(d, None, {"LQ": g6._binned_from_ions(d)},
+    stats = chord._ke_width_stats(d)
+    fig = chord._draw(d, None, {"LQ": chord._binned_from_ions(d)},
                    (stats["n1_chord_q05_A"], stats["n1_chord_q95_A"]),
-                   g6._exp_ke1(ked_ref)[:2], sim_name=run_name(run_dir))
+                   chord._exp_ke1(ked_ref)[:2], sim_name=run_name(run_dir))
     return _apply_stage_note(fig, stage_note)
 
 
 def shed_read(run_dir: Path) -> tuple:
-    """The g13 read of the run: ``(LawRead, t_handover_ps, t_detect_ps)``.
+    """The shed read of the run: ``(LawRead, t_handover_ps, t_detect_ps)``.
 
     Raises ``_SectionSkipped`` without the artifacts, for a run whose sheds
     are not ``co_moving``, or when an identity check of ``read_run_arrays``
@@ -249,33 +249,33 @@ def shed_read(run_dir: Path) -> tuple:
     """
     run_dir = require_artifacts(run_dir, SHED_ARTIFACTS)
     cfg = RunDirectory(run_dir).load_cfg()
-    if cfg.evaporation_shed_convention != g13.SHED_CONVENTION:
+    if cfg.evaporation_shed_convention != shed.SHED_CONVENTION:
         raise _SectionSkipped(
-            f"{run_dir.name}: shed convention {cfg.evaporation_shed_convention!r}; the g13 "
-            f"KE read needs {g13.SHED_CONVENTION!r}")
+            f"{run_dir.name}: shed convention {cfg.evaporation_shed_convention!r}; the shed "
+            f"KE read needs {shed.SHED_CONVENTION!r}")
     with warnings.catch_warnings():
-        warnings.simplefilter("ignore", RuntimeWarning)   # as production_g13_shed_timing.main
+        warnings.simplefilter("ignore", RuntimeWarning)   # as production_shed_timing.main
         try:
-            read = g13.read_run(run_dir)
+            read = shed.read_run(run_dir)
         except RuntimeError as err:
-            raise _SectionSkipped(f"g13 identity check failed: {err}") from err
+            raise _SectionSkipped(f"shed identity check failed: {err}") from err
     return (read, float(cfg.ion_simulation_time), float(cfg.detection_time_ps))
 
 
 def section_exit_vs_detection(run_dir: Path, read: Callable[[], tuple], *,
                               stage_note: str | None = None) -> plt.Figure:
-    """``g13_exit_vs_detection`` for the run; ``read`` returns ``shed_read(run_dir)``."""
+    """``exit_vs_detection`` for the run; ``read`` returns ``shed_read(run_dir)``."""
     r, _, _ = read()
     law = thesis_law_of(Path(run_dir)) or Path(run_dir).name
-    fig = g13.plot_exit(r, law, name=run_name(run_dir))
+    fig = shed.plot_exit(r, law, name=run_name(run_dir))
     return _apply_stage_note(fig, stage_note)
 
 
 def section_shed_timing(run_dir: Path, read: Callable[[], tuple], *,
                         stage_note: str | None = None) -> plt.Figure:
-    """``g13_shed_timing`` for the run; ``read`` returns ``shed_read(run_dir)``."""
+    """``shed_timing`` for the run; ``read`` returns ``shed_read(run_dir)``."""
     r, t_h, t_det = read()
-    fig = g13.plot_timing(r, t_h, t_det)
+    fig = shed.plot_timing(r, t_h, t_det)
     return _apply_stage_note(fig, stage_note)
 
 

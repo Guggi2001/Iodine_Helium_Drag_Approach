@@ -744,7 +744,7 @@ class TestKEBandRatio:
 
 
 # ---------------------------------------------------------------------------
-# battery pooling (atlas G4 Step 2 Block V — the §4cc convention, in memory)
+# battery pooling (sensitivity atlas, Step 2 Block V, tag thesis-final — the §4cc convention, in memory)
 # ---------------------------------------------------------------------------
 class TestPoolConfirmationReads:
     def _read(self, n_scored, ke, *, num_ions, trapped, bound, marginal,

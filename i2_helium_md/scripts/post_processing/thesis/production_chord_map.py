@@ -1,7 +1,7 @@
 """G6 chord-map figure (THESIS_FINAL_GOALS.md G6 (tag thesis-final)): chord -> (n, KE) at LQ.
 
 Three panels, per ion at the thesis production law LQ (pooled s1-s6), written
-twice: ``g6_chord_map_lq_only`` (LQ alone) and ``g6_chord_map_with_cc`` (the
+twice: ``chord_map_lq_only`` (LQ alone) and ``chord_map_with_cc`` (the
 contrast law CC overlaid in every panel, on the same chord bins).
 
 Both laws use ``self_bound_gate_release="decoupled"`` (docs/physics.md §4):
@@ -30,23 +30,23 @@ edge). "Scored" = the detection stage's ``detected_mask``.
 
 Runs no MD.
 
-Also writes the G7 numbers (from the decoupled LQ read: n = 1 window, KE1
-spread, KE slope along the chord) to ``data/runs/h2b_forward_model/g6_chord_stats.csv`` and the KE
+Also writes the KE1 width numbers (from the decoupled LQ read: n = 1 window, KE1
+spread, KE slope along the chord) to ``data/runs/h2b_forward_model/chord_stats.csv`` and the KE
 width at fixed n = 1-6 (model vs experiment, IQR / median; the LQ-3 KED
-panels) to ``g7_ke_width.csv``. Experimental quantiles come from the
-unsmoothed 3-D P(E) of the corrected (v2, G12) ``IHe_KED_curves_n{n}.csv``
+panels) to ``ke_width.csv``. Experimental quantiles come from the
+unsmoothed 3-D P(E) of the corrected (v2) ``IHe_KED_curves_n{n}.csv``
 (dE-weighted). They do not reproduce the reference median column exactly
 (curve medians 4-11 % high, n = 1: 1.094 vs 1.053 eV -- the reference
 applies cuts not re-done here), so only the relative width is taken from
 them; central values stay the reference columns.
 
-Writes ``data/figures/thesis_results_discussion/g6_chord_map_lq_only.jpg`` and
-``g6_chord_map_with_cc.jpg`` (not committed). Colours follow
+Writes ``data/figures/thesis_results_discussion/chord_map_lq_only.jpg`` and
+``chord_map_with_cc.jpg`` (not committed). Colours follow
 ``thesis_style`` (experiment crimson, LQ / CC viridis).
 
 Usage::
 
-    python scripts/post_processing/thesis/production_g6_chord_map.py
+    python scripts/post_processing/thesis/production_chord_map.py
 """
 
 from __future__ import annotations
@@ -105,8 +105,8 @@ from scripts.post_processing.common.thesis_style import (  # noqa: E402
     style_axis,
 )
 
-STATS_CSV = TABLES_ROOT / "g6_chord_stats.csv"
-WIDTH_CSV = TABLES_ROOT / "g7_ke_width.csv"
+STATS_CSV = TABLES_ROOT / "chord_stats.csv"
+WIDTH_CSV = TABLES_ROOT / "ke_width.csv"
 KED_CURVE_TEMPLATE = IHE_KED_REFERENCE_CSV.parent / "IHe_KED_curves_n{n}.csv"
 WIDTH_N = (1, 2, 3, 4, 5, 6)
 SUPPRESSED = "suppressed"
@@ -117,7 +117,7 @@ BARE_COLOR = VIRIDIS[0.00]
 N1_COLOR = VIRIDIS[1.00]                               # on top of the LQ cloud
 FIG_HEIGHT_IN = 5.4
 NAMES = {k: THESIS_NAMES[k] for k in ("LQ", "CC")}   # printed names (CC prints as CC5.4)
-VARIANTS = (("g6_chord_map_lq_only", False), ("g6_chord_map_with_cc", True))
+VARIANTS = (("chord_map_lq_only", False), ("chord_map_with_cc", True))
 
 
 def _binned_from_ions(d: dict[str, np.ndarray]) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -164,7 +164,7 @@ def _decoupled_read(law: str) -> dict[str, np.ndarray]:
     return d
 
 
-def _g7_stats(d: dict[str, np.ndarray]) -> dict[str, float]:
+def _ke_width_stats(d: dict[str, np.ndarray]) -> dict[str, float]:
     """n = 1 window on the chord axis and the KE1 spread it implies."""
     s = d["scored"] & np.isfinite(d["ke"])
     one = s & (d["n"] == 1)
@@ -223,7 +223,7 @@ def main() -> int:
     lq, CC = _decoupled_read("LQ"), _decoupled_read("CC")
     binned = {"LQ": _binned_from_ions(lq), "CC": _binned_from_ions(CC)}
 
-    stats = _g7_stats(lq)
+    stats = _ke_width_stats(lq)
     stats["exp_KE1_sigma_eV"] = _exp_ke1(ked)[2]
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     with STATS_CSV.open("w", newline="") as f:
@@ -246,7 +246,7 @@ def main() -> int:
     ke1 = _exp_ke1(ked)[:2]
     win = (stats["n1_chord_q05_A"], stats["n1_chord_q95_A"])
     for stem, with_cc in VARIANTS:
-        with plt.rc_context(FIG_RC):       # g13 thesis font (Palatino)
+        with plt.rc_context(FIG_RC):       # shed-figure thesis font (Palatino)
             fig = _draw(lq, CC if with_cc else None, binned, win, ke1)
             jpg = OUT_DIR / f"{stem}.jpg"
             fig.savefig(jpg, dpi=200, pil_kwargs={"quality": 95})   # high quality: fine scatter dots
@@ -261,7 +261,7 @@ def _draw(lq: dict[str, np.ndarray], CC: dict[str, np.ndarray] | None,
           win: tuple[float, float], ke1: tuple[float, float], *,
           sim_name: str | None = None) -> plt.Figure:
     """The three-panel chord map plus a shared legend cell, at thesis text
-    width (G13 decoupled reads); ``CC = None`` leaves
+    width (decoupled-release reads); ``CC = None`` leaves
     the overlay out. Panel (b) draws one binned mean KE per law.
     ``sim_name`` replaces the printed name of the ``lq`` arm (``None``: LQ)."""
     names = {**NAMES, **({"LQ": sim_name} if sim_name else {})}
@@ -275,7 +275,7 @@ def _draw(lq: dict[str, np.ndarray], CC: dict[str, np.ndarray] | None,
     isS = lq["n"][idx] == 0
     lo, hi = CHORD_RANGE_A
 
-    # thesis text width (as g13): (a) chord -> n, (b) chord -> KE, (c) chord
+    # thesis text width (as the shed figures): (a) chord -> n, (b) chord -> KE, (c) chord
     # distribution, one shared legend in the fourth cell
     fig, ax = plt.subplot_mosaic([["a", "b"], ["c", "legend"]],
                                  figsize=(TEXTWIDTH_IN, FIG_HEIGHT_IN),

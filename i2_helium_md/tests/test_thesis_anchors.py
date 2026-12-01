@@ -18,7 +18,7 @@ from scripts.post_processing.thesis import (
     calibration_thesis_figure,
     production_anisotropy_figure,
     production_lq_thesis_figure,
-    production_g13_shed_timing,
+    production_shed_timing,
     production_law_comparison_figure,
     production_thesis_observable_table,
 )
@@ -128,12 +128,12 @@ class TestTableOnDisk:
 
 # --- a changed committed value is reported ------------------------------------
 
-def test_g13_reports_law_and_column(tmp_path, monkeypatch):
-    row = anchors.committed_row(TABLES_ROOT / "g13_decoupled_table.csv", "LQ")
+def test_shed_timing_reports_law_and_column(tmp_path, monkeypatch):
+    row = anchors.committed_row(TABLES_ROOT / "decoupled_release_scores.csv", "LQ")
     n_det = np.array([0.0, 1.0])
     read = SimpleNamespace(scored=np.array([True, True]), n_det=n_det,
                            ke_det_eV=np.array([0.0, float(row["KE1_mean"])]))
-    bad = production_g13_shed_timing.anchor_differences("LQ", read)
+    bad = production_shed_timing.anchor_differences("LQ", read)
     assert any("LQ num_scored" in text for text in bad)
     assert any("LQ nbar_det" in text for text in bad)
     assert not any("KE1_mean" in text for text in bad)
@@ -228,11 +228,11 @@ def test_observable_table_reports_a_changed_value(tmp_path, monkeypatch):
 
 @pytest.mark.skipif(
     not all((pool_dir(law) / "stage1_events.npz").is_file()
-            for law in production_g13_shed_timing.LAWS),
+            for law in production_shed_timing.LAWS),
     reason="merged thesis pools not on disk")
-@pytest.mark.parametrize("law", production_g13_shed_timing.LAWS)
-def test_g13(law):
-    timing = production_g13_shed_timing
+@pytest.mark.parametrize("law", production_shed_timing.LAWS)
+def test_shed_timing(law):
+    timing = production_shed_timing
     assert timing.anchor_differences(law, timing.read_law(law)) == []
 
 
@@ -299,26 +299,26 @@ def test_diagnostics_name_the_driver_of_their_run(tmp_path, monkeypatch, state):
             [] if state == "empty" else None), mod.__name__
 
 
-def test_g13_refuses_an_unverified_pool(tmp_path, monkeypatch):
+def test_shed_timing_refuses_an_unverified_pool(tmp_path, monkeypatch):
     """Review finding 3: merged files without pool.json were never verified."""
     pool = tmp_path / "LQ_N6000"
     pool.mkdir()
     (pool / "stage1_events.npz").write_bytes(b"")
-    monkeypatch.setattr(production_g13_shed_timing, "pool_dir", lambda law: pool)
+    monkeypatch.setattr(production_shed_timing, "pool_dir", lambda law: pool)
     with pytest.raises(FileNotFoundError, match="pool.json"):
-        production_g13_shed_timing.read_law("LQ")
-    from scripts.post_processing.thesis import production_g6_chord_map
+        production_shed_timing.read_law("LQ")
+    from scripts.post_processing.thesis import production_chord_map
     (pool / "detection.npz").write_bytes(b"")
-    monkeypatch.setattr(production_g6_chord_map, "pool_dir", lambda law: pool)
+    monkeypatch.setattr(production_chord_map, "pool_dir", lambda law: pool)
     with pytest.raises(FileNotFoundError, match="pool.json"):
-        production_g6_chord_map._decoupled_read("LQ")
+        production_chord_map._decoupled_read("LQ")
 
 
 def test_missing_pool_names_the_driver(tmp_path, monkeypatch):
-    from scripts.post_processing.thesis import legacy_continuum_drag_figure, production_g6_chord_map
+    from scripts.post_processing.thesis import legacy_continuum_drag_figure, production_chord_map
 
     gone = tmp_path / "runs"
-    for mod in (production_g13_shed_timing, production_g6_chord_map):
+    for mod in (production_shed_timing, production_chord_map):
         monkeypatch.setattr(mod, "pool_dir", lambda law: gone / law)
         with pytest.raises(FileNotFoundError, match="gen_thesis_laws.py"):
             mod.main()
@@ -339,7 +339,7 @@ def test_unfinished_run_names_the_driver(tmp_path, monkeypatch):
         legacy_continuum_drag_figure,
         legacy_ke_size_figure,
         legacy_ked_shapes_figure,
-        production_g6_chord_map,
+        production_chord_map,
     )
 
     empty = tmp_path / "unfinished"
@@ -349,13 +349,13 @@ def test_unfinished_run_names_the_driver(tmp_path, monkeypatch):
     monkeypatch.setattr(legacy_continuum_drag_figure, "RUNS_ROOT", tmp_path)
     for name in ("LQ_N6000", "legacy_9A_N2000"):
         (tmp_path / name).mkdir()
-    for mod in (production_g13_shed_timing, production_g6_chord_map):
+    for mod in (production_shed_timing, production_chord_map):
         monkeypatch.setattr(mod, "pool_dir", lambda law: empty)
     monkeypatch.setattr(production_thesis_observable_table, "pool_dir", lambda law: empty)
     for mod in (production_lq_thesis_figure, production_anisotropy_figure, legacy_ke_size_figure,
                 legacy_ked_shapes_figure):
         monkeypatch.setattr(mod, "RUN_DIR", empty)
-    for mod, driver in ((production_g13_shed_timing, laws), (production_g6_chord_map, laws),
+    for mod, driver in ((production_shed_timing, laws), (production_chord_map, laws),
                         (production_thesis_observable_table, laws), (production_lq_thesis_figure, laws),
                         (production_anisotropy_figure, laws), (production_law_comparison_figure, laws),
                         (legacy_ke_size_figure, legacy), (legacy_ked_shapes_figure, legacy),

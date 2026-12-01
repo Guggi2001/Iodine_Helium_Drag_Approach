@@ -9,17 +9,17 @@ the end) as ``data/figures/thesis_results_discussion/production_LQ*.png``. The t
     TDDFT reference (raw TDDFT |v1|, |v2| in the background), scoring window
     shaded, in-window RMSE in the legend.
 (b) 9 A (validity check, radial MD): ensemble-mean |v| vs HeDFT atoms 1 / 2,
-    exit window shaded, exit margin vs atom 1 in the legend (G4.12 step 2).
+    exit window shaded, exit margin vs atom 1 in the legend (9 A exit bound).
 (c) The ungated bulk laws F(v), with the speed range the 18 A trace probes.
 
 Laws (production coefficients, not refit):
 
 * LQ -- thesis production law: linear + quadratic, c 1.6 (committed
-  ``calibration_ridge/ridge/check_LQ.json``), 3.5 A gate, run at the G11.2 extraction mass
+  ``calibration_ridge/ridge/check_LQ.json``), 3.5 A gate, run at the extraction mass
   m = I+ + 21 He.
 * LQ_eff -- effective high-tail variant: LQ with a 19.8, E_bind 0.0482 eV
   (``LQ_eff`` bundle), same setup; not
-  calibration-consistent by construction (G10.5), shown as the departure.
+  calibration-consistent by construction (it fails 18 A), shown as the departure.
 * CC -- the contrast law re-landed at the production settings
   (preset ``THESIS_PRESETS["CC"]``): capped cubic (``CC`` bundle b with its stamped
   cap, p_tail -1, v_c 5.40), 3.5 A gate (``allow_inconsistent_gate_pairing``:
@@ -64,8 +64,8 @@ from i2_helium_md.extraction.trajectory_matching import (  # noqa: E402
 from i2_helium_md.physics.drag import CAPPED_CUBIC, LINEAR_QUADRATIC  # noqa: E402
 from i2_helium_md.postprocess import load_hedft_trajectory  # noqa: E402
 from i2_helium_md.simulation.ion import run_ion_propagation  # noqa: E402
-from scripts.extraction.method_b_g412_ridge import (  # noqa: E402
-    DT_ION_PS, ION_TIME_PS, N, SEED, G11_BOUND_DIR, G11_M_EFF_AMU, G11_RIDGE_DIR,
+from scripts.extraction.method_b_ridge import (  # noqa: E402
+    DT_ION_PS, ION_TIME_PS, N, SEED, EXIT_BOUND_DIR, RIDGE_M_EFF_AMU, RIDGE_DIR,
     GATE_OVERRIDES, HEDFT_9A_PATH, REFERENCE_FILENAME, _window_9a, load_json, score_run,
 )
 from scripts.post_processing.thesis.anchors import report  # noqa: E402
@@ -99,14 +99,14 @@ def run_18a() -> dict:
     setup21 = build_case_setup(
         "18A", num_molecules=N, seed=SEED, ion_time_ps=ION_TIME_PS, dt_ion_ps=DT_ION_PS,
         reference_filename=REFERENCE_FILENAME,
-        cfg_overrides={**GATE_OVERRIDES, "m_eff_amu": G11_M_EFF_AMU,
-                       "mass_initial_amu": G11_M_EFF_AMU},
+        cfg_overrides={**GATE_OVERRIDES, "m_eff_amu": RIDGE_M_EFF_AMU,
+                       "mass_initial_amu": RIDGE_M_EFF_AMU},
     )
     out = {}
     for label, (a, c, e_bind) in LINEAR_QUADRATIC_LAWS.items():
         r, ion, coeffs = _scored_run(LINEAR_QUADRATIC, {"a": a, "c": c}, e_bind, setup21)
         out[label] = dict(ion=ion, coeffs=coeffs, rmse=r.rmse_Aps, escape=r.escape_fraction,
-                          m_amu=G11_M_EFF_AMU, gate_A=GATE_A, e_bind=e_bind,
+                          m_amu=RIDGE_M_EFF_AMU, gate_A=GATE_A, e_bind=e_bind,
                           law=f"a {a:.2f}, c {c}, E {e_bind:.3f}")
         print(f"  18A {label}: rmse {r.rmse_Aps:.4f}, escape {r.escape_fraction}")
 
@@ -116,7 +116,7 @@ def run_18a() -> dict:
     e_bind = h.effective_binding_energy_I_ion_eV
     r, ion, coeffs = _scored_run(CAPPED_CUBIC, h.coefficients, e_bind, setup21)
     out["CC"] = dict(ion=ion, coeffs=coeffs, rmse=r.rmse_Aps, escape=r.escape_fraction,
-                       m_amu=G11_M_EFF_AMU, gate_A=GATE_A, e_bind=e_bind,
+                       m_amu=RIDGE_M_EFF_AMU, gate_A=GATE_A, e_bind=e_bind,
                        law=f"b {h.coefficients['b']:.3f}, v_c {h.coefficients['v_c']:.2f}")
     print(f"  18A CC: rmse {r.rmse_Aps:.4f}, escape {r.escape_fraction}, "
           f"b {h.coefficients['b']:.4f}, E_bind {e_bind:.4f}")
@@ -138,8 +138,8 @@ def run_9a() -> tuple[dict, object]:
 
 def committed_lq() -> tuple[float, float]:
     """Committed LQ 18 A RMSE and 9 A exit margin [A/ps]."""
-    return (load_json(G11_RIDGE_DIR / "check_LQ.json")["rmse_18A_Aps"],
-            load_json(G11_BOUND_DIR / "LQ.json")["margin_Aps"])
+    return (load_json(RIDGE_DIR / "check_LQ.json")["rmse_18A_Aps"],
+            load_json(EXIT_BOUND_DIR / "LQ.json")["margin_Aps"])
 
 
 def anchor_differences(runs18: dict, runs9: dict) -> list[str]:

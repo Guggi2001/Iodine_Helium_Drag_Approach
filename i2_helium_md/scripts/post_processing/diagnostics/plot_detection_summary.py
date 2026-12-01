@@ -30,12 +30,12 @@ experiment raw + movmean vs simulation, peak-normalized) for n = 0-7. Only
 the 3-D representation is shown: the ion distributions are anisotropic, so
 the 2-D detector projections do not compare shapes. Four whole thesis
 figures follow, drawn for this run (``common/thesis_panels``): the chord map
-(``g6_chord_map_lq_only``), exit vs detection and shed timing
-(``g13_exit_vs_detection``, ``g13_shed_timing``) and the anisotropy beta per
+(``chord_map_lq_only``), exit vs detection and shed timing
+(``exit_vs_detection``, ``shed_timing``) and the anisotropy beta per
 fragment (``lq_5_anisotropy``, last, leading into the angular pages). The
-chord map and the g13 pages need the MD artifacts, which a member and a
+chord map and the shed pages need the MD artifacts, which a member and a
 merged pool hold; a run without them (a detection-only pool) skips those
-pages. The g13 pages also skip for sheds other than ``co_moving`` or a
+pages. The shed pages also skip for sheds other than ``co_moving`` or a
 failed identity check, with the reason printed. The VMI, polar and cov
 pages stay as diagnostics.
 
@@ -379,7 +379,7 @@ def _sections(*, run_dir, cfg, det, read, view, ked_dir, ked_ref,
               abundance, paper_v2_ref_dir, paper_cov_ref_dir,
               beta_ref_path=None):
     """The §4 roster, in order: (label, builder) pairs."""
-    sheds = once(lambda: shed_read(run_dir))      # the two g13 pages share one read
+    sheds = once(lambda: shed_read(run_dir))      # the two shed pages share one read
     return [
         ("detection_metadata",
          lambda: _section_detection_metadata(run_dir, cfg, det, read)),

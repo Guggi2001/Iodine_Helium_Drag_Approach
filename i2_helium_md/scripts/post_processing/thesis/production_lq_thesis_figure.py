@@ -42,8 +42,8 @@ Anchor guard: before drawing, every quoted scalar (n̄, suppressed, n₁,
 W₁, n >= 15 mass, midHot, deepKE, chi^2_med, KE₁, number of chi^2 bins,
 scored count) is
 compared with the decoupled LQ row of
-``data/runs/h2b_forward_model/g13_decoupled_table.csv`` (v2 scorer, the
-corrected ihe_ked reference, G12) to 4 dp; a difference is reported, a row of another pool raises.
+``data/runs/h2b_forward_model/decoupled_release_scores.csv`` (v2 scorer, the
+corrected ihe_ked reference) to 4 dp; a difference is reported, a row of another pool raises.
 
 Edit the ``USER SETTINGS`` block and run::
 
@@ -67,8 +67,8 @@ if str(PROJECT_ROOT) not in sys.path:
 # USER SETTINGS
 # =============================================================================
 RUN_DIR: Path = PROJECT_ROOT / "data" / "runs" / "LQ_N6000"
-# G13: decoupled rows, v2 scorer (corrected ihe_ked reference, G12)
-WINNERS_CSV: Path = PROJECT_ROOT / "data" / "runs" / "h2b_forward_model" / "g13_decoupled_table.csv"
+# Decoupled-release rows, v2 scorer (corrected ihe_ked reference)
+WINNERS_CSV: Path = PROJECT_ROOT / "data" / "runs" / "h2b_forward_model" / "decoupled_release_scores.csv"
 WINNERS_LABEL: str = "LQ"
 ANCHOR_CHECK: bool = True
 IHE_KED_REFERENCE_DIR: Path = PROJECT_ROOT / "data" / "reference" / "ihe_ked"
@@ -85,7 +85,7 @@ from scripts.post_processing.common.thesis_style import (  # noqa: E402  (shared
     EXP_COLOR, FIG_RC, FONT, SIM_COLOR, TEXTWIDTH_CM, TEXTWIDTH_IN, THESIS_NAMES, VIRIDIS,
 )
 
-#: Mean-n landing band of the MD scan (G4.14), the shaded band: a result, not a setting.
+#: Mean-n landing band of the MD scan, the shaded band: a result, not a setting.
 NBAR_LANDING: tuple[float, float] = (3.83, 4.31)
 
 # Shared defaults; each FIG_* dict below overrides key by key.
@@ -382,7 +382,7 @@ class KEData:
 def ke_data(read, ked_ref) -> KEData:
     """Same scorer kwargs as ``summary_sections._detected_ke_scores``;
     midHot / deepKE at their committed conventions (geometric / arithmetic,
-    ``min_count = 1``) -- the values in ``g13_decoupled_table.csv``."""
+    ``min_count = 1``) -- the values in ``decoupled_release_scores.csv``."""
     ke = read.ke_by_n(min_count=1)
     keep = ke.n >= DETECTED_KE_N_MIN
     chi2 = score_ke_curve_vs_reference(
@@ -536,7 +536,7 @@ def ked_traces(d: PvData, x_axis: str, e_min_eV: float) -> KedTraces:
 # Anchor guard
 # =============================================================================
 def anchor_values(size: SizeData, ke: KEData) -> dict[str, float]:
-    """The scalars the figures quote, keyed by ``g13_decoupled_table.csv`` column."""
+    """The scalars the figures quote, keyed by ``decoupled_release_scores.csv`` column."""
     ke1 = ke.mean_eV[ke.n == 1]
     return {
         "num_scored": size.num_scored,

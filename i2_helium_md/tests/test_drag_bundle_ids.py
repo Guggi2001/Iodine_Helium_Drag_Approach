@@ -77,7 +77,7 @@ class TestFinishedRuns:
         assert loaded.drag_coefficients.bundle_id == bundle_id
 
     def test_a_run_without_the_key_reads_as_the_unstamped_default(self, tmp_path):
-        """Pre-G4 cfg.json files have no ``drag_bundle`` key at all."""
+        """Unstamped-era cfg.json files have no ``drag_bundle`` key at all."""
         run, _ = _finished_run(tmp_path, _OLD_CC, None)
         payload = json.loads(run.cfg_path.read_text(encoding="utf-8"))
         del payload["drag_bundle"]

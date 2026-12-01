@@ -140,12 +140,12 @@ class DragCoefficients:
         guard, never by this module.
     extraction_gate_steepness_angstrom : float or None
         The density/drag-gate width [A] the coefficients were extracted under
-        (docs/calibration.md), or ``None`` for a pre-G4 bundle,
+        (docs/calibration.md), or ``None`` for an unstamped bundle,
         which the config-load §6.5.2 guard reads as the legacy 14.2 A
         (gate tied to the potential width). **Provenance only.**
     bundle_id : str or None
-        The drag-bundle catalog id the coefficients were loaded from (G4.3
-        change 6), or ``None`` for an unstamped pre-G4 bundle. Cross-checked
+        The drag-bundle catalog id the coefficients were loaded from (the
+        stamp refit), or ``None`` for an unstamped bundle. Cross-checked
         against ``cfg.drag_bundle`` by the config-load guard. **Provenance
         only.**
 
@@ -238,9 +238,9 @@ def spatial_gate(depth, steepness: float) -> np.ndarray:
     ``g(depth) = 0.5 * (1 - erf(depth / steepness))``: 1 deep inside
     (``depth << 0``), 0.5 at the nominal surface (``depth = 0``), 0 outside
     (``depth >> 0``). Smooth and ``C^1`` -- the continuity the discarded sharp
-    boolean gate (G1) lacked. Reuses the same erf/steepness machinery as
+    boolean gate (``sharp``) lacked. Reuses the same erf/steepness machinery as
     :func:`i2_helium_md.physics.potentials.droplet_potential`, *complemented* so
-    that drag turns **off** outside the droplet (G4-collapsing-to-G2, §5.5).
+    that drag turns **off** outside the droplet (``density_proportional`` collapsing to the erf complement, §5.5).
 
     Parameters
     ----------

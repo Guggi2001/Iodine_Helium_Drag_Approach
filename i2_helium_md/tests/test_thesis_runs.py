@@ -30,7 +30,7 @@ def test_law_of_members_and_pools_by_name(tmp_path):
 
 def test_runs_root_is_the_project_one():
     assert RUNS_ROOT.parts[-3:] == ("i2_helium_md", "data", "runs")
-    assert (TABLES_ROOT / "g13_decoupled_table.csv").is_file()
+    assert (TABLES_ROOT / "decoupled_release_scores.csv").is_file()
 
 
 @pytest.mark.parametrize("call", [lambda: member_dir("B9", "s1"), lambda: pool_dir("B9")])

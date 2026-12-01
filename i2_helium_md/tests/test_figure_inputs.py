@@ -96,12 +96,12 @@ def test_run_tables_built_in_code_name_runs_a_driver_makes():
     from scripts.post_processing.thesis import (
         legacy_continuum_drag_figure,
         calibration_figures,
-        production_g13_shed_timing,
+        production_shed_timing,
         production_law_comparison_figure,
         production_thesis_observable_table,
     )
 
-    for module in (gen_thesis_laws, production_g13_shed_timing, production_thesis_observable_table):
+    for module in (gen_thesis_laws, production_shed_timing, production_thesis_observable_table):
         assert set(module.LAWS) <= set(THESIS_PRESETS), module.__name__
     for law, (pool, *_) in production_law_comparison_figure.LAWS.items():
         assert pool == pool_dir(law).name

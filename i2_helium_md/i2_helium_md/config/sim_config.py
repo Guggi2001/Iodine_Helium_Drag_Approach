@@ -145,7 +145,7 @@ class SimConfig:
     mass_initial_amu: float = 202.953908  # amu; = m_eff_amu under `fixed` (A-ii)
     allow_inconsistent_mass_pairing: bool = False        # refuse -> warn downgrade
     allow_unvalidated_binding_pairing: bool = False      # §6.5.1 refuse -> warn downgrade
-    # Bundle selector (G4.3 change 6): the catalog id the drag_coefficients came
+    # Bundle selector (the stamp refit): the catalog id the drag_coefficients came
     # from; resolved to a directory in presets.
     drag_bundle: Optional[str] = None
     allow_inconsistent_gate_pairing: bool = False        # §6.5.2 refuse -> warn downgrade
@@ -236,7 +236,7 @@ class SimConfig:
     # "full" = delivered 21-for-all (byte-inert default); "density_tied" =
     # per-ion n_0 = round(n* * rho_hat(d_birth)) through the shared
     # erf-complement surface (see InitialShellModel above); "bare" = n_0 = 0
-    # for every ion (G8 screen; needs the T6 sigma_proportional law).
+    # for every ion (bare-start screen; needs the T6 sigma_proportional law).
     # Biphasic-only (check_initial_shell_config); no preset selects either
     # non-default arm — the generators stamp it explicitly (the T7 precedent).
     initial_shell_model: InitialShellModel = "full"

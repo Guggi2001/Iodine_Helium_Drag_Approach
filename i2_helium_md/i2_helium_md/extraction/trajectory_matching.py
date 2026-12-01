@@ -1,4 +1,4 @@
-"""Method-B trajectory-matching drag extraction: the G4.12 ridge fit.
+"""Method-B trajectory-matching drag extraction: the fixed-c ridge fit.
 
 Fits a ``linear_quadratic`` drag law F = a*v + c*v**2 with ``c`` held fixed
 (the ``lq_fixed_c`` variant) **jointly with the effective droplet binding
@@ -7,7 +7,7 @@ RMSE of the ensemble-mean clean-atom speed ``|v2|`` against the same-smoothed
 long reference (``data/reference/TDDFT/<case>/cleaned_data_long.csv``), plus an
 escape penalty that steers the optimizer away from trapping binding depths
 (TIER0_FINDINGS.md (tag thesis-final) -> "Correct drag traps the ions"). Driver:
-``scripts/extraction/method_b_g412_ridge.py`` (the m = 21 ridge and the 9 A
+``scripts/extraction/method_b_ridge.py`` (the m = 21 ridge and the 9 A
 exit bound); :func:`evaluate_form_objective` also scores the thesis laws in
 ``scripts/post_processing/thesis/calibration_thesis_figure.py``.
 
@@ -197,7 +197,7 @@ def _escape_fraction(ion: IonCheckpoint, well_reach_A: float) -> float:
     (past the solvation well, whose reach is ``potential_steepness``) with
     non-negative radial velocity. The criterion is tied to the *potential*
     width, not the density/drag-gate width: with a sharp density gate an ion
-    can sit outside the drag zone yet still inside the well (G4.3 change 2).
+    can sit outside the drag zone yet still inside the well (the stamp refit).
     A trapped ensemble (R(t) reversing inside the well) scores ~0.
     """
     px = ion.positions_x[:, -1]
@@ -287,7 +287,7 @@ def _shared_gate_stamp(setups: dict[str, CaseSetup]) -> tuple[str, float, float]
     ------
     ValueError
         If the cases differ in gate mode, resolved gate width, or potential
-        width (one fit carries one provenance stamp, G4.3 change 4).
+        width (one fit carries one provenance stamp).
     """
     gate_stamp = {
         case: (
@@ -305,7 +305,7 @@ def _shared_gate_stamp(setups: dict[str, CaseSetup]) -> tuple[str, float, float]
     return next(iter(gate_stamp.values()))
 
 
-# G4.12 ridge map: c fixed at the anchor ``c_fixed`` (>= 0), fit {a, E}, a >= 0.
+# Ridge map: c fixed at the anchor ``c_fixed`` (>= 0), fit {a, E}, a >= 0.
 LQ_FIXED_C = "lq_fixed_c"
 
 
@@ -380,7 +380,7 @@ class SharedFormTrajectoryMatchingFit:
     meff_amu: float
     anchors: dict[str, float]           # pre-registered constants (§10.4.1)
     # Spatial-gate provenance the fit ran under (identical across cases;
-    # stamped into both form bundles -- G4.3 change 4, G4.11):
+    # stamped into both form bundles -- the stamp refit and the 18 A-only fit):
     drag_spatial_gate: str
     gate_steepness_angstrom: float      # resolved drag/density gate width
     potential_steepness_angstrom: float  # solvation-well width

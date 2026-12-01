@@ -36,7 +36,7 @@ _METHOD_A_AB = {
 _METHOD_A_MEFF_AMU = 202.953908
 
 # cfg.potential_steepness (Angstrom): the gate reuses the confining-potential
-# erf width (§5.5 G4->G2).
+# erf width (§5.5 collapse to the erf complement).
 STEEPNESS_A = 14.2
 
 

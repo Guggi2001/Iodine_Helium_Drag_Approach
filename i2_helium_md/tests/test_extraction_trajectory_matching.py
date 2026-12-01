@@ -31,7 +31,7 @@ from .test_drag_defaults import drag_cfg  # type: ignore
 from .test_ion_drag_smoke import _synthetic_neutral  # type: ignore
 
 # The linear_cubic stub's known optimum (a* [amu/ps], b* [amu*ps/A^2], E* [eV]);
-# test_g4_srho_refit reuses it with _make_stub_run_fn.
+# test_srho_refit reuses it with _make_stub_run_fn.
 _TRUE = (14.0, 2.0, 0.20)
 
 # linear_quadratic stub optimum (a*, c*, E*).
@@ -195,7 +195,7 @@ class TestFormObjective:
 
 class TestFormFit:
     def test_lq_fixed_c_holds_c_and_recovers_a_and_e(self, joint_grid):
-        # G4.12 ridge point: c is pinned at the anchor, {a, E} are fitted.
+        # Ridge point: c is pinned at the anchor, {a, E} are fitted.
         # Stub optimum at the pinned c, so the true (a, E) is recoverable.
         t_grid, ref_speed = joint_grid
         setups, run_fn = _form_joint_setups(

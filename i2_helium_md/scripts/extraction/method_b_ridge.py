@@ -3,7 +3,7 @@
 docs/calibration.md. 18 A fixes one number, the drag at
 v ~ 3 A/ps, so ``F = a v + c v^2`` along a one-parameter 18 A ridge fits it. This
 driver maps that ridge at the s_rho = 3.5 A gate and the 18 A shell mass
-(production ``m(n)`` convention, ``G11_M_EFF_AMU``) and bounds each point by the
+(production ``m(n)`` convention, ``RIDGE_M_EFF_AMU``) and bounds each point by the
 radial 9 A exit speed.
 
 Units: a [amu/ps], c [amu/A]; each term amu*A/ps^2; gamma = a + c|v| [amu/ps].
@@ -21,7 +21,7 @@ tag ``pre-drag-cleanup``.
 
 Usage: edit USER SETTINGS, then::
 
-    python scripts/extraction/method_b_g412_ridge.py
+    python scripts/extraction/method_b_ridge.py
 """
 
 from __future__ import annotations
@@ -39,18 +39,18 @@ import numpy as np
 # =============================================================================
 MODE = "ridge_m21"   # "ridge_m21" | "bound_m21"
 
-# Pre-registered ridge grid [amu/A] (G4.12 step 1; FIXED).
+# Pre-registered ridge grid [amu/A] (FIXED).
 C_GRID = (0.0, 0.4, 0.8, 1.2, 1.6, 2.0, 2.5, 3.0, 3.5, 4.0, 5.0, 7.224)
 
 # --- Pre-registered bands / constants (FIXED; do not re-tune) -----------------
-RMSE_18A_MAX_APS = 0.19            # G4.9 band; escape fraction must be 1.0
+RMSE_18A_MAX_APS = 0.19            # fit band; escape fraction must be 1.0
 EXIT_WINDOW_PS = (13.0, 14.0)      # step-2 exit-speed window
 AT_BOUND_APS = 0.05                # |margin| flag
 RHO_INSIDE_MAX = 0.1               # HeDFT atom "still inside" stop threshold
 CC_PLATEAU = 418.5               # amu*A/ps^2, Phi = F(9.7) / plateau
 FORCE_PROBE_SPEEDS_APS = (3.0, 5.5, 9.7)
 
-MAXFEV_PER_START = 400             # G4.9 / G4.11 comparability
+MAXFEV_PER_START = 400             # comparability with the earlier fits
 REFERENCE_FILENAME = "cleaned_data_long.csv"
 A0_FIXED_C = 14.5556               # normalization anchor (= LOCKED §10.4.1 a0)
 
@@ -90,22 +90,22 @@ HEDFT_9A_PATH = tddft_reference_path("9A")
 RUNS_ROOT = PROJECT_ROOT / "data" / "runs"
 GATE_WIDTH_A = float(GATE_OVERRIDES["drag_gate_steepness"])
 
-# G11.2: extraction mass = I+ + 21 He under the production m(n) convention
+# Extraction mass = I+ + 21 He under the production m(n) convention
 # (constants.py), so the fit mass equals production's n0 = 21 start exactly.
-G11_N_HE = 21
-G11_M_EFF_AMU = complex_mass_amu(G11_N_HE)   # 210.9546 amu
-G11_RIDGE_DIR = CALIBRATION_RIDGE_ROOT / "ridge"
-G11_BOUND_DIR = CALIBRATION_RIDGE_ROOT / "exit_bound_9A"
+RIDGE_N_HE = 21
+RIDGE_M_EFF_AMU = complex_mass_amu(RIDGE_N_HE)   # 210.9546 amu
+RIDGE_DIR = CALIBRATION_RIDGE_ROOT / "ridge"
+EXIT_BOUND_DIR = CALIBRATION_RIDGE_ROOT / "exit_bound_9A"
 # Committed production points re-scored unchanged at m = 21 (label -> c;
 # docs/calibration.md: LQ = c 1.6, A5 = c 2.0).
-G11_CHECK_POINTS = {"LQ": 1.6, "A5": 2.0}
+RIDGE_CHECK_POINTS = {"LQ": 1.6, "A5": 2.0}
 # The 9 A bound run of LQ was made under its old name B2 and keeps it (stored
 # runs are not renamed; the law was renamed B2 -> LQ on 2026-12-01).
-G11_BOUND_RUN_LABELS = {"LQ": "B2"}
+BOUND_RUN_LABELS = {"LQ": "B2"}
 
 
 # =============================================================================
-# Pure helpers (unit-tested in tests/test_g412_ridge.py)
+# Pure helpers (unit-tested in tests/test_method_b_ridge.py)
 # =============================================================================
 def load_json(path: Path) -> dict:
     """The JSON document at ``path``."""
@@ -168,7 +168,7 @@ def rmse_on_grid(t_md, y_md, t_ref, y_ref, window) -> float:
 
 
 def exit_bound(v_exit_md: float, v_exit_atom1: float) -> dict:
-    """G4.12 step-2 bound: pass iff ``v_exit_md >= v_exit_atom1``; margin flagged."""
+    """9 A exit bound: pass iff ``v_exit_md >= v_exit_atom1``; margin flagged."""
     margin = float(v_exit_md - v_exit_atom1)
     return {"margin_Aps": margin, "pass": bool(margin >= 0.0),
             "at_bound": bool(abs(margin) <= AT_BOUND_APS)}
@@ -281,7 +281,7 @@ def score_run(run_dir: Path, hedft, window_9a) -> dict:
             raise RuntimeError(
                 f"HeDFT atom {k} still inside the surface in the exit window "
                 f"(rho_hat {a['rho_hat_max_exit']:.3f} > {RHO_INSIDE_MAX}): STOP, "
-                f"return to the user before scoring (G4.12 step 2)")
+                f"return to the user before scoring (9 A exit bound)")
     less_transverse = min(atoms, key=lambda k: atoms[k]["mean_transverse_fraction"])
     v_exit_md = window_mean(t, v_pool, EXIT_WINDOW_PS)
     v_ref_mean = 0.5 * (hedft.v1_magnitude_Aps + hedft.v2_magnitude_Aps)
@@ -335,32 +335,32 @@ def point_cfg(c: float, a: float, e_bind: float, *, mass_amu: float) -> SimConfi
 
 
 # =============================================================================
-# G11.4 step 2: the ridge and the 9 A bound at m = I+ + 21 He
+# The ridge and the 9 A bound at m = I+ + 21 He
 # =============================================================================
-_G11_STAMP = ("docs/calibration.md (18 A ridge at m = I+ + 21 He, s_rho = 3.5 A)",
+_RIDGE_STAMP = ("docs/calibration.md (18 A ridge at m = I+ + 21 He, s_rho = 3.5 A)",
               "docs/calibration.md, agreed 2026-10-09 before any run")
 
 
 def check_point(label: str) -> dict:
-    """The committed check record of a production law (``G11_CHECK_POINTS`` label)."""
-    return load_json(G11_RIDGE_DIR / f"check_{label}.json")
+    """The committed check record of a production law (``RIDGE_CHECK_POINTS`` label)."""
+    return load_json(RIDGE_DIR / f"check_{label}.json")
 
 
 def run_ridge_m21(c_values) -> None:
-    paths = {c: G11_RIDGE_DIR / f"{point_label(float(c))}.json" for c in c_values}
+    paths = {c: RIDGE_DIR / f"{point_label(float(c))}.json" for c in c_values}
     existing = [p.name for p in paths.values() if p.exists()]
     if existing:
         raise FileExistsError(f"refusing to overwrite m = 21 ridge points {existing}")
-    setup = _setup(G11_M_EFF_AMU)
+    setup = _setup(RIDGE_M_EFF_AMU)
     for c, path in paths.items():
-        dump_json(_fit_point(setup, float(c), _G11_STAMP), path)
+        dump_json(_fit_point(setup, float(c), _RIDGE_STAMP), path)
 
 
-def _g11_point(label: str) -> dict:
-    """A G11 point record by label: a float string = refit ridge point, else a check."""
-    if label in G11_CHECK_POINTS:
+def _ridge_point(label: str) -> dict:
+    """A ridge point record by label: a float string = refit ridge point, else a check."""
+    if label in RIDGE_CHECK_POINTS:
         return check_point(label)
-    return load_json(G11_RIDGE_DIR / f"{point_label(float(label))}.json")
+    return load_json(RIDGE_DIR / f"{point_label(float(label))}.json")
 
 
 def run_bound_m21(labels) -> None:
@@ -368,19 +368,19 @@ def run_bound_m21(labels) -> None:
 
     hedft, window = load_hedft_trajectory(HEDFT_9A_PATH), _window_9a()
     for label in labels:
-        r = _g11_point(label)
-        name = label if label in G11_CHECK_POINTS else point_label(float(label))
+        r = _ridge_point(label)
+        name = label if label in RIDGE_CHECK_POINTS else point_label(float(label))
         t0 = time.perf_counter()
-        run_dir = RUNS_ROOT / run_dir_name("9A", BOUND_VARIANT, BOUND_N, f"g11m21{G11_BOUND_RUN_LABELS.get(name, name)}")
+        run_dir = RUNS_ROOT / run_dir_name("9A", BOUND_VARIANT, BOUND_N, f"g11m21{BOUND_RUN_LABELS.get(name, name)}")
         run_neutral_and_ion(point_cfg(r["c_amu_per_A"], r["a_amu_per_ps"], r["e_bind_eV"],
-                                      mass_amu=G11_M_EFF_AMU), run_dir)
+                                      mass_amu=RIDGE_M_EFF_AMU), run_dir)
         row = {"label": name, "c_amu_per_A": r["c_amu_per_A"],
                **score_run(run_dir, hedft, window)}
-        if row["m_eff_amu"] != G11_M_EFF_AMU:
+        if row["m_eff_amu"] != RIDGE_M_EFF_AMU:
             raise AssertionError(f"{name}: 9 A run at m = {row['m_eff_amu']}")
         print(f"    {name}: {time.perf_counter() - t0:.0f} s", flush=True)
         _print_rows([row])
-        dump_json({**stamp(), **row}, G11_BOUND_DIR / f"{name}.json")
+        dump_json({**stamp(), **row}, EXIT_BOUND_DIR / f"{name}.json")
 
 
 def main(mode: str = MODE, c_values=C_GRID) -> int:
@@ -398,6 +398,6 @@ if __name__ == "__main__":
     args = sys.argv[1:]
     mode = args[0] if args else MODE
     if mode == "bound_m21":   # labels: floats = refit ridge points, names = checks
-        labels = tuple(args[1:]) or (*G11_CHECK_POINTS, *(f"{c:g}" for c in C_GRID))
+        labels = tuple(args[1:]) or (*RIDGE_CHECK_POINTS, *(f"{c:g}" for c in C_GRID))
         raise SystemExit(main(mode, labels))
     raise SystemExit(main(mode, tuple(float(x) for x in args[1:]) or C_GRID))

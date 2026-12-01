@@ -27,7 +27,7 @@ from i2_helium_md.presets import drag_LQ
 pytestmark = pytest.mark.filterwarnings("ignore::RuntimeWarning")
 
 RUNS = Path(__file__).resolve().parents[1] / "data" / "runs"
-TABLE = RUNS / "h2b_forward_model" / "g13_decoupled_table.csv"
+TABLE = RUNS / "h2b_forward_model" / "decoupled_release_scores.csv"
 
 
 def decoupled_row(label):

@@ -267,7 +267,7 @@ class DetectionResult:
         terminal), ``"suppressed"`` (ejected net-self-unbound complex, rides
         to the detector at its handover ``n``; OQ-B untouched; only under
         ``self_bound_gate_release="never"`` -- ``"decoupled"`` continues it
-        to ``frozen`` / ``time_exhausted``, G13),
+        to ``frozen`` / ``time_exhausted``, decoupled release),
         ``"time_exhausted"`` (cascade live at the detector -- the physical
         in-flight snapshot), ``"droplet_retained"`` (well-trapped ion
         under ``detection_droplet_retained_policy="exclude"``), or
@@ -362,7 +362,7 @@ def _permanent_reason(E_int_eV: float, n: int, *, picture: str, kappa: float,
                       ladder=None, gate_lifted: bool = False) -> str:
     """Classify a ``k == 0`` ion into its permanent state (design §2.3).
 
-    With ``gate_lifted`` (G13) the ``"suppressed"`` lane does not exist: the
+    With ``gate_lifted`` (decoupled release) the ``"suppressed"`` lane does not exist: the
     rate ignored the self-bound gate, so ``k == 0`` is a frozen lane.
 
     Called only when :func:`rrk_rate` returned exactly 0, so with ``nu > 0``
@@ -480,7 +480,7 @@ def run_detection_stage(
     # byte-inert) vs "co_moving" (velocity unchanged, positive carried-KE
     # ledger). Guarded at config-load; the jump chain is convention-invariant.
     shed_convention = cfg.evaporation_shed_convention
-    # G13 "decoupled": the self-bound gate is lifted wherever the ion is
+    # Decoupled release: the self-bound gate is lifted wherever the ion is
     # outside the nominal surface (depth > 0) -- the same rule as Stage I.
     lift_outside = cfg.self_bound_gate_release == "decoupled"
     tau_ps = float(cfg.internal_energy_cooling_tau_ps)

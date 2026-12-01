@@ -70,7 +70,7 @@ HISTORICAL_DRAG_BUNDLE_IDS: dict[str, str] = {
 }
 _KNOWN_DRAG_BUNDLES = _DRAG_BUNDLES + tuple(HISTORICAL_DRAG_BUNDLE_IDS.values())
 
-# CC is the pre-G4 bundle: it carries neither a ``bundle_id`` nor a gate stamp.
+# CC is the unstamped bundle: it carries neither a ``bundle_id`` nor a gate stamp.
 _UNSTAMPED_LEGACY_DRAG_BUNDLES = ("CC", HISTORICAL_DRAG_BUNDLE_IDS["CC"])
 
 
@@ -93,7 +93,7 @@ def current_drag_bundle_id(bundle_id: Optional[str]) -> Optional[str]:
             return current
     return bundle_id
 
-# The density/drag-gate width every pre-G4 (unstamped) bundle was extracted under:
+# The density/drag-gate width every unstamped bundle was extracted under:
 # the gate was tied to the solvation-potential width, 14.2 A (§5.5). A bundle
 # without an ``extraction_gate_steepness_angstrom`` stamp reads as this value.
 _LEGACY_EXTRACTION_GATE_STEEPNESS_ANGSTROM = 14.2
@@ -105,14 +105,15 @@ DRAG_SURFACE_FIELDS = ("drag_form", "drag_bundle", "drag_spatial_gate", "drag_ga
 def drag_gate_steepness(cfg: "SimConfig") -> float:
     """Resolve the spatial-gate steepness for the drag branch (§5.5 collapse).
 
-    The drag gate stays G2: ``density_proportional`` collapses to the erf
-    complement (G2) -- identical to ``erf_tied`` -- and both use
-    ``cfg.potential_steepness``. ``erf_independent`` (G3) uses its own
+    The drag gate stays the erf complement: ``density_proportional`` collapses
+    to it -- identical to ``erf_tied`` -- and both use
+    ``cfg.potential_steepness``. ``erf_independent`` uses its own
     ``cfg.drag_gate_steepness``.
     (The production helium-density gate is the *pickup* occupancy gate, a
-    separate G2 surface-density quantity -- **not** a drag-gate G4 promotion; the
+    separate erf-complement surface-density quantity -- **not** a promotion of
+    the drag gate to ``density_proportional``; the
     Slice-rho density gate reuses this resolver's steepness so the two share one
-    surface.) The discarded sharp boolean gate (G1) has no
+    surface.) The discarded ``sharp`` boolean gate has no
     continuous implementation in ``physics/drag.py`` and is rejected here; so is
     a config without a drag law (``drag_spatial_gate=None``, the C5.3 default).
 
@@ -143,7 +144,7 @@ def drag_gate_steepness(cfg: "SimConfig") -> float:
     raise NotImplementedError(
         f"drag_spatial_gate={gate!r} is not supported on the calibration drag path; "
         "use 'density_proportional', 'erf_tied', or 'erf_independent'. "
-        "'sharp' (G1) is discarded -- a discontinuous force breaks the BAOAB "
+        "'sharp' is discarded -- a discontinuous force breaks the BAOAB "
         "O-step (docs/physics.md §3)."
     )
 
@@ -200,12 +201,12 @@ def check_drag_config(cfg: "SimConfig") -> None:
        the coefficients were extracted under one density/drag-gate width, so
        the run's resolved :func:`drag_gate_steepness` must equal the bundle's
        ``extraction_gate_steepness_angstrom`` stamp (1e-9 A, a wiring
-       identity); an unstamped (pre-G4) bundle reads as
+       identity); an unstamped bundle reads as
        :data:`_LEGACY_EXTRACTION_GATE_STEEPNESS_ANGSTROM`. Downgrades to a
        ``RuntimeWarning`` under ``allow_inconsistent_gate_pairing``. Then the
        **bundle id** (no hatch -- pure wiring): a stamped ``bundle_id`` must
        equal ``cfg.drag_bundle``; an unstamped bundle requires
-       ``cfg.drag_bundle`` to be a pre-G4 (unstamped legacy) id.
+       ``cfg.drag_bundle`` to be an unstamped legacy id.
 
     ``cfg.drag_bundle`` must always be a known catalog id (typo arm).
 
@@ -417,7 +418,7 @@ def check_drag_config(cfg: "SimConfig") -> None:
             )
     elif cfg.drag_bundle not in _UNSTAMPED_LEGACY_DRAG_BUNDLES:
         raise ValueError(
-            f"drag_bundle={cfg.drag_bundle!r} names a stamped (post-G4) bundle, "
+            f"drag_bundle={cfg.drag_bundle!r} names a stamped bundle, "
             "but drag_coefficients carries no bundle_id stamp -- the "
             "coefficients did not come from that bundle"
         )

@@ -2,7 +2,7 @@
 
 Runs no MD: it reads the committed calibration series / scores CSVs
 (``data/figures/thesis_microscopic_calibration/``), the TDDFT references and the drag bundles.
-Locks the anchor report (LQ RMSE / 9 Å margin bit-exact vs the committed G11
+Locks the anchor report (LQ RMSE / 9 Å margin bit-exact vs the committed ridge
 JSONs), the variant table, the bulk-law coefficients and that the builder
 draws one trace per law in every panel. Agg backend, figures closed, nothing
 written to disk.

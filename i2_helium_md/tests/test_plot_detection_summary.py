@@ -129,7 +129,7 @@ class TestRoster:
             with pytest.raises(mod._SectionSkipped):
                 sections[label]()
 
-    def test_g13_pages_skip_a_run_without_md_artifacts(self, mod, tmp_path):
+    def test_shed_timing_pages_skip_a_run_without_md_artifacts(self, mod, tmp_path):
         # tmp_path holds no ion.npz and is no thesis pool
         det = _detection()
         sections = dict(mod._sections(
@@ -150,7 +150,7 @@ def _touch_artifacts(run_dir: Path, artifacts) -> None:
 
 
 class TestMdArtifacts:
-    """The chord-map and g13 pages read the run directory itself."""
+    """The chord-map and shed pages read the run directory itself."""
 
     ARTS = thesis_panels.SHED_ARTIFACTS
 
@@ -174,7 +174,7 @@ class TestMdArtifacts:
                            match="neutral.npz, ion.npz, stage1_events.npz"):
             thesis_panels.require_artifacts(pool, self.ARTS)
 
-    def test_g13_read_skips_sheds_that_are_not_co_moving(self, tmp_path):
+    def test_shed_timing_read_skips_sheds_that_are_not_co_moving(self, tmp_path):
         from i2_helium_md.config import SimConfig
         from i2_helium_md.simulation.run_directory import RunDirectory
         run = tmp_path / "cold_run"
@@ -225,14 +225,14 @@ class TestThesisFigurePages:
             plt.close(fig)
 
     def test_chord_map_labels_carry_the_run_name(self):
-        from scripts.post_processing.thesis import production_g6_chord_map as g6
+        from scripts.post_processing.thesis import production_chord_map as chord
         rng = np.random.default_rng(1)
         k = 200
         d = {"chord": rng.uniform(25, 85, k), "n": rng.integers(0, 4, k).astype(float),
              "scored": np.ones(k, bool), "ke": rng.uniform(0.2, 1.2, k),
              "supp": np.zeros(k, bool)}
         d["n_scorer"] = d["n"]
-        fig = g6._draw(d, None, {"LQ": g6._binned_from_ions(d)}, (40.0, 60.0),
+        fig = chord._draw(d, None, {"LQ": chord._binned_from_ions(d)}, (40.0, 60.0),
                        (0.9, 0.85), sim_name="my_run")
         try:
             labels = [t.get_text() for t in fig.axes[-1].get_legend().get_texts()]

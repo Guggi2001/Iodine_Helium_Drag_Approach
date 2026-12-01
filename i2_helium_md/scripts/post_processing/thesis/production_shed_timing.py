@@ -1,4 +1,4 @@
-"""When and where the ion sheds He: shed timing and exit vs detection (G13).
+"""When and where the ion sheds He: shed timing and exit vs detection (decoupled release).
 
 Reads the thesis pools (``{law}_N6000``: members s1-s6 merged into
 one run with every artifact, ``simulation/pooling``;
@@ -57,24 +57,24 @@ handover and detection; closure KE_pc - KE_h == -(E_pot_det - E_pot_h -
 Σ fold) (the per-ion closure amount, ``detection_stage`` docstring); Stage
 II KE_det - KE_pc == -Σ ``event_dE_mass_transfer_eV`` (all to
 ``KE_TOL_EV``, scored ions). Pooled, reported and not stopping: scored count,
-n̄ and KE₁ mean against the law's row of ``g13_decoupled_table.csv`` and the
+n̄ and KE₁ mean against the law's row of ``decoupled_release_scores.csv`` and the
 bare share against its row of ``thesis_observables_extra.csv`` (4 dp, THESIS_DISCUSSION.md §15 (tag thesis-final)).
 
 Outputs (commit with ``git add -f``):
 
-* ``data/runs/h2b_forward_model/g13_shed_timing.csv`` -- law x class:
+* ``data/runs/h2b_forward_model/shed_timing.csv`` -- law x class:
   shed-time quantiles, late-shed shares (per shed and per ion), shares
   before exit / beyond the gate width / in the detection stage;
-* ``g13_exit_vs_detection.csv`` -- law x class: n at birth, exit and
+* ``exit_vs_detection.csv`` -- law x class: n at birth, exit and
   detection, sheds and pickups after exit, exit-time quantiles;
-* ``g13_exit_detection_hist.csv`` -- law x n: scored ions at exit / at
+* ``exit_detection_hist.csv`` -- law x n: scored ions at exit / at
   detection;
-* ``g13_shed_chord.csv`` -- law x emission-axis chord bin;
-* ``g13_ke_readouts.csv`` -- law x class: mean n and KE at exit /
+* ``shed_chord.csv`` -- law x emission-axis chord bin;
+* ``ke_readouts.csv`` -- law x class: mean n and KE at exit /
   handover / post-closure / detection, closure and Stage II KE changes,
   the log split into mass and speed terms, speed ratios;
-* figures ``data/figures/thesis_results_discussion/g13_shed_timing.png`` and
-  ``g13_exit_vs_detection.png`` (``FIG_LAW`` only; not committed; style
+* figures ``data/figures/thesis_results_discussion/shed_timing.png`` and
+  ``exit_vs_detection.png`` (``FIG_LAW`` only; not committed; style
   of ``production_lq_thesis_figure``: text width, LQ red). No experimental
   curve: these figures compare readout times within the model; the
   experiment comparison of the detected sizes is §15 / LQ-1. The spatial
@@ -89,7 +89,7 @@ after 400 ps".
 
 Usage::
 
-    python scripts/post_processing/thesis/production_g13_shed_timing.py
+    python scripts/post_processing/thesis/production_shed_timing.py
 """
 
 from __future__ import annotations
@@ -168,20 +168,20 @@ from i2_helium_md.simulation.stage1_events import (  # noqa: E402
 from scripts.post_processing.thesis.anchors import report, row_differences  # noqa: E402
 
 OUT_ROOT = TABLES_ROOT
-TIMING_CSV = OUT_ROOT / "g13_shed_timing.csv"
-EXIT_CSV = OUT_ROOT / "g13_exit_vs_detection.csv"
-HIST_CSV = OUT_ROOT / "g13_exit_detection_hist.csv"
-CHORD_CSV = OUT_ROOT / "g13_shed_chord.csv"
-KE_CSV = OUT_ROOT / "g13_ke_readouts.csv"
+TIMING_CSV = OUT_ROOT / "shed_timing.csv"
+EXIT_CSV = OUT_ROOT / "exit_vs_detection.csv"
+HIST_CSV = OUT_ROOT / "exit_detection_hist.csv"
+CHORD_CSV = OUT_ROOT / "shed_chord.csv"
+KE_CSV = OUT_ROOT / "ke_readouts.csv"
 SHED_CONVENTION = "co_moving"            # the post-closure read needs v unchanged by sheds
-G13_TABLE_CSV = OUT_ROOT / "g13_decoupled_table.csv"
+DECOUPLED_SCORES_CSV = OUT_ROOT / "decoupled_release_scores.csv"
 EXTRA_CSV = OUT_ROOT / "thesis_observables_extra.csv"
 CLASS_NAMES = {"all": "All scored ions", "bare": r"$n_\mathrm{det} = 0$",
                "n1": r"$n_\mathrm{det} = 1$", "n2plus": r"$n_\mathrm{det} \geq 2$"}
 
 
 # =============================================================================
-# Pure helpers (unit-tested in tests/test_production_g13_shed_timing.py)
+# Pure helpers (unit-tested in tests/test_production_shed_timing.py)
 # =============================================================================
 def exit_columns(depth_angstrom: np.ndarray) -> np.ndarray:
     """Stored column of the droplet exit state, per ion (§12.2).
@@ -482,7 +482,7 @@ def anchor_differences(law: str, r: LawRead) -> list[str]:
     s = r.scored
     return row_differences(
         {"num_scored": s.sum(), "nbar_det": r.n_det[s].mean(),
-         "KE1_mean": r.ke_det_eV[s & (r.n_det == 1)].mean()}, G13_TABLE_CSV, law,
+         "KE1_mean": r.ke_det_eV[s & (r.n_det == 1)].mean()}, DECOUPLED_SCORES_CSV, law,
     ) + row_differences({"bare_share": np.mean(r.n_det[s] == 0)}, EXTRA_CSV, law)
 
 
@@ -498,7 +498,7 @@ def _q(x: np.ndarray, p: float) -> float:
 
 
 def timing_row(law: str, cls: str, r: LawRead, m: np.ndarray) -> dict[str, Any]:
-    """One ``g13_shed_timing.csv`` row: sheds of the ions in mask ``m``."""
+    """One ``shed_timing.csv`` row: sheds of the ions in mask ``m``."""
     sel = m[r.shed_ion]
     t, ion = r.shed_t_ps[sel], r.shed_ion[sel]
     depth, n_ions = r.shed_depth_A[sel], int(m.sum())
@@ -529,7 +529,7 @@ def timing_row(law: str, cls: str, r: LawRead, m: np.ndarray) -> dict[str, Any]:
 
 
 def exit_row(law: str, cls: str, r: LawRead, m: np.ndarray) -> dict[str, Any]:
-    """One ``g13_exit_vs_detection.csv`` row (ions in mask ``m``)."""
+    """One ``exit_vs_detection.csv`` row (ions in mask ``m``)."""
     sel = m[r.shed_ion]
     n_ions = max(int(m.sum()), 1)
     return {
@@ -581,7 +581,7 @@ def chord_rows(law: str, r: LawRead) -> list[dict[str, Any]]:
 
 
 def ke_row(law: str, cls: str, r: LawRead, m: np.ndarray) -> dict[str, Any]:
-    """One ``g13_ke_readouts.csv`` row (ions in mask ``m``); KE in eV."""
+    """One ``ke_readouts.csv`` row (ions in mask ``m``); KE in eV."""
     mass_term, speed_term = ke_log_split(r.m_exit_kg[m], r.v_exit[m], r.m_det_kg[m], r.v_det[m])
     return {
         "law": law, "class": cls, "ions": int(m.sum()),
@@ -801,8 +801,8 @@ def main() -> int:
     t_h, t_det = float(cfg.ion_simulation_time), float(cfg.detection_time_ps)
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     with plt.rc_context(FIG_RC):
-        for stem, fig in (("g13_shed_timing", plot_timing(reads[FIG_LAW], t_h, t_det)),
-                          ("g13_exit_vs_detection", plot_exit(reads[FIG_LAW], FIG_LAW))):
+        for stem, fig in (("shed_timing", plot_timing(reads[FIG_LAW], t_h, t_det)),
+                          ("exit_vs_detection", plot_exit(reads[FIG_LAW], FIG_LAW))):
             for ext in FORMATS:
                 path = OUT_DIR / f"{stem}.{ext}"
                 fig.savefig(path, dpi=DPI)

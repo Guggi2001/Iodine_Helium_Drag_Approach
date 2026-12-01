@@ -21,7 +21,7 @@ from i2_helium_md.simulation import battery
 from i2_helium_md.simulation.battery import LOCK_NAME, RunDirectoryMismatch
 from i2_helium_md.simulation.run_directory import RunDirectory
 from scripts import gen_calibration_runs, calibration_runs
-from scripts.extraction import method_b_g412_ridge as ridge
+from scripts.extraction import method_b_ridge as ridge
 from scripts.calibration_runs import (
     BUNDLE_M_EFF_AMU,
     CALIBRATION_M_EFF_AMU,
@@ -197,7 +197,7 @@ def test_custom_set_makes_the_one_run_of_the_settings(tmp_path, monkeypatch):
 
 def test_one_21_he_mass_for_the_thesis_runs_and_the_generator():
     """The thesis runs, the generator's default and the ridge use one mass, I+ + 21 He."""
-    assert CALIBRATION_M_EFF_AMU == ridge.G11_M_EFF_AMU == _M21_AMU
+    assert CALIBRATION_M_EFF_AMU == ridge.RIDGE_M_EFF_AMU == _M21_AMU
     assert gen_calibration_runs.M_EFF_AMU is None
     assert BUNDLE_M_EFF_AMU == 202.953908
 
@@ -298,7 +298,7 @@ _M21_AMU = 126.90 + 21 * 4.0026   # I+ + 21 He, constants.py m(n) convention
 
 
 def test_m_eff_override_sets_mass_and_stamp_and_validates():
-    """G11.2: a full lq override at m = 21 sets cfg mass and the bundle stamp."""
+    """Extraction mass: a full lq override at m = 21 sets cfg mass and the bundle stamp."""
     cfg = build_drag_cfg("9A", _LQ, coeff_overrides={"a": 18.0, "c": 1.6},
                          e_bind_override=0.117, m_eff_amu=_M21_AMU, **_BUILD_KW)
     assert cfg.m_eff_amu == cfg.mass_initial_amu == _M21_AMU

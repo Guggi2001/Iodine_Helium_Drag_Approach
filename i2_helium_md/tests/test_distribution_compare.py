@@ -186,7 +186,7 @@ class TestScipyCrossCheck:
 
 
 # ---------------------------------------------------------------------------
-# Signed CDF-gap profile (atlas G4 Step 2 Block D primitive)
+# Signed CDF-gap profile (sensitivity atlas, Step 2 Block D primitive, tag thesis-final)
 # ---------------------------------------------------------------------------
 class TestCdfGapProfile:
     def test_gap_sum_equals_w1_bit_exact(self):

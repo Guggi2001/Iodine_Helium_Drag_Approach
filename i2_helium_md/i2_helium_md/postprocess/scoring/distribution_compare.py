@@ -83,7 +83,7 @@ def _validated_distribution(n, fraction, *, side: str) -> tuple[np.ndarray, np.n
 class CdfGapProfile:
     """Signed per-bin CDF-gap profile of sim vs ref on the union support.
 
-    The exact decomposition of the committed W1 (atlas G4 Step 2 Block D):
+    The exact decomposition of the committed W1 (sensitivity atlas, Step 2 Block D, tag thesis-final):
     on unit rung spacing ``W1 = sum_n |gaps[n]|`` bit-exactly, so every
     per-bin |gap| is that bin's additive contribution to W1 and its sign
     says which side leads (``> 0``: sim CDF ahead — sim mass sits at

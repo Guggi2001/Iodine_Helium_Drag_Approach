@@ -5,7 +5,7 @@ extracted here so the two callers with legitimately-distinct *roles* share **one
 formula in one place** (CLAUDE.md rule 1):
 
 * :func:`i2_helium_md.physics.drag.spatial_gate` -- the drag force-coefficient gate
-  ``g(depth)`` (Calibration, G2; turns drag off outside the droplet);
+  ``g(depth)`` (calibration, erf complement; turns drag off outside the droplet);
 * :func:`i2_helium_md.physics.helium_density.rho_he_ratio` -- the ``rho_He/rho_bulk``
   occupancy gate that governs pickup (Production Phase-B, Slice rho).
 

@@ -296,7 +296,7 @@ def rrk_rate(E_int_eV, n, *, nu: float, picture: str = "statistical_mixture",
     k_rrk = nu * np.where(base > 0.0, base_safe ** (s - 1.0), 0.0)
 
     # Self-bound gate (n>=2): shed only while E_int < threshold (== is_self_bound),
-    # unless the caller lifted it (G13: outside the droplet).
+    # unless the caller lifted it (decoupled release: outside the droplet).
     k_ge2 = np.where((E < thresh) | np.asarray(gate_lifted, dtype=bool), k_rrk, 0.0)
     # n=1 direct dissociation: k = nu once E_int > D_0(1) (the inverted gate).
     k_direct = np.where(E > d0, nu, 0.0)
@@ -357,7 +357,7 @@ def evaporation_step(
     ledger books the (positive) KE the co-moving He carries away. The
     ``(E_int, n)`` jump chain is convention-invariant (it reads neither v nor
     m), so the fire pattern under a fixed seed is identical across arms.
-    ``gate_lifted`` is passed to :func:`rrk_rate` (G13; default ``False``).
+    ``gate_lifted`` is passed to :func:`rrk_rate` (decoupled release; default ``False``).
 
     Returns
     -------
@@ -442,7 +442,7 @@ def evaporation_step_components(
     m_amu : np.ndarray, shape (M,)
         Per-ion complex mass [amu].
     gate_lifted : bool or np.ndarray of bool, shape (M,), optional
-        Per-ion self-bound gate release passed to :func:`rrk_rate` (G13);
+        Per-ion self-bound gate release passed to :func:`rrk_rate` (decoupled release);
         default ``False``. The draw is unconditional, so the stream is
         unchanged by it.
     (remaining kwargs)

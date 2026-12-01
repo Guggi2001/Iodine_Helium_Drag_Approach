@@ -544,7 +544,7 @@ def biphasic_step_fired(
     E_dissip = state.E_dissip_eV + (state.E_int_eV - E_int)   # cooling drain >= 0
 
     # 2. Evaporation draw FIRST (frozen order), on the post-cooling E_int.
-    #    G13 ``decoupled``: the self-bound gate is argued from droplet
+    #    ``decoupled`` release: the self-bound gate is argued from droplet
     #    confinement, so it is lifted wherever the ion is outside the nominal
     #    surface (depth > 0, pre-step positions, memoryless). The draw is
     #    unconditional, so the stream is unchanged; "never" -> False.

@@ -1,4 +1,4 @@
-"""G13 boil-off of suppressed ions in free flight (docs/physics.md §4).
+"""Decoupled-release boil-off of suppressed ions in free flight (docs/physics.md §4).
 
 ``self_bound_gate_release="decoupled"`` lifts the self-bound gate wherever
 the ion is outside the nominal droplet surface (depth > 0): a net

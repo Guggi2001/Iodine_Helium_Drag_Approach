@@ -121,7 +121,7 @@ def load_drag_coefficients(
         band (config/drag.py ``_MASS_COEFFICIENT_CONSISTENCY_TOL_AMU``).
 
     Optional keys ``drag_gate_steepness_angstrom`` and ``bundle_id`` (written
-    by post-G4 bundles) are read into the bundle's provenance stamps; absent,
+    by stamped bundles) are read into the bundle's provenance stamps; absent,
     both are ``None`` (legacy).
 
     Returns
@@ -191,8 +191,8 @@ def load_drag_coefficients(
     # jointly-validated binding" is honestly represented as None and handled
     # by the §6.5.1 guard). A Method-B file must declare itself and carry the
     # full joint-calibration provenance.
-    # Optional G4 stamps (docs/calibration.md): absent in every
-    # pre-G4 file, which therefore loads exactly as before (None = legacy; the
+    # Optional provenance stamps (docs/calibration.md): absent in every
+    # unstamped file, which therefore loads exactly as before (None = legacy; the
     # §6.5.2 guard reads a None gate stamp as the 14.2 A legacy width).
     gate_stamp = raw.get("drag_gate_steepness_angstrom")
     stamps = {
