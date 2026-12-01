@@ -17,7 +17,7 @@ from i2_helium_md.presets import (
     member_dir,
     pool_dir,
 )
-from scripts.calibration_runs import calibration_runs
+from scripts.calibration_runs import CALIBRATION_ROOT, calibration_runs
 
 ROOT = Path(__file__).resolve().parents[1]
 README = ROOT / "data" / "figures" / "README.md"
@@ -64,7 +64,8 @@ def made_by_a_driver():
     names |= {gen_thesis_laws.scores_csv().name, ".members", "smoke"}
     # gen_custom_run writes every run of its own under this folder.
     names.add(gen_custom_run.run_dir_for("x", smoke=False).parent.name)
-    return names | set(LEGACY_THESIS_RUNS) | set(calibration_runs()) | {TABLES_ROOT.name}
+    # gen_calibration_runs writes every law folder under data/runs/calibration.
+    return names | set(LEGACY_THESIS_RUNS) | {CALIBRATION_ROOT.name, TABLES_ROOT.name}
 
 
 def named_runs(path):

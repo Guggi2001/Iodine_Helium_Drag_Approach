@@ -109,52 +109,60 @@ def test_only_the_18A_LQ_force_figure_marks_the_surface_crossing():
     assert [r.force_png for r in RUNS if r.mark_surface] == ["18A_LQ_Force_Energy.png"]
 
 
-# --- plot_hedft_comparison: which run it scores (decision F) ------------------
+# --- plot_hedft_comparison: which runs of a law folder it draws ----------------
 
-def test_drag_comparison_scores_a_thesis_run_by_default():
+def _fake_run(path, cfg):
+    """A complete run directory of ``cfg`` with empty checkpoints."""
+    from i2_helium_md.simulation.run_directory import RunDirectory
+
+    path.mkdir(parents=True)
+    RunDirectory(path).save_cfg(cfg)
+    for name in ("neutral.npz", "ion.npz"):
+        (path / name).write_bytes(b"PK\x05\x06" + bytes(18))
+
+
+def test_drag_comparison_draws_the_lq_folder_by_default():
     from scripts.post_processing.diagnostics import plot_hedft_comparison as cmp
-    from scripts.calibration_runs import calibration_runs
+    from scripts.calibration_runs import CALIBRATION_ROOT
 
-    assert cmp.RUN_DIR.name == "calibration_18A_LQ"
-    assert cmp.RUN_DIR.name in calibration_runs()
-    assert cmp.RUN_DIR.parent == cmp.PROJECT_ROOT / "data" / "runs"
+    assert cmp.LAW_DIR == CALIBRATION_ROOT / "LQ"
 
 
-def test_drag_comparison_custom_run_is_named_by_case_variant_n_and_tag():
-    from scripts.post_processing.diagnostics import plot_hedft_comparison as cmp
-    from scripts.calibration_runs import run_dir_name
-
-    assert cmp.run_dir(None, "9A", "CC", 20, "x").name == run_dir_name("9A", "CC", 20, "x")
-
-
-def test_drag_comparison_missing_run_names_the_driver(tmp_path, monkeypatch):
-    """Review fix: on a new PC the default run is named with its driver."""
+def test_drag_comparison_missing_runs_name_the_driver(tmp_path):
+    """On a new PC the missing folder or run is named with its driver."""
     from scripts.post_processing.diagnostics import plot_hedft_comparison as cmp
 
-    monkeypatch.setattr(cmp, "RUN_DIR", tmp_path / "calibration_18A_LQ")
     with pytest.raises(FileNotFoundError, match="gen_calibration_runs.py"):
-        cmp.main()
-    monkeypatch.setattr(cmp, "RUN_NAME", None)
-    monkeypatch.setattr(cmp, "RUN_DIR", tmp_path / "custom")
+        cmp.case_runs(tmp_path / "LQ")
+    (tmp_path / "custom" / "mine" / "18A").mkdir(parents=True)
     with pytest.raises(FileNotFoundError, match="gen_calibration_runs.py"):
-        cmp.main()
+        cmp.case_runs(tmp_path / "custom" / "mine")
 
 
-def test_drag_comparison_refuses_a_partial_thesis_run(tmp_path, monkeypatch):
+def test_drag_comparison_refuses_a_partial_thesis_run(tmp_path):
     """A thesis run is read through finished_calibration_run: partial or other model is refused."""
     from i2_helium_md.simulation.battery import RunDirectoryMismatch
     from i2_helium_md.simulation.run_directory import RunDirectory
     from scripts.post_processing.diagnostics import plot_hedft_comparison as cmp
     from scripts.calibration_runs import calibration_runs
 
-    RunDirectory(tmp_path / "calibration_18A_LQ").save_cfg(calibration_runs()["calibration_18A_LQ"])
-    monkeypatch.setattr(cmp, "RUN_DIR", tmp_path / "calibration_18A_LQ")
+    (tmp_path / "LQ" / "18A").mkdir(parents=True)
+    RunDirectory(tmp_path / "LQ" / "18A").save_cfg(calibration_runs()["LQ/18A"])
     with pytest.raises(RunDirectoryMismatch):
-        cmp.main()
+        cmp.case_runs(tmp_path / "LQ")
 
 
-def test_drag_comparison_refuses_a_thesis_run_of_another_case():
+def test_drag_comparison_reads_the_cases_present(tmp_path):
+    """Each case folder present is read; a custom folder is not checked against the thesis."""
+    import dataclasses
+
     from scripts.post_processing.diagnostics import plot_hedft_comparison as cmp
+    from scripts.calibration_runs import calibration_runs
 
-    with pytest.raises(ValueError, match="9A"):
-        cmp.run_dir("calibration_18A_LQ", "9A", "LQ", 50, "B2m21")
+    thesis = calibration_runs()
+    _fake_run(tmp_path / "LQ_eff" / "9A", thesis["LQ_eff/9A"])
+    assert list(cmp.case_runs(tmp_path / "LQ_eff")) == ["9A"]
+    other = dataclasses.replace(thesis["LQ/18A"], num_molecules=7)
+    for case in ("18A", "9A"):
+        _fake_run(tmp_path / "custom" / "LQ" / case, other)
+    assert list(cmp.case_runs(tmp_path / "custom" / "LQ")) == ["18A", "9A"]

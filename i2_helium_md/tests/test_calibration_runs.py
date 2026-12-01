@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 
 from i2_helium_md import DRAG_BUNDLE_CATALOG, load_capped_cc, resolve_drag_bundle_dir
-from i2_helium_md.presets import same_model, RUNS_ROOT
+from i2_helium_md.presets import same_model
 from i2_helium_md.simulation import battery
 from i2_helium_md.simulation.battery import LOCK_NAME, RunDirectoryMismatch
 from i2_helium_md.simulation.run_directory import RunDirectory
@@ -32,14 +32,18 @@ from scripts.calibration_runs import (
 )
 
 ROOT = Path(__file__).resolve().parents[1]
-LQ_9A = "calibration_9A_LQ"
-NAMES = {"calibration_18A_LQ_stuck", "calibration_18A_LQ", "calibration_9A_LQ", "calibration_9A_LQ_eff", "calibration_9A_CC"}
+CALIBRATION_ROOT = calibration_runs.CALIBRATION_ROOT
+LQ_9A = "LQ/9A"
+#: Every law with both cases, and the 18 A stuck demonstration.
+NAMES = {"LQ/18A", "LQ/9A", "LQ_eff/18A", "LQ_eff/9A", "CC/18A", "CC/9A", "LQ_stuck/18A"}
+_LQ_COEFFS = {"a": 18.007189923460135, "c": 1.6}
 #: Directory of the ridge script's LQ exit-bound run.
 RIDGE_LQ = "9A_drag_srho3p5A18A_linear_quadratic_N50_g11m21B2"
 
 
 def fake_run(path, cfg):
     """A complete run directory of ``cfg`` with empty checkpoints."""
+    path.mkdir(parents=True, exist_ok=True)
     run = RunDirectory(path)
     run.save_cfg(cfg)
     empty_zip = b"PK\x05\x06" + bytes(18)
@@ -58,33 +62,47 @@ def test_names():
 @pytest.mark.parametrize("run", calibration_runs.CALIBRATION_RUNS, ids=lambda r: r.name)
 def test_calibration_configs(run):
     cfg = run.cfg()
-    assert cfg.drag_coefficients.coefficients == {"a": 18.007189923460135, "c": 1.6}
+    if run.law == "CC":
+        assert cfg.drag_coefficients.coefficients["v_c"] == 5.4
+    else:
+        assert cfg.drag_coefficients.coefficients == {
+            "LQ": _LQ_COEFFS, "LQ_eff": {"a": 19.8, "c": 1.6}}[run.law]
     assert cfg.m_eff_amu == 126.90 + 21 * 4.0026
     assert (cfg.num_molecules, cfg.seed) == (50, 20260604)
     assert cfg.ion_simulation_time == run.ion_time_ps
-    assert cfg.binding_energy_I_ion_eV == (run.e_bind_eV or 0.11727328616561973)
+    if run.e_bind_eV is not None or run.law == "LQ":
+        assert cfg.binding_energy_I_ion_eV == (run.e_bind_eV or 0.11727328616561973)
 
 
-def test_the_five_runs_are_five_models():
+def test_the_seven_runs_are_seven_models():
     cfgs = list(calibration_runs.calibration_runs().values())
+    assert len(cfgs) == 7
     assert all(same_model(a, b) for i, a in enumerate(cfgs) for b in cfgs[:i])
 
 
-def test_names_state_geometry_and_law():
+def test_names_state_law_folder_and_geometry():
     for name, cfg in calibration_runs.calibration_runs().items():
-        # law names contain "_" (LQ_eff), so the name is matched, not split
-        case, law = re.fullmatch(r"calibration_(\d+A)_(LQ_eff|LQ|CC)(?:_stuck)?", name).groups()
+        folder, case = re.fullmatch(r"(LQ_eff|LQ_stuck|LQ|CC)/(\d+A)", name).groups()
         assert cfg.R0_GS_angstrom == float(case[:-1])
-        want = {"LQ": {"a": 18.007189923460135, "c": 1.6}, "LQ_eff": {"a": 19.8, "c": 1.6}}
+        law = "LQ" if folder == "LQ_stuck" else folder
         if law == "CC":
             assert cfg.drag_coefficients.coefficients["v_c"] == 5.4
         else:
-            assert cfg.drag_coefficients.coefficients == want[law]
+            assert cfg.drag_coefficients.coefficients == {
+                "LQ": _LQ_COEFFS, "LQ_eff": {"a": 19.8, "c": 1.6}}[law]
+
+
+def test_every_law_has_both_cases_and_stuck_has_18a():
+    names = set(calibration_runs.calibration_runs())
+    for law in ("LQ", "LQ_eff", "CC"):
+        assert {f"{law}/{case}" for case in calibration_runs.CASES} <= names
+    assert {n for n in names if n.startswith("LQ_stuck/")} == {"LQ_stuck/18A"}
+    assert set(calibration_runs.LAW_FOLDERS) == {n.split("/")[0] for n in names}
 
 
 @pytest.mark.parametrize("law", ["LQ", "LQ_eff", "CC"])
 def test_exit_bound_run_of_each_law(law):
-    assert calibration_runs.bound_run_name(law) == f"calibration_9A_{law}"
+    assert calibration_runs.bound_run_name(law) == f"{law}/9A"
 
 
 def test_missing_run_names_the_driver(tmp_path):
@@ -93,13 +111,13 @@ def test_missing_run_names_the_driver(tmp_path):
 
 
 def test_empty_directory_names_the_driver(tmp_path):
-    (tmp_path / LQ_9A).mkdir()
+    (tmp_path / LQ_9A).mkdir(parents=True)
     with pytest.raises(FileNotFoundError, match="gen_calibration_runs.py"):
         calibration_runs.finished_calibration_run(LQ_9A, root=tmp_path)
 
 
 def test_unknown_name_lists_the_choices(tmp_path):
-    with pytest.raises(KeyError, match="calibration_18A_LQ_stuck"):
+    with pytest.raises(KeyError, match="LQ_stuck/18A"):
         calibration_runs.finished_calibration_run("nope", root=tmp_path)
     with pytest.raises(KeyError, match="CC"):
         calibration_runs.bound_run_name("B9")
@@ -132,7 +150,7 @@ def test_matching_run_is_returned(tmp_path):
 
 
 def test_stored_runs_are_the_ones_the_figures_expect():
-    if not all((RUNS_ROOT / name / "ion.npz").is_file() for name in NAMES):
+    if not all((CALIBRATION_ROOT / name / "ion.npz").is_file() for name in NAMES):
         pytest.skip("calibration runs not on disk")
     for name in NAMES:
         calibration_runs.finished_calibration_run(name)
@@ -147,17 +165,18 @@ def test_figure_scripts_import_no_run_writer(script):
 
 
 def test_calibration_generator_refuses_another_model(tmp_path, monkeypatch):
-    """The default settings name a thesis directory: never replaced in place."""
-    name = run_dir_name(gen_calibration_runs.CASE, gen_calibration_runs.LAW, gen_calibration_runs.N,
-                        gen_calibration_runs.RUN_TAG)
-    cfg = dataclasses.replace(calibration_runs.calibration_runs()[LQ_9A], num_molecules=7)
-    fake_run(tmp_path / name, cfg)
-    before = contents(tmp_path / name)
+    """A custom law folder holding another model is never replaced in place."""
+    path = tmp_path / "custom" / gen_calibration_runs.RUN_NAME / "18A"
+    fake_run(path, dataclasses.replace(calibration_runs.calibration_runs()["LQ/18A"],
+                                       num_molecules=7))
+    before = contents(path)
     monkeypatch.setattr(gen_calibration_runs, "OUTPUT_ROOT", tmp_path)
     monkeypatch.setattr(gen_calibration_runs, "RUN_SET", "custom")
-    with pytest.raises(RunDirectoryMismatch):
+    monkeypatch.setattr(gen_calibration_runs, "write_figures",
+                        lambda law_dir: pytest.fail("drew figures"))
+    with pytest.raises(SystemExit, match="num_molecules.*\n.*RUN_NAME"):
         gen_calibration_runs.main()
-    assert contents(tmp_path / name) == before
+    assert contents(path) == before
 
 
 def test_exit_bound_mode_refuses_another_model(tmp_path, monkeypatch):
@@ -172,33 +191,106 @@ def test_exit_bound_mode_refuses_another_model(tmp_path, monkeypatch):
     assert json.loads(before["cfg.json"])["num_molecules"] == 7
 
 
-def test_thesis_set_makes_the_five_runs(tmp_path, monkeypatch):
-    calls = {}
-    monkeypatch.setattr(gen_calibration_runs, "OUTPUT_ROOT", tmp_path)
-    monkeypatch.setattr(gen_calibration_runs, "run_neutral_and_ion",
-                        lambda cfg, run_dir: calls.__setitem__(run_dir.name, cfg))
-    assert gen_calibration_runs.RUN_SET == "thesis"
-    assert gen_calibration_runs.main() == 0
-    assert set(calls) == NAMES
-    for name, cfg in calibration_runs.calibration_runs().items():
-        assert same_model(calls[name], cfg) == []
-
-
-def test_custom_set_makes_the_one_run_of_the_settings(tmp_path, monkeypatch):
-    calls = {}
-    for name, value in dict(OUTPUT_ROOT=tmp_path, RUN_SET="custom", RUN_TAG="mine").items():
+def _record(monkeypatch, tmp_path, **settings):
+    """Run the generator into ``tmp_path`` with MD and figures recorded, not done."""
+    runs, figures = {}, []
+    for name, value in dict(OUTPUT_ROOT=tmp_path, **settings).items():
         monkeypatch.setattr(gen_calibration_runs, name, value)
     monkeypatch.setattr(gen_calibration_runs, "run_neutral_and_ion",
-                        lambda cfg, run_dir: calls.__setitem__(run_dir.name, cfg))
+                        lambda cfg, run_dir: runs.__setitem__(
+                            run_dir.relative_to(tmp_path).as_posix(), cfg))
+    monkeypatch.setattr(gen_calibration_runs, "write_figures",
+                        lambda law_dir: figures.append(law_dir.relative_to(tmp_path).as_posix()))
     assert gen_calibration_runs.main() == 0
-    assert set(calls) == {"9A_drag_srho3p5A18A_linear_quadratic_N50_mine"}
-    assert calls["9A_drag_srho3p5A18A_linear_quadratic_N50_mine"].m_eff_amu == _M21_AMU
+    return runs, figures
+
+
+def test_thesis_set_makes_the_seven_runs_and_the_figures_of_each_law(tmp_path, monkeypatch):
+    assert gen_calibration_runs.RUN_SET == "thesis"
+    runs, figures = _record(monkeypatch, tmp_path)
+    assert set(runs) == NAMES
+    for name, cfg in calibration_runs.calibration_runs().items():
+        assert same_model(runs[name], cfg) == []
+    assert figures == list(calibration_runs.LAW_FOLDERS)
+
+
+def test_custom_pair_at_the_defaults_is_the_lq_pair(tmp_path, monkeypatch):
+    runs, figures = _record(monkeypatch, tmp_path, RUN_SET="custom", RUN_NAME="mine")
+    thesis = calibration_runs.calibration_runs()
+    assert set(runs) == {"custom/mine/18A", "custom/mine/9A"}
+    for case in calibration_runs.CASES:
+        assert runs[f"custom/mine/{case}"] == thesis[f"LQ/{case}"]
+    assert figures == ["custom/mine"]
+
+
+def test_custom_pair_with_a_coefficient_override_is_a_custom_law(tmp_path, monkeypatch):
+    runs, _ = _record(monkeypatch, tmp_path, RUN_SET="custom", RUN_NAME="c2",
+                      COEFF_OVERRIDES={"c": 2.0})
+    for cfg in runs.values():
+        assert cfg.drag_bundle == "custom"
+        assert dict(cfg.drag_coefficients.coefficients) == {"a": _LQ_COEFFS["a"], "c": 2.0}
+        assert cfg.drag_coefficients.extraction_mass_amu == cfg.m_eff_amu == _M21_AMU
+        assert cfg.mass_scenario == "fixed"
+
+
+def test_custom_pair_with_an_own_form_is_a_custom_law(tmp_path, monkeypatch):
+    runs, _ = _record(monkeypatch, tmp_path, RUN_SET="custom", RUN_NAME="cubic",
+                      DRAG_FORM="linear_cubic", DRAG_COEFFS={"a": 15.0, "b": 0.5})
+    for cfg in runs.values():
+        assert (cfg.drag_form, cfg.drag_bundle) == ("linear_cubic", "custom")
+        assert dict(cfg.drag_coefficients.coefficients) == {"a": 15.0, "b": 0.5}
+
+
+def test_generator_defaults_are_the_base_law():
+    assert gen_calibration_runs.DRAG_FORM is None
+    assert gen_calibration_runs.DRAG_COEFFS is None
+    assert not hasattr(gen_calibration_runs, "LAW_SOURCE")
+
+
+def test_custom_pair_of_one_case(tmp_path, monkeypatch):
+    runs, figures = _record(monkeypatch, tmp_path, RUN_SET="custom", RUN_NAME="one",
+                            CASES_TO_RUN=("9A",))
+    assert set(runs) == {"custom/one/9A"}
+    assert figures == ["custom/one"]
+
+
+@pytest.mark.parametrize("settings, match", [
+    (dict(RUN_NAME="a/b"), "RUN_NAME"),
+    (dict(COEFF_OVERRIDES={"b": 1.0}), "COEFF_OVERRIDES"),
+    (dict(DRAG_FORM="quartic", DRAG_COEFFS={"a": 1.0}), "DRAG_FORM"),
+    (dict(DRAG_FORM="linear_cubic", DRAG_COEFFS={"a": 5.0, "b": 1.0},
+          COEFF_OVERRIDES={"c": 2.0}), "not both"),
+    (dict(DRAG_COEFFS={"a": 5.0, "b": 1.0}), "DRAG_FORM"),
+    (dict(CASES_TO_RUN=("12A",)), "CASES_TO_RUN"),
+    (dict(RIDGE_C=9.99), "c9p990"),
+])
+def test_custom_settings_errors_are_one_line_and_run_nothing(tmp_path, monkeypatch,
+                                                             settings, match):
+    for name, value in dict(OUTPUT_ROOT=tmp_path, RUN_SET="custom", **settings).items():
+        monkeypatch.setattr(gen_calibration_runs, name, value)
+    monkeypatch.setattr(gen_calibration_runs, "run_neutral_and_ion",
+                        lambda *a: pytest.fail("ran MD"))
+    with pytest.raises(SystemExit, match=f"settings not accepted: .*{match}"):
+        gen_calibration_runs.main()
+    assert not any(tmp_path.iterdir())
+
+
+def test_custom_gate_width_is_set_and_accepted():
+    cfg = calibration_runs.build_custom_calibration_cfg("18A", gate_A=5.0)
+    assert (cfg.drag_spatial_gate, cfg.drag_gate_steepness) == ("erf_independent", 5.0)
+    assert cfg.allow_inconsistent_gate_pairing
+    assert cfg.drag_bundle == "LQ"
+
+
+def test_custom_mass_is_the_fixed_run_mass():
+    cfg = calibration_runs.build_custom_calibration_cfg("9A", mass_amu=250.0)
+    assert cfg.m_eff_amu == cfg.mass_initial_amu == 250.0
 
 
 def test_one_21_he_mass_for_the_thesis_runs_and_the_generator():
     """The thesis runs, the generator's default and the ridge use one mass, I+ + 21 He."""
     assert CALIBRATION_M_EFF_AMU == ridge.RIDGE_M_EFF_AMU == _M21_AMU
-    assert gen_calibration_runs.M_EFF_AMU is None
+    assert gen_calibration_runs.MASS_AMU is None
     assert BUNDLE_M_EFF_AMU == 202.953908
 
 
@@ -209,11 +301,12 @@ def test_unknown_set_is_refused(monkeypatch):
 
 
 def test_stored_thesis_set_is_recognised_and_nothing_is_run(monkeypatch):
-    if not all((RUNS_ROOT / name / "ion.npz").is_file() for name in NAMES):
+    if not all((CALIBRATION_ROOT / name / "ion.npz").is_file() for name in NAMES):
         pytest.skip("calibration runs not on disk")
     monkeypatch.setattr(battery, "run_neutral_propagation",
                         lambda *a, **k: pytest.fail("would run MD"))
-    assert gen_calibration_runs.OUTPUT_ROOT == RUNS_ROOT
+    monkeypatch.setattr(gen_calibration_runs, "write_figures", lambda law_dir: None)
+    assert gen_calibration_runs.OUTPUT_ROOT == CALIBRATION_ROOT
     assert gen_calibration_runs.main() == 0
 
 

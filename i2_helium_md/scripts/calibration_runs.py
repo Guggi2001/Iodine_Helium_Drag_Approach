@@ -308,13 +308,11 @@ def build_calibration_cfg(
 
 
 def run_dir_name(case: str, variant: str, n: int, run_tag: str = "") -> str:
-    """Build the run-directory basename of a custom run under ``data/runs``.
+    """Basename of a ``{case}_drag_...`` run under ``data/runs``: the extraction
+    ridge's 9 A exit-bound runs (``scripts/extraction/method_b_ridge.py``).
 
-    The generator and the comparison script both derive the run dir from this,
-    so the comparison finds exactly what the generator wrote. ``run_tag``
-    (default ``""``) is the marker for a hand-tuned run; setting it keeps a tuned
-    run from silently overwriting the committed-variant run dir. A renamed bundle
-    keeps its historical id here, so the name still finds the finished runs on disk.
+    ``run_tag`` marks a variant. A renamed bundle keeps its historical id here, so
+    the name still finds the finished runs on disk.
     """
     suffix = f"_{run_tag}" if run_tag else ""
     stem = HISTORICAL_DRAG_BUNDLE_IDS.get(variant, variant)
@@ -325,32 +323,54 @@ def run_dir_name(case: str, variant: str, n: int, run_tag: str = "") -> str:
 # The thesis runs
 # =============================================================================
 
-# Calibration runs (LQ law, N = 50).
+#: Every calibration run lives in a law folder here, one run folder per case:
+#: ``<law>/18A``, ``<law>/9A`` and the diagnostic figures in ``<law>/figures``.
+CALIBRATION_ROOT = RUNS_ROOT / "calibration"
+#: Law folders of your own (``gen_calibration_runs.py``, ``RUN_SET = "custom"``).
+CUSTOM_ROOT = CALIBRATION_ROOT / "custom"
+#: The droplet cases a law is calibrated on, in run order.
+CASES = ("18A", "9A")
+
+# The calibration recipe of both cases: N = 50, 30 ps, deterministic.
 CALIBRATION_N = 50
 CALIBRATION_SEED = 20260604
 CALIBRATION_DT_ION_PS = 0.01
+CALIBRATION_ION_TIME_PS = 30.0
 
 
 class CalibrationRun(NamedTuple):
-    """One calibration run."""
+    """One calibration run: the case ``case`` of the law folder ``folder``."""
 
-    name: str                         # run-directory name
+    folder: str                       # law folder: "LQ", "LQ_eff", "CC" or "LQ_stuck"
     case: str                         # droplet geometry, "9A" or "18A"
     ion_time_ps: float                # ion-stage duration [ps]
-    e_bind_eV: float | None = None    # binding [eV]; None = the LQ bundle's
+    law: str = "LQ"                   # the drag law run: "LQ", "LQ_eff" or "CC"
+    e_bind_eV: float | None = None    # binding [eV]; None = the law's own
+
+    @property
+    def name(self) -> str:
+        """``<folder>/<case>``, the run's path under :data:`CALIBRATION_ROOT`."""
+        return f"{self.folder}/{self.case}"
 
     def cfg(self) -> SimConfig:
         """The config of this run."""
         return build_calibration_cfg(
-            self.case, "LQ", num_molecules=CALIBRATION_N, ion_time_ps=self.ion_time_ps,
+            self.case, self.law, num_molecules=CALIBRATION_N, ion_time_ps=self.ion_time_ps,
             dt_ion_ps=CALIBRATION_DT_ION_PS, seed=CALIBRATION_SEED,
             m_eff_amu=CALIBRATION_M_EFF_AMU, e_bind_override=self.e_bind_eV)
 
 
-STUCK_18A = CalibrationRun("calibration_18A_LQ_stuck", "18A", 50.0, e_bind_eV=0.308)
-LQ_18A = CalibrationRun("calibration_18A_LQ", "18A", 30.0)
-LQ_9A = CalibrationRun("calibration_9A_LQ", "9A", 30.0)
-CALIBRATION_RUNS = (STUCK_18A, LQ_18A, LQ_9A)
+STUCK_18A = CalibrationRun("LQ_stuck", "18A", 50.0, e_bind_eV=0.308)
+LQ_18A = CalibrationRun("LQ", "18A", CALIBRATION_ION_TIME_PS)
+LQ_9A = CalibrationRun("LQ", "9A", CALIBRATION_ION_TIME_PS)
+LQ_EFF_18A = CalibrationRun("LQ_eff", "18A", CALIBRATION_ION_TIME_PS, law="LQ_eff")
+CC_18A = CalibrationRun("CC", "18A", CALIBRATION_ION_TIME_PS, law="CC")
+CC_9A = CalibrationRun("CC", "9A", CALIBRATION_ION_TIME_PS, law="CC")
+#: The thesis runs built by :class:`CalibrationRun`; ``LQ_eff/9A`` is the ridge's
+#: exit-bound config (:func:`calibration_runs`).
+CALIBRATION_RUNS = (STUCK_18A, LQ_18A, LQ_9A, LQ_EFF_18A, CC_18A, CC_9A)
+#: The thesis law folders.
+LAW_FOLDERS = ("LQ", "LQ_eff", "CC", "LQ_stuck")
 
 _LQ = check_point("LQ")
 _LQ_EFF = load_drag_bundle("LQ_eff", expected_m_eff_amu=BUNDLE_M_EFF_AMU)
@@ -364,31 +384,29 @@ LINEAR_QUADRATIC_LAWS = {
 
 def cc_9a_cfg() -> SimConfig:
     """Radial 9 A calibration config of the re-landed CC (9 A exit-bound settings, m = 21, 3.5 A)."""
-    return build_calibration_cfg("9A", "CC", num_molecules=BOUND_N,
-                           ion_time_ps=BOUND_ION_TIME_PS, dt_ion_ps=BOUND_DT_ION_PS,
-                           seed=SEED, m_eff_amu=CALIBRATION_M_EFF_AMU)
+    return CC_9A.cfg()
 
 
 def bound_run_name(law: str) -> str:
-    """Directory name of the 9 A exit-bound run of ``law`` ("LQ", "LQ_eff" or "CC")."""
+    """Name of the 9 A exit-bound run of ``law`` ("LQ", "LQ_eff" or "CC"): ``<law>/9A``."""
     if law != "CC" and law not in LINEAR_QUADRATIC_LAWS:
         raise KeyError(f"unknown law {law!r}; expected one of {[*LINEAR_QUADRATIC_LAWS, 'CC']}")
-    return f"calibration_9A_{law}"
+    return f"{law}/9A"
 
 
 def calibration_runs() -> dict[str, SimConfig]:
-    """calibration runs the thesis figures read: directory name -> config.
+    """The thesis calibration runs: ``<law folder>/<case>`` -> config.
 
-    The 9 A calibration run of LQ is also its exit-bound run.
+    Every law has both cases; ``LQ_stuck`` (LQ at the TDDFT binding 0.308 eV) has
+    18 A only. The 9 A run of a law is also its exit-bound run.
     """
     runs = {run.name: run.cfg() for run in CALIBRATION_RUNS}
     a, c, e_bind = LINEAR_QUADRATIC_LAWS["LQ_eff"]
     runs[bound_run_name("LQ_eff")] = point_cfg(c, a, e_bind, mass_amu=CALIBRATION_M_EFF_AMU)
-    runs[bound_run_name("CC")] = cc_9a_cfg()
     return runs
 
 
-def finished_calibration_run(name: str, *, root: Path = RUNS_ROOT) -> RunDirectory:
+def finished_calibration_run(name: str, *, root: Path = CALIBRATION_ROOT) -> RunDirectory:
     """The finished run ``name``, a key of :func:`calibration_runs`; runs nothing.
 
     Raises
@@ -407,6 +425,85 @@ def finished_calibration_run(name: str, *, root: Path = RUNS_ROOT) -> RunDirecto
     if not is_finished(path, runs[name], TWO_STAGE_ARTIFACTS):
         raise FileNotFoundError(f"{path} holds no run; make it with scripts/{DRIVER}")
     return RunDirectory(path)
+
+
+def build_custom_calibration_cfg(
+    case: str,
+    *,
+    base_law: str = "LQ",
+    coeff_overrides: Optional[Mapping[str, float]] = None,
+    drag_form: Optional[str] = None,
+    drag_coeffs: Optional[Mapping[str, float]] = None,
+    ridge_c: Optional[float] = None,
+    e_bind_eV: Optional[float] = None,
+    gate_A: Optional[float] = None,
+    mass_amu: Optional[float] = None,
+    num_molecules: int = CALIBRATION_N,
+    seed: int = CALIBRATION_SEED,
+    ion_time_ps: float = CALIBRATION_ION_TIME_PS,
+    dt_ion_ps: float = CALIBRATION_DT_ION_PS,
+) -> SimConfig:
+    """One case of a calibration pair of your own, on the thesis recipe.
+
+    :func:`build_calibration_cfg` of ``base_law`` (fixed mass, deterministic, 3.5 A
+    gate), then the gate width, then the law of ``scripts.custom_law``. With every
+    argument at its default this is the thesis run ``LQ/<case>``.
+
+    Parameters
+    ----------
+    case : str
+        ``"18A"`` or ``"9A"``.
+    base_law : str
+        ``"LQ"``, ``"LQ_eff"`` or ``"CC"``.
+    coeff_overrides, drag_form, drag_coeffs
+        The law (:func:`scripts.custom_law.custom_law`): ``drag_form`` set is a law
+        of your own, else ``base_law`` changed by ``coeff_overrides``. A law set
+        here is stored as ``drag_bundle = "custom"``.
+    ridge_c : float or None
+        With ``base_law = "LQ"``: a and E_bind of the m = 21 ridge point at this
+        c [amu/A] (:func:`build_calibration_cfg`).
+    e_bind_eV : float or None
+        Effective I+ binding [eV]; ``None`` = the law's own.
+    gate_A : float or None
+        Drag-gate width [A] (``erf_independent``); ``None`` = 3.5. Another width
+        than the law's sets ``allow_inconsistent_gate_pairing``.
+    mass_amu : float or None
+        Fixed ion mass [amu]; ``None`` = I+ + 21 He.
+    num_molecules, seed, ion_time_ps, dt_ion_ps
+        Ensemble size, RNG seed, ion window and timestep [ps].
+
+    Returns
+    -------
+    SimConfig
+        Validated.
+
+    Raises
+    ------
+    ValueError
+        On an unknown case, law, form or coefficient, or an invalid config.
+    """
+    from scripts.custom_law import (
+        PAIRING_WARNINGS, accepted_pairings, custom_law, hidden_pairing_warnings,
+        with_custom_law)
+
+    # The base config validates on the way; the final validate below re-checks
+    # every pairing, so its accepted warnings are not shown twice.
+    with hidden_pairing_warnings(PAIRING_WARNINGS):
+        cfg = build_calibration_cfg(
+            case, base_law, num_molecules=num_molecules, ion_time_ps=ion_time_ps,
+            dt_ion_ps=dt_ion_ps, seed=seed,
+            m_eff_amu=CALIBRATION_M_EFF_AMU if mass_amu is None else mass_amu,
+            e_bind_override=e_bind_eV, ridge_c=ridge_c)
+    if gate_A is not None and gate_A != cfg.drag_gate_steepness:
+        cfg = replace(cfg, drag_spatial_gate="erf_independent", drag_gate_steepness=gate_A,
+                      allow_inconsistent_gate_pairing=True)
+    law = custom_law(cfg.drag_coefficients, coeff_overrides=coeff_overrides, drag_form=drag_form,
+                     drag_coeffs=drag_coeffs)
+    if law is not None:
+        cfg = with_custom_law(cfg, *law)
+    with hidden_pairing_warnings(accepted_pairings(cfg)):
+        cfg.validate()
+    return cfg
 
 
 # =============================================================================

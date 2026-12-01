@@ -23,13 +23,13 @@ Figures marked *committed data* need only files in this repo.
 
 | File | Script | Inputs |
 |---|---|---|
-| [`18A_Stuck_Velocity_R.png`](thesis_microscopic_calibration/18A_Stuck_Velocity_R.png) | [`calibration_figures.py`](../../scripts/post_processing/thesis/calibration_figures.py) | `data/runs/calibration_18A_LQ_stuck` |
-| [`18A_Stuck_Force_Energy.png`](thesis_microscopic_calibration/18A_Stuck_Force_Energy.png) | [`calibration_figures.py`](../../scripts/post_processing/thesis/calibration_figures.py) | `data/runs/calibration_18A_LQ_stuck` |
-| [`18A_LQ.png`](thesis_microscopic_calibration/18A_LQ.png) | [`calibration_figures.py`](../../scripts/post_processing/thesis/calibration_figures.py) | `data/runs/calibration_18A_LQ` |
-| [`18A_LQ_Force_Energy.png`](thesis_microscopic_calibration/18A_LQ_Force_Energy.png) | [`calibration_figures.py`](../../scripts/post_processing/thesis/calibration_figures.py) | `data/runs/calibration_18A_LQ` |
-| [`9A_LQ.png`](thesis_microscopic_calibration/9A_LQ.png) | [`calibration_figures.py`](../../scripts/post_processing/thesis/calibration_figures.py) | `data/runs/calibration_9A_LQ` |
-| [`calibration_LQ_LQ_eff_CC_series.csv`](thesis_microscopic_calibration/calibration_LQ_LQ_eff_CC_series.csv) | [`calibration_thesis_figure.py`](../../scripts/post_processing/thesis/calibration_thesis_figure.py) | `data/runs/{calibration_9A_LQ,calibration_9A_LQ_eff,calibration_9A_CC}` (18 Å is integrated in memory) |
-| [`calibration_LQ_LQ_eff_CC_scores.csv`](thesis_microscopic_calibration/calibration_LQ_LQ_eff_CC_scores.csv) | [`calibration_thesis_figure.py`](../../scripts/post_processing/thesis/calibration_thesis_figure.py) | `data/runs/{calibration_9A_LQ,calibration_9A_LQ_eff,calibration_9A_CC}` (18 Å is integrated in memory) |
+| [`18A_Stuck_Velocity_R.png`](thesis_microscopic_calibration/18A_Stuck_Velocity_R.png) | [`calibration_figures.py`](../../scripts/post_processing/thesis/calibration_figures.py) | `data/runs/calibration/LQ_stuck/18A` |
+| [`18A_Stuck_Force_Energy.png`](thesis_microscopic_calibration/18A_Stuck_Force_Energy.png) | [`calibration_figures.py`](../../scripts/post_processing/thesis/calibration_figures.py) | `data/runs/calibration/LQ_stuck/18A` |
+| [`18A_LQ.png`](thesis_microscopic_calibration/18A_LQ.png) | [`calibration_figures.py`](../../scripts/post_processing/thesis/calibration_figures.py) | `data/runs/calibration/LQ/18A` |
+| [`18A_LQ_Force_Energy.png`](thesis_microscopic_calibration/18A_LQ_Force_Energy.png) | [`calibration_figures.py`](../../scripts/post_processing/thesis/calibration_figures.py) | `data/runs/calibration/LQ/18A` |
+| [`9A_LQ.png`](thesis_microscopic_calibration/9A_LQ.png) | [`calibration_figures.py`](../../scripts/post_processing/thesis/calibration_figures.py) | `data/runs/calibration/LQ/9A` |
+| [`calibration_LQ_LQ_eff_CC_series.csv`](thesis_microscopic_calibration/calibration_LQ_LQ_eff_CC_series.csv) | [`calibration_thesis_figure.py`](../../scripts/post_processing/thesis/calibration_thesis_figure.py) | `data/runs/calibration/{LQ,LQ_eff,CC}/9A` (18 Å is integrated in memory) |
+| [`calibration_LQ_LQ_eff_CC_scores.csv`](thesis_microscopic_calibration/calibration_LQ_LQ_eff_CC_scores.csv) | [`calibration_thesis_figure.py`](../../scripts/post_processing/thesis/calibration_thesis_figure.py) | `data/runs/calibration/{LQ,LQ_eff,CC}/9A` (18 Å is integrated in memory) |
 | [`calibration_ridge_m21_laws.png`](thesis_microscopic_calibration/calibration_ridge_m21_laws.png) | [`calibration_law_figure.py`](../../scripts/post_processing/thesis/calibration_law_figure.py) | Committed data |
 
 ## `thesis_results_discussion/`

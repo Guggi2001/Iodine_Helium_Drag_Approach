@@ -1,4 +1,11 @@
-"""calibration TDDFT drag comparison for one finished drag run.
+"""calibration TDDFT drag comparison for one law folder of calibration runs.
+
+A law folder (``data/runs/calibration/<law>`` or ``.../custom/<RUN_NAME>``, made
+by ``scripts/gen_calibration_runs.py``) holds one run per droplet case, ``18A/``
+and ``9A/``. :func:`write_law_figures` writes, for every case present, the
+distance + velocity figure, the force + energy figure, the kinetic-energy figure
+and the ensemble-mean series, plus one ``scores.csv``, into ``<law>/figures/``.
+The generator calls it after the runs.
 
 Implements the §6.4 calibration validation step specified in
 TIER0_COMPARISON_spec.md (tag thesis-final): score a deterministic, fixed-``m_eff``,
@@ -6,9 +13,9 @@ TIER0_COMPARISON_spec.md (tag thesis-final): score a deterministic, fixed-``m_ef
 reference traces **inside the extraction window only**, and report the numbers
 that set (or check) the calibration acceptance thresholds.
 
-What this script does
+What it does per case
 ---------------------
-1. Loads a finished drag run (``RunDirectory``) and the matching HeDFT
+1. Loads the case's finished drag run (``RunDirectory``) and the matching HeDFT
    reference CSV (``9A_All_Data.csv`` / ``18A_All_Data.csv``).
 2. Takes the scored window ``[t_start, t_end]`` from
    ``scripts.calibration_runs.CALIBRATION_WINDOWS_PS`` (per droplet case) and ``m_eff``
@@ -21,7 +28,7 @@ What this script does
    velocity split (symmetry sanity, spec §4).
 5. Plots the **full** trajectory (plotted-but-not-scored, spec §3 D2) with the
    scored window shaded.
-6. Optionally exports the ensemble-mean trajectories
+6. Exports the ensemble-mean trajectories
    ``{time_ps, mean_distance_A, mean_speed_I1_Aps, mean_speed_I2_Aps}`` to a
    small CSV. These four series fully reproduce every scored + diagnostic
    number, since the comparisons reduce to means over molecules.
@@ -33,13 +40,14 @@ a real form problem shows as mid-window shape mismatch.
 
 How to use
 ----------
-Edit USER SETTINGS, then::
+Set ``LAW_DIR`` in USER SETTINGS, then::
 
     python scripts/post_processing/diagnostics/plot_hedft_comparison.py
 """
 
 from __future__ import annotations
 
+import csv
 from pathlib import Path
 import sys
 import matplotlib.pyplot as plt
@@ -51,31 +59,15 @@ PROJECT_ROOT = Path(__file__).resolve().parents[3]
 # =============================================================================
 # USER SETTINGS
 # =============================================================================
-CASE = "18A"      # droplet geometry: "9A" or "18A"
+# Law folder to draw: a thesis law (calibration/LQ, LQ_eff, CC, LQ_stuck) or one of
+# your own (calibration/custom/<RUN_NAME>), made by scripts/gen_calibration_runs.py.
+LAW_DIR: Path = PROJECT_ROOT / "data" / "runs" / "calibration" / "LQ"
 
-# Run to score: a thesis run of scripts/gen_calibration_runs.py (calibration_18A_LQ_stuck,
-# calibration_18A_LQ, calibration_9A_LQ, calibration_9A_LQ_eff, calibration_9A_CC; its case must be CASE),
-# or None for a custom run, named by CASE / VARIANT / N / RUN_TAG below.
-RUN_NAME: str | None = "calibration_18A_LQ"
-
-# Custom run only. Drag law: "LQ", "LQ_eff" or "CC"; must match the LAW (and
-# CASE / N / RUN_TAG) the run was generated with by scripts/gen_calibration_runs.py.
-VARIANT = "LQ"
-N = 50
-RUN_TAG = ""  # set to the same marker used in gen_calibration_runs.py for a tuned run
-
-# Show the figure window. Off for headless / batch use.
+# Also show the figures on screen after writing them.
 SHOW_FIGURE = True
 scale_figure = 0.75
 # Maximum time to display on x-axis (ps). Set to None for auto-scaling.
 T_MAX = 20  # e.g., set to 15 or 20 to zoom in
-# Also build the per-atom kinetic-energy diagnostic figure (mean KE of I1, I2
-# vs time, with the droplet binding-depth line). Same gating pattern as the
-# positions figure; rendered by the shared plt.show() in the SHOW_FIGURE block.
-ENERGY_FIGURE = False
-
-FORCE_FIGURE = True
-
 plasma_colors = plt.get_cmap('plasma', 256)
 colors = [plasma_colors(i) for i in np.linspace(0, 1,10)]
 
@@ -94,35 +86,13 @@ from scripts.post_processing.common.thesis_style import (  # noqa: E402
     panel_letter,
     style_axis,
 )
-from scripts.calibration_runs import CALIBRATION_WINDOWS_PS, finished_calibration_run, run_dir_name  # noqa: E402
-
-def run_dir(run_name: str | None, case: str, variant: str, n: int, run_tag: str) -> Path:
-    """Directory of the run to score, under ``data/runs``.
-
-    ``run_name`` names a thesis run of ``gen_calibration_runs.py``; ``None`` names the
-    custom run of ``case`` / ``variant`` / ``n`` / ``run_tag``.
-
-    Raises
-    ------
-    ValueError
-        ``run_name`` is a run of another droplet case than ``case``.
-    """
-    if run_name is None:
-        return PROJECT_ROOT / "data" / "runs" / run_dir_name(case, variant, n, run_tag)
-    if f"_{case}_" not in f"{run_name}_":
-        raise ValueError(f"{run_name} is not a {case} run; set CASE to its case")
-    return PROJECT_ROOT / "data" / "runs" / run_name
-
-
-# The finished drag run to score (produced by scripts/gen_calibration_runs.py).
-RUN_DIR = run_dir(RUN_NAME, CASE, VARIANT, N, RUN_TAG)
-
-# HeDFT reference trace for the same case.
-HEDFT_PATH = tddft_reference_path(CASE)
-
-# Optional: write the ensemble-mean series to this path (free-to-churn
-# diagnostic). None skips the export.
-EXPORT_MEAN_SERIES_PATH = None
+from scripts.calibration_runs import (  # noqa: E402
+    CALIBRATION_WINDOWS_PS,
+    CASES,
+    DRIVER,
+    calibration_runs,
+    finished_calibration_run,
+)
 
 def smoothed_reference_path(case: str) -> Path:
     """The CEEMDAN + SG smoothed speed trace of ``case`` (``cleaned_data_long.csv``)."""
@@ -370,7 +340,7 @@ def build_figure(
     window: tuple[float, float],
     droplet_radius=None,
     *,
-    case: str = CASE,
+    case: str,
     t_max: float | None = T_MAX,
     letters: tuple[str, str] = ("a", "b"),
 ):
@@ -445,6 +415,8 @@ def plot_energy_analysis(
     cfg: SimConfig,
     window: tuple[float, float],
     hedft: HedftTrajectory,
+    *,
+    t_max: float | None = T_MAX,
 ):
     """Per-atom mean kinetic energy of both iodine atoms vs time.
 
@@ -460,7 +432,7 @@ def plot_energy_analysis(
     strict escape threshold (the well has finite range and there is also the
     Coulomb term) -- labelled accordingly.
 
-    Returns the Matplotlib figure; the caller shows all open figures.
+    ``t_max`` is the x-axis limit [ps] (None: auto). Returns the Matplotlib figure.
     """
     import matplotlib.pyplot as plt
 
@@ -484,8 +456,8 @@ def plot_energy_analysis(
         label=f"Droplet binding depth = {cfg.binding_energy_I_ion_eV:.3g} eV",
     )
     ax.axvspan(t_start, t_end, color="tab:green", alpha=0.12,label="Scored window")
-    if T_MAX is not None:
-        ax.set_xlim(0, T_MAX)
+    if t_max is not None:
+        ax.set_xlim(0, t_max)
     ax.set_xlabel("t / ps")
     ax.set_ylabel(r"$E_\mathrm{kin}$ / eV")
     ax.legend(frameon=False)
@@ -672,64 +644,117 @@ def build_force_figure(ion, cfg, window, hedft, *, atom_index=1, t_max=T_MAX,
     return fig
 
 
-def load_run() -> RunDirectory:
-    """The run to score: a thesis run through ``finished_calibration_run`` (missing, partial
-    or another model is refused), else the custom ``RUN_DIR`` (missing is named)."""
-    if RUN_NAME is not None:
-        return finished_calibration_run(RUN_NAME, root=RUN_DIR.parent)
-    require_run(RUN_DIR / "ion.npz", "gen_calibration_runs.py")
-    return RunDirectory(RUN_DIR)
+def case_runs(law_dir: Path) -> dict[str, RunDirectory]:
+    """The finished runs of ``law_dir``: case -> run, for each case folder present.
+
+    A thesis law folder is read through ``finished_calibration_run`` (partial or
+    another model is refused); a custom one needs its ``ion.npz``.
+
+    Raises
+    ------
+    FileNotFoundError
+        ``law_dir`` holds no case folder, or a run is missing; the message names
+        the driver.
+    RunDirectoryMismatch
+        A thesis run is partial, being written, or holds another model.
+    """
+    from scripts.custom_law import PAIRING_WARNINGS, hidden_pairing_warnings
+
+    law_dir = Path(law_dir)
+    with hidden_pairing_warnings(PAIRING_WARNINGS):   # building only; nothing is run
+        thesis = calibration_runs()
+    runs = {}
+    for case in CASES:
+        path = law_dir / case
+        if not path.exists():
+            continue
+        name = f"{law_dir.name}/{case}"
+        if law_dir.parent.name != "custom" and name in thesis:
+            runs[case] = finished_calibration_run(name, root=law_dir.parent)
+        else:
+            require_run(path / "ion.npz", DRIVER)
+            runs[case] = RunDirectory(path)
+    if not runs:
+        folders = " or ".join(f"{c}/" for c in CASES)
+        raise FileNotFoundError(
+            f"{law_dir} holds no calibration run ({folders}); make it with scripts/{DRIVER}")
+    return runs
 
 
-def main() -> int:
-    run = load_run()
-    ion = run.load_ion()
-    cfg = run.load_cfg()
-    hedft = load_hedft_trajectory(HEDFT_PATH)
-    window = t_start, t_end = CALIBRATION_WINDOWS_PS[CASE]
-    droplet_radius = float(ion.droplet_radii_angstrom[0])
+#: Resolution of the diagnostic PNGs.
+FIGURE_DPI = 150
 
-    print(
-        f"Loaded drag ion checkpoint: N={ion.num_molecules}, "
-        f"time=[{ion.time_ps[0]:.3f}, {ion.time_ps[-1]:.3f}] ps "
-        f"({ion.time_ps.size} samples)"
-    )
-    print(
-        f"Loaded HeDFT reference: r0={hedft.droplet_radius_A:.1f} A, "
-        f"time=[{hedft.time_ps[0]:.3f}, {hedft.time_ps[-1]:.3f}] ps "
-        f"({hedft.time_ps.size} samples)"
-    )
-    print(f"Scoring window: [{t_start:.3f}, {t_end:.3f}] ps, "
-          f"m_eff={cfg.m_eff_amu:.6f} amu")
 
-    assert_time_origin_aligned(ion, hedft, window)
+def write_law_figures(law_dir: Path) -> Path:
+    """Figures, mean series and scores of every case of ``law_dir``, in ``<law_dir>/figures``.
 
-    # Method-B gate reference: the same CEEMDAN+SG-smoothed |v2| trace the
-    # trajectory-matching extraction minimised against (cleaned_data_long.csv,
-    # column cleaned_SG). Loader accepts both the 2-col (18A) and 3-col (9A,
-    # +IMF_cleaned) layouts.
-    smoothed = load_smoothed_speed_reference(smoothed_reference_path(CASE))
+    Per case ``<c>`` (the full run, scored window shaded): ``<c>_velocity.png``
+    (distance + speed vs HeDFT), ``<c>_force_energy.png`` (radial forces and
+    kinetic energy of fragment 1), ``<c>_energy.png`` (per-atom kinetic energy
+    against the binding depth) and ``<c>_mean_series.csv``. ``scores.csv`` holds
+    one row per case (:func:`score`). The score is printed as well.
 
-    metrics = score(ion, hedft, window, smoothed)
-    print_summary(metrics, label=f"r0={hedft.droplet_radius_A:.0f}A N={ion.num_molecules}")
+    Parameters
+    ----------
+    law_dir : Path
+        A law folder with ``18A/`` and/or ``9A/`` (:func:`case_runs`).
 
-    if EXPORT_MEAN_SERIES_PATH is not None:
-        provenance = (
-            f"calibration MD ensemble-mean trajectory. run={RUN_DIR.name}, "
-            f"N={ion.num_molecules}, ion_steps={ion.time_ps.size}, "
-            f"window=[{t_start},{t_end}] ps, m_eff={cfg.m_eff_amu} amu."
-        )
-        export_mean_series(EXPORT_MEAN_SERIES_PATH, ion, provenance=provenance)
+    Returns
+    -------
+    Path
+        The ``figures`` folder.
+    """
+    from scripts.post_processing.common.thesis_style import FIG_RC
 
+    law_dir = Path(law_dir)
+    runs = case_runs(law_dir)
+    out_dir = law_dir / "figures"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    rows = []
+    for case, run in runs.items():
+        ion, cfg = run.load_ion(), run.load_cfg()
+        hedft = load_hedft_trajectory(tddft_reference_path(case))
+        window = CALIBRATION_WINDOWS_PS[case]
+        assert_time_origin_aligned(ion, hedft, window)
+        metrics = score(ion, hedft, window,
+                        load_smoothed_speed_reference(smoothed_reference_path(case)))
+        print_summary(metrics, label=f"{law_dir.name} {case} N={ion.num_molecules}")
+        rows.append({"case": case, "num_molecules": ion.num_molecules,
+                     "window_start_ps": window[0], "window_end_ps": window[1],
+                     **{k: v for k, v in metrics.items() if k != "window"}})
+        export_mean_series(
+            out_dir / f"{case}_mean_series.csv", ion,
+            provenance=(f"calibration MD ensemble-mean trajectory. run={law_dir.name}/{case}, "
+                        f"N={ion.num_molecules}, window=[{window[0]},{window[1]}] ps, "
+                        f"m_eff={cfg.m_eff_amu} amu."))
+        with plt.rc_context(FIG_RC):
+            figures = {
+                f"{case}_velocity.png": build_figure(
+                    ion, hedft, window, float(ion.droplet_radii_angstrom[0]),
+                    case=case, t_max=None),
+                f"{case}_force_energy.png": build_force_figure(
+                    ion, cfg, window, hedft, atom_index=0, t_max=None),
+                f"{case}_energy.png": plot_energy_analysis(ion, cfg, window, hedft, t_max=None),
+            }
+            for name, fig in figures.items():
+                fig.savefig(out_dir / name, dpi=FIGURE_DPI)
+                plt.close(fig)
+    with open(out_dir / "scores.csv", "w", encoding="utf-8", newline="") as fh:
+        writer = csv.DictWriter(fh, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+    print(f"[plot_hedft_comparison] wrote {out_dir}")
+    return out_dir
+
+
+def main(law_dir: Path | None = None) -> int:
+    """Write the figures of ``law_dir`` (default ``LAW_DIR``); show them if ``SHOW_FIGURE``."""
+    out_dir = write_law_figures(LAW_DIR if law_dir is None else law_dir)
     if SHOW_FIGURE:
-        import matplotlib.pyplot as plt
-        build_figure(ion, hedft, window, droplet_radius)
-        if ENERGY_FIGURE:
-            plot_energy_analysis(ion, cfg, window, hedft)
+        for png in sorted(out_dir.glob("*.png")):
+            fig = plt.figure(png.name)
+            fig.figimage(plt.imread(png))
         plt.show()
-        if FORCE_FIGURE:
-            build_force_figure(ion, cfg, window, hedft, atom_index=0)
-            plt.show()
     return 0
 
 

@@ -22,7 +22,7 @@ from scripts.post_processing.thesis import (
     production_law_comparison_figure,
     production_thesis_observable_table,
 )
-from scripts.calibration_runs import calibration_runs
+from scripts.calibration_runs import CALIBRATION_ROOT, calibration_runs
 
 LAWS = production_thesis_observable_table.LAWS
 pytestmark = pytest.mark.filterwarnings("ignore::RuntimeWarning")
@@ -236,7 +236,8 @@ def test_shed_timing(law):
     assert timing.anchor_differences(law, timing.read_law(law)) == []
 
 
-@pytest.mark.skipif(not all((RUNS_ROOT / name / "ion.npz").is_file() for name in calibration_runs()),
+@pytest.mark.skipif(not all((CALIBRATION_ROOT / name / "ion.npz").is_file()
+                            for name in calibration_runs()),
                     reason="calibration runs not on disk")
 def test_calibration_thesis():
     runs18, _ = calibration_thesis_figure.run_18a()
