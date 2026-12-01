@@ -263,8 +263,9 @@ def build_custom_cfg(
     ------
     ValueError
         On an unknown base law, law source or form, an unknown coefficient key, a
-        missing coefficient, an unknown field, or an override of a field a named
-        setting owns.
+        missing coefficient, an unknown field, an override of a field a named
+        setting owns, or an ensemble size that is not a whole number (positivity
+        is checked by ``SimConfig.validate``).
     """
     if base_law not in THESIS_PRESETS:
         raise ValueError(f"BASE_LAW must be one of {list(THESIS_PRESETS)}, got {base_law!r}")
@@ -282,6 +283,9 @@ def build_custom_cfg(
         raise ValueError(
             "set these in their named settings, not in OVERRIDES: "
             + ", ".join(f"{k} ({owned.get(k, 'the drag-law settings')})" for k in taken))
+    n = field_values.get("num_molecules")
+    if n is not None and (isinstance(n, bool) or not isinstance(n, int)):
+        raise ValueError(f"NUM_MOLECULES must be a whole number such as 500, got {n!r}")
 
     base = THESIS_PRESETS[base_law]("s1")
     chosen = {k: v for k, v in field_values.items() if v is not None}

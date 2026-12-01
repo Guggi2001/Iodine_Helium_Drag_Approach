@@ -2,6 +2,11 @@
 
 Only config building is tested (no MD runs). Comparisons are exact: every value is
 copied from a preset or a setting, nothing is integrated.
+
+The tests never read the USER SETTINGS block: a user edits it to run their own
+case, and the tests must not change with that. They build from :func:`_defaults`,
+the documented defaults, and check :func:`gcr.settings_from_module` with the block
+patched to those defaults.
 """
 
 from __future__ import annotations
@@ -18,9 +23,31 @@ from scripts import gen_custom_run as gcr
 _FIELDS = {f.name for f in dataclasses.fields(SimConfig)}
 
 
+def _defaults():
+    """The documented defaults (docs/custom_run.md), as ``build_custom_cfg`` arguments."""
+    field_values = {field: None for field in gcr.SETTING_FIELDS.values()}
+    field_values["num_molecules"] = 500
+    return dict(base_law="LQ", law_source="thesis", coeff_overrides={},
+                drag_form="linear_quadratic", drag_coeffs={"a": 18.0, "c": 1.6},
+                birth_energy_eV=None, field_values=field_values, overrides={})
+
+
 def _build(**kw):
-    """``build_custom_cfg`` with the committed settings, then ``kw``."""
-    return gcr.build_custom_cfg(**{**gcr.settings_from_module(), **kw})
+    """``build_custom_cfg`` with the defaults, then ``kw``."""
+    return gcr.build_custom_cfg(**{**_defaults(), **kw})
+
+
+@pytest.fixture
+def block_at_defaults(monkeypatch):
+    """The USER SETTINGS block patched to the documented defaults."""
+    d = _defaults()
+    for name, field in gcr.SETTING_FIELDS.items():
+        monkeypatch.setattr(gcr, name, d["field_values"][field])
+    for name, key in (("BASE_LAW", "base_law"), ("LAW_SOURCE", "law_source"),
+                      ("COEFF_OVERRIDES", "coeff_overrides"), ("DRAG_FORM", "drag_form"),
+                      ("DRAG_COEFFS", "drag_coeffs"), ("BIRTH_ENERGY_EV", "birth_energy_eV"),
+                      ("OVERRIDES", "overrides")):
+        monkeypatch.setattr(gcr, name, d[key])
 
 
 def test_every_named_setting_is_a_module_constant_and_a_simconfig_field():
@@ -29,12 +56,15 @@ def test_every_named_setting_is_a_module_constant_and_a_simconfig_field():
         assert field in _FIELDS, (name, field)
 
 
-def test_committed_defaults_are_lq_s1_at_n500():
-    assert gcr.build_custom_cfg(**gcr.settings_from_module()) == drag_LQ(
-        "s1", num_molecules=500)
+def test_defaults_are_lq_s1_at_n500():
+    assert _build() == drag_LQ("s1", num_molecules=500)
 
 
-def test_smoke_size_is_20_molecules_over_1_ps():
+def test_the_block_is_read_into_the_build_arguments(block_at_defaults):
+    assert gcr.settings_from_module(run_size="quick") == _defaults()
+
+
+def test_smoke_size_is_20_molecules_over_1_ps(block_at_defaults):
     values = gcr.settings_from_module(run_size="smoke")["field_values"]
     assert (values["num_molecules"], values["ion_simulation_time"]) == (20, 1.0)
 
@@ -106,7 +136,7 @@ class TestNamedSettings:
         assert cfg.internal_energy_partition_fraction == 0.5 / cfg.coulomb_available_eV
 
     def test_fixed_mass_runs_at_the_initial_mass_without_detection(self):
-        cfg = _build(field_values={**gcr.settings_from_module()["field_values"],
+        cfg = _build(field_values={**_defaults()["field_values"],
                                    "mass_scenario": "fixed", "mass_initial_amu": 300.0})
         assert cfg.m_eff_amu == cfg.mass_initial_amu == 300.0
         defaults = SimConfig()
@@ -118,7 +148,7 @@ class TestNamedSettings:
             cfg.validate()
 
     def test_detection_off_resets_the_coulomb_closure(self):
-        cfg = _build(field_values={**gcr.settings_from_module()["field_values"],
+        cfg = _build(field_values={**_defaults()["field_values"],
                                    "detection_stage_enabled": False})
         assert cfg.detection_coulomb_closure == SimConfig().detection_coulomb_closure
         assert cfg.mass_scenario == "biphasic"
@@ -126,13 +156,13 @@ class TestNamedSettings:
             cfg.validate()
 
     def test_an_explicit_contradiction_still_fails(self):
-        cfg = _build(field_values={**gcr.settings_from_module()["field_values"],
+        cfg = _build(field_values={**_defaults()["field_values"],
                                    "mass_scenario": "fixed", "detection_stage_enabled": True})
         with pytest.raises(ValueError, match="detection_stage_enabled"):
             cfg.validate()
 
     def test_changed_gate_on_a_thesis_law_warns_instead_of_refusing(self):
-        cfg = _build(field_values={**gcr.settings_from_module()["field_values"],
+        cfg = _build(field_values={**_defaults()["field_values"],
                                    "drag_gate_steepness": 5.0})
         assert cfg.drag_bundle == "LQ"
         assert cfg.allow_inconsistent_gate_pairing
@@ -141,7 +171,7 @@ class TestNamedSettings:
             cfg.validate()
 
     def test_changed_binding_on_a_thesis_law_warns_instead_of_refusing(self):
-        cfg = _build(field_values={**gcr.settings_from_module()["field_values"],
+        cfg = _build(field_values={**_defaults()["field_values"],
                                    "binding_energy_I_ion_eV": 0.2})
         assert cfg.allow_unvalidated_binding_pairing
         assert not cfg.allow_inconsistent_gate_pairing
@@ -219,15 +249,28 @@ class TestRunnable:
         gcr.check_runnable(_build(), smoke=False)
 
     def test_another_window_with_detection_names_the_setting(self):
-        values = {**gcr.settings_from_module()["field_values"], "ion_simulation_time": 300.0}
+        values = {**_defaults()["field_values"], "ion_simulation_time": 300.0}
         with pytest.raises(ValueError, match="ION_TIME_PS.*DETECTION_ENABLED"):
             gcr.check_runnable(_build(field_values=values), smoke=False)
 
     def test_another_window_without_detection_runs(self):
-        values = {**gcr.settings_from_module()["field_values"],
+        values = {**_defaults()["field_values"],
                   "ion_simulation_time": 300.0, "detection_stage_enabled": False}
         gcr.check_runnable(_build(field_values=values), smoke=False)
 
     def test_smoke_skips_the_window_check(self):
-        cfg = _build(field_values=gcr.settings_from_module(run_size="smoke")["field_values"])
+        cfg = _build(field_values={**_defaults()["field_values"], **gcr.SMOKE_FIELDS})
         gcr.check_runnable(cfg, smoke=True)
+
+
+@pytest.mark.parametrize("n", [2.5, 500.0, "500", True])
+def test_ensemble_size_must_be_a_whole_number(n):
+    values = {**_defaults()["field_values"], "num_molecules": n}
+    with pytest.raises(ValueError, match="NUM_MOLECULES must be a whole number"):
+        _build(field_values=values)
+
+
+@pytest.mark.parametrize("n", [1, 37, 6000])
+def test_any_whole_ensemble_size_is_accepted(n):
+    values = {**_defaults()["field_values"], "num_molecules": n}
+    assert _build(field_values=values).num_molecules == n

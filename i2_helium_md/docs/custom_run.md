@@ -201,9 +201,12 @@ above).
 - **Changed binding or gate on a thesis law.** If you change `ION_BINDING_EV`
   or the gate width without changing the law, the matching allow flag is set,
   and the check warns instead of refusing.
-- **Any ensemble size.** `NUM_MOLECULES` can be any N. The ion stage stores
-  3126 time columns at every N (every 16th step of the 500 ps window), so the
-  detection stage starts from the state at exactly 500 ps.
+- **Any ensemble size.** `NUM_MOLECULES` can be any whole number N ≥ 1. The
+  ion stage stores 3126 time columns at every N (every 16th step of the 500 ps
+  window), so the detection stage starts from the state at exactly 500 ps.
+  The ion checkpoint grows with N (about 0.4 GB at N = 500, 4.5 GB at
+  N = 6000). An N = 500 run plus its summary took about a minute on the
+  author's machine.
 - **Settings are checked before anything is written.** A setting that cannot
   run (a wrong coefficient, a contradiction, an ion window that misses the
   500 ps handover while detection is on, a `RUN_NAME` that holds another run)
