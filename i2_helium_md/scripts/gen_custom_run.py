@@ -11,8 +11,8 @@ value; with every setting at its default the run is ``drag_LQ("s1")`` at
 ``NUM_MOLECULES = 500``. Before the run starts, a table lists every field that
 differs from the base law.
 
-The drag law is either the base law (``LAW_SOURCE = "thesis"``, optionally with
-``COEFF_OVERRIDES``) or one of your own (``LAW_SOURCE = "custom"``: ``DRAG_FORM`` and
+The drag law is the base law, optionally with single coefficients replaced
+(``COEFF_OVERRIDES``), or, with ``DRAG_FORM`` set, one of your own (``DRAG_FORM`` and
 ``DRAG_COEFFS``). A law whose coefficients you set is stored as
 ``drag_bundle = "custom"`` with no calibration stamps, and the binding and gate
 pairing checks warn instead of refusing: such a law was never calibrated against
@@ -33,7 +33,6 @@ from __future__ import annotations
 
 import dataclasses
 import sys
-import warnings
 from collections.abc import Mapping
 from pathlib import Path
 
@@ -41,13 +40,16 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from i2_helium_md.config import (  # noqa: E402
-    CUSTOM_DRAG_BUNDLE,
-    SimConfig,
-    drag_gate_steepness,
-)
+from i2_helium_md.config import SimConfig, drag_gate_steepness  # noqa: E402
 from i2_helium_md.physics.drag import DragCoefficients  # noqa: E402
 from i2_helium_md.presets import RUNS_ROOT, THESIS_PRESETS  # noqa: E402
+from scripts.custom_law import (  # noqa: E402
+    accepted_pairings,
+    check_run_name,
+    custom_law,
+    hidden_pairing_warnings,
+    with_custom_law,
+)
 
 # =============================================================================
 # USER SETTINGS
@@ -64,17 +66,17 @@ ION_TIME_PS = None           # ion MD window [ps]; None = 500.005 (last step at 
 
 # --- Drag law ----------------------------------------------------------------
 BASE_LAW = "LQ"              # "LQ" | "LQ_eff" | "CC": the model everything starts from
-LAW_SOURCE = "thesis"        # "thesis": the base law's drag; "custom": DRAG_FORM + DRAG_COEFFS
-# With LAW_SOURCE = "thesis": change single coefficients of the base law, e.g. {"c": 2.0}.
+# Change single coefficients of the base law, e.g. {"c": 2.0}.
 # LQ and LQ_eff are linear_quadratic {a, c}; CC is capped_cubic {b, v_c, p_tail}.
 COEFF_OVERRIDES: dict[str, float] = {}
-# With LAW_SOURCE = "custom": gamma(v) = |F_drag(v)| / v [amu/ps], force = gamma(v) * v.
+# Or a law of your own: set DRAG_FORM (then not COEFF_OVERRIDES) and all its DRAG_COEFFS.
+# gamma(v) = |F_drag(v)| / v [amu/ps], force = gamma(v) * v.
 #   "linear_quadratic"  gamma = a + c*v       a [amu/ps], c [amu/A]       a, c >= 0
 #   "linear_cubic"      gamma = a + b*v^2     a [amu/ps], b [amu*ps/A^2]
 #   "capped_cubic"      gamma = b*v^2 below v_c, b*v_c^2*(v/v_c)^p_tail above
 #                       b [amu*ps/A^2] > 0, v_c [A/ps] > 0, -4 <= p_tail <= 0
-DRAG_FORM = "linear_quadratic"
-DRAG_COEFFS: dict[str, float] = {"a": 18.0, "c": 1.6}
+DRAG_FORM: str | None = None                 # None: the base law's drag
+DRAG_COEFFS: dict[str, float] | None = None  # e.g. {"a": 15.0, "b": 0.5} with "linear_cubic"
 
 # --- Where drag acts ---------------------------------------------------------
 DRAG_SPATIAL_GATE = None     # "erf_independent" (thesis) | "erf_tied" | "density_proportional" | "sharp"
@@ -185,8 +187,8 @@ def settings_from_module(run_size: str | None = None) -> dict[str, object]:
     Returns
     -------
     dict
-        ``base_law``, ``law_source``, ``coeff_overrides``, ``drag_form``,
-        ``drag_coeffs``, ``birth_energy_eV``, ``field_values`` (SimConfig field ->
+        ``base_law``, ``coeff_overrides``, ``drag_form``, ``drag_coeffs``,
+        ``birth_energy_eV``, ``field_values`` (SimConfig field ->
         value, ``None`` = keep the base law's) and ``overrides``.
 
     Raises
@@ -202,8 +204,8 @@ def settings_from_module(run_size: str | None = None) -> dict[str, object]:
     if run_size == "smoke":
         field_values.update(SMOKE_FIELDS)
     return dict(
-        base_law=BASE_LAW, law_source=LAW_SOURCE, coeff_overrides=dict(COEFF_OVERRIDES),
-        drag_form=DRAG_FORM, drag_coeffs=dict(DRAG_COEFFS),
+        base_law=BASE_LAW, coeff_overrides=dict(COEFF_OVERRIDES),
+        drag_form=DRAG_FORM, drag_coeffs=None if DRAG_COEFFS is None else dict(DRAG_COEFFS),
         birth_energy_eV=BIRTH_ENERGY_EV, field_values=field_values,
         overrides=dict(OVERRIDES),
     )
@@ -212,7 +214,6 @@ def settings_from_module(run_size: str | None = None) -> dict[str, object]:
 def build_custom_cfg(
     *,
     base_law: str,
-    law_source: str,
     coeff_overrides: Mapping[str, float] | None,
     drag_form: str | None,
     drag_coeffs: Mapping[str, float] | None,
@@ -231,15 +232,13 @@ def build_custom_cfg(
     ----------
     base_law : str
         ``"LQ"``, ``"LQ_eff"`` or ``"CC"`` (``presets.THESIS_PRESETS``).
-    law_source : str
-        ``"thesis"`` keeps the base law's drag (changed by ``coeff_overrides``);
-        ``"custom"`` uses ``drag_form`` and ``drag_coeffs``.
     coeff_overrides : mapping or None
-        Coefficients of the base law to replace (``"thesis"`` only); keys must be
-        coefficients of its form. Non-empty makes the law custom.
+        Coefficients of the base law to replace; keys must be coefficients of its
+        form. Non-empty makes the law custom.
     drag_form : str or None
-        Form of a custom law: ``"linear_quadratic"``, ``"linear_cubic"`` or
-        ``"capped_cubic"``.
+        Form of a law of your own: ``"linear_quadratic"``, ``"linear_cubic"`` or
+        ``"capped_cubic"``; ``None`` keeps the base law's drag. Not together with
+        ``coeff_overrides`` (:func:`scripts.custom_law.custom_law`).
     drag_coeffs : mapping or None
         Every coefficient of ``drag_form`` (units in the USER SETTINGS comment).
     birth_energy_eV : float or None
@@ -262,15 +261,14 @@ def build_custom_cfg(
     Raises
     ------
     ValueError
-        On an unknown base law, law source or form, an unknown coefficient key, a
-        missing coefficient, an unknown field, an override of a field a named
+        On an unknown base law or form, ``drag_form`` together with
+        ``coeff_overrides``, ``drag_coeffs`` without ``drag_form``, an unknown
+        coefficient key, a missing coefficient, an unknown field, an override of a field a named
         setting owns, or an ensemble size that is not a whole number (positivity
         is checked by ``SimConfig.validate``).
     """
     if base_law not in THESIS_PRESETS:
         raise ValueError(f"BASE_LAW must be one of {list(THESIS_PRESETS)}, got {base_law!r}")
-    if law_source not in ("thesis", "custom"):
-        raise ValueError(f"LAW_SOURCE must be 'thesis' or 'custom', got {law_source!r}")
     unknown = sorted(set(field_values) - _SIM_FIELDS)
     if unknown:
         raise ValueError(f"not SimConfig fields: {unknown}")
@@ -297,16 +295,10 @@ def build_custom_cfg(
         cfg = dataclasses.replace(
             cfg, internal_energy_partition_fraction=birth_energy_eV / cfg.coulomb_available_eV)
 
-    law = _custom_law(base.drag_coefficients, law_source, coeff_overrides,
-                      drag_form, drag_coeffs)
+    law = custom_law(base.drag_coefficients, coeff_overrides=coeff_overrides, drag_form=drag_form,
+                     drag_coeffs=drag_coeffs)
     if law is not None:
-        form, coefficients = law
-        return dataclasses.replace(
-            cfg, drag_form=form, drag_bundle=CUSTOM_DRAG_BUNDLE,
-            drag_coefficients=DragCoefficients(
-                form=form, coefficients=coefficients, extraction_mass_model="constant",
-                extraction_mass_amu=cfg.m_eff_amu),
-            allow_unvalidated_binding_pairing=True, allow_inconsistent_gate_pairing=True)
+        return with_custom_law(cfg, *law)
     # A thesis law keeps its calibration stamps; a changed binding or gate width
     # breaks that pairing, so the guard warns instead of refusing.
     if cfg.binding_energy_I_ion_eV != base.binding_energy_I_ion_eV:
@@ -333,25 +325,6 @@ def _switched_off(cfg: SimConfig, chosen: set[str]) -> dict[str, object]:
     return {f: getattr(defaults, f) for f in needs}
 
 
-def _custom_law(base_coeffs, law_source, coeff_overrides, drag_form, drag_coeffs):
-    """``(form, coefficients)`` of a law the user set, or ``None`` for the base law."""
-    if law_source == "custom":
-        forms = ("linear_quadratic", "linear_cubic", "capped_cubic")
-        if drag_form not in forms:
-            raise ValueError(f"DRAG_FORM must be one of {list(forms)}, got {drag_form!r}")
-        return drag_form, {k: float(v) for k, v in (drag_coeffs or {}).items()}
-    if not coeff_overrides:
-        return None
-    unknown = sorted(set(coeff_overrides) - set(base_coeffs.coefficients))
-    if unknown:
-        raise ValueError(
-            f"COEFF_OVERRIDES keys {unknown} are not coefficients of the base law's form "
-            f"{base_coeffs.form!r}; its coefficients are {sorted(base_coeffs.coefficients)}")
-    coefficients = {**base_coeffs.coefficients,
-                    **{k: float(v) for k, v in coeff_overrides.items()}}
-    return base_coeffs.form, coefficients
-
-
 def changed_fields(base: SimConfig, cfg: SimConfig) -> list[tuple[str, object, object]]:
     """``(field, base value, run value)`` of every field where ``cfg`` differs from ``base``.
 
@@ -376,34 +349,8 @@ def run_dir_for(run_name: str, *, smoke: bool) -> Path:
     ValueError
         If ``run_name`` is empty, ``.``/``..`` or contains a path separator.
     """
-    if not run_name or run_name in (".", "..") or any(c in run_name for c in "/\\"):
-        raise ValueError(f"RUN_NAME must be a plain directory name, got {run_name!r}")
     root = RUNS_ROOT / "smoke" if smoke else RUNS_ROOT
-    return root / "custom" / run_name
-
-
-#: Start of each pairing warning of ``config.drag.check_drag_config`` (regex). A
-#: pairing check warns instead of refusing only when the run allows it, so these
-#: warnings carry no news; :func:`main` hides them and names them in one line.
-PAIRING_WARNINGS: dict[str, str] = {
-    "mass": r"inconsistent mass<->coefficient pairing",
-    "binding": r"drag<->binding pairing",
-    "gate": r"drag-gate <-> (bundle|law) pairing",
-}
-_PAIRING_FLAGS = {
-    "mass": "allow_inconsistent_mass_pairing",
-    "binding": "allow_unvalidated_binding_pairing",
-    "gate": "allow_inconsistent_gate_pairing",
-}
-
-
-def accepted_pairings(cfg: SimConfig) -> tuple[str, ...]:
-    """Labels of the pairing checks ``cfg`` allows (``"mass"``, ``"binding"``, ``"gate"``).
-
-    Each is allowed by the base law's preset or by the script for a custom law, a
-    changed binding or a changed gate width.
-    """
-    return tuple(label for label, flag in _PAIRING_FLAGS.items() if getattr(cfg, flag))
+    return root / "custom" / check_run_name(run_name)
 
 
 def check_runnable(cfg: SimConfig, *, smoke: bool) -> None:
@@ -446,10 +393,7 @@ def main() -> int:
     except ValueError as exc:
         raise SystemExit(f"[custom] settings not accepted: {exc}") from None
     accepted = accepted_pairings(cfg)
-    with warnings.catch_warnings():
-        for label in accepted:
-            warnings.filterwarnings("ignore", message=PAIRING_WARNINGS[label],
-                                    category=RuntimeWarning)
+    with hidden_pairing_warnings(accepted):
         try:
             cfg.validate()
             check_runnable(cfg, smoke=smoke)

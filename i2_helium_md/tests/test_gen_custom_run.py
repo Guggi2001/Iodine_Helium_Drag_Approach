@@ -18,6 +18,7 @@ import pytest
 
 from i2_helium_md.config import CUSTOM_DRAG_BUNDLE, SimConfig
 from i2_helium_md.presets import RUNS_ROOT, drag_CC, drag_LQ
+from scripts import custom_law
 from scripts import gen_custom_run as gcr
 
 _FIELDS = {f.name for f in dataclasses.fields(SimConfig)}
@@ -27,8 +28,7 @@ def _defaults():
     """The documented defaults (docs/custom_run.md), as ``build_custom_cfg`` arguments."""
     field_values = {field: None for field in gcr.SETTING_FIELDS.values()}
     field_values["num_molecules"] = 500
-    return dict(base_law="LQ", law_source="thesis", coeff_overrides={},
-                drag_form="linear_quadratic", drag_coeffs={"a": 18.0, "c": 1.6},
+    return dict(base_law="LQ", coeff_overrides={}, drag_form=None, drag_coeffs=None,
                 birth_energy_eV=None, field_values=field_values, overrides={})
 
 
@@ -43,7 +43,7 @@ def block_at_defaults(monkeypatch):
     d = _defaults()
     for name, field in gcr.SETTING_FIELDS.items():
         monkeypatch.setattr(gcr, name, d["field_values"][field])
-    for name, key in (("BASE_LAW", "base_law"), ("LAW_SOURCE", "law_source"),
+    for name, key in (("BASE_LAW", "base_law"),
                       ("COEFF_OVERRIDES", "coeff_overrides"), ("DRAG_FORM", "drag_form"),
                       ("DRAG_COEFFS", "drag_coeffs"), ("BIRTH_ENERGY_EV", "birth_energy_eV"),
                       ("OVERRIDES", "overrides")):
@@ -80,7 +80,7 @@ def test_other_base_law():
 
 class TestCustomLaw:
     def test_hand_made_law_is_labelled_custom_and_unstamped(self):
-        cfg = _build(law_source="custom", drag_form="linear_cubic",
+        cfg = _build(drag_form="linear_cubic",
                      drag_coeffs={"a": 5.0, "b": 1.0})
         c = cfg.drag_coefficients
         assert (cfg.drag_form, c.form, dict(c.coefficients)) == (
@@ -95,7 +95,7 @@ class TestCustomLaw:
             cfg.validate()
 
     def test_rest_of_the_model_is_the_base_law(self):
-        cfg = _build(law_source="custom", drag_form="linear_cubic",
+        cfg = _build(drag_form="linear_cubic",
                      drag_coeffs={"a": 5.0, "b": 1.0})
         base = drag_LQ("s1", num_molecules=500)
         changed = {name for name, _, _ in gcr.changed_fields(base, cfg)}
@@ -117,15 +117,22 @@ class TestCustomLaw:
 
     def test_missing_coefficient_is_refused(self):
         with pytest.raises(ValueError):
-            _build(law_source="custom", drag_form="linear_cubic", drag_coeffs={"a": 5.0})
+            _build(drag_form="linear_cubic", drag_coeffs={"a": 5.0})
 
     def test_unknown_form_is_refused(self):
         with pytest.raises(ValueError, match="DRAG_FORM"):
-            _build(law_source="custom", drag_form="quartic", drag_coeffs={"a": 1.0})
+            _build(drag_form="quartic", drag_coeffs={"a": 1.0})
 
-    def test_unknown_law_source_and_base_law_are_refused(self):
-        with pytest.raises(ValueError, match="LAW_SOURCE"):
-            _build(law_source="bundle")
+    def test_own_form_and_coefficient_overrides_together_are_refused(self):
+        with pytest.raises(ValueError, match="DRAG_FORM.*COEFF_OVERRIDES.*not both"):
+            _build(drag_form="linear_cubic", drag_coeffs={"a": 5.0, "b": 1.0},
+                   coeff_overrides={"c": 2.0})
+
+    def test_coefficients_without_a_form_are_refused(self):
+        with pytest.raises(ValueError, match="DRAG_COEFFS.*DRAG_FORM"):
+            _build(drag_coeffs={"a": 5.0, "b": 1.0})
+
+    def test_unknown_base_law_is_refused(self):
         with pytest.raises(ValueError, match="BASE_LAW"):
             _build(base_law="not_a_law")
 
@@ -217,15 +224,15 @@ class TestAcceptedPairings:
 
     def test_default_lq_accepts_only_the_mass_pairing(self):
         cfg = _build()
-        assert gcr.accepted_pairings(cfg) == ("mass",)
+        assert custom_law.accepted_pairings(cfg) == ("mass",)
 
     def test_custom_law_accepts_all_three(self):
         cfg = _build(coeff_overrides={"c": 2.0})
-        assert gcr.accepted_pairings(cfg) == ("mass", "binding", "gate")
+        assert custom_law.accepted_pairings(cfg) == ("mass", "binding", "gate")
 
     @pytest.mark.parametrize("kw", [
         dict(coeff_overrides={"c": 2.0}),
-        dict(law_source="custom", drag_form="capped_cubic",
+        dict(drag_form="capped_cubic",
              drag_coeffs={"b": 2.0, "v_c": 5.0, "p_tail": -1.0}),
         dict(base_law="CC"),
     ])
@@ -233,12 +240,12 @@ class TestAcceptedPairings:
         cfg = _build(**kw)
         messages = self._caught(cfg)
         assert messages
-        patterns = [gcr.PAIRING_WARNINGS[label] for label in gcr.accepted_pairings(cfg)]
+        patterns = [custom_law.PAIRING_WARNINGS[label] for label in custom_law.accepted_pairings(cfg)]
         for message in messages:
             assert any(re.match(p, message) for p in patterns), message
 
     def test_patterns_do_not_hide_an_unrelated_warning(self):
-        for pattern in gcr.PAIRING_WARNINGS.values():
+        for pattern in custom_law.PAIRING_WARNINGS.values():
             assert not re.match(pattern, "something else went wrong")
 
 
