@@ -45,11 +45,21 @@ N = 500.
 
 ## Making a custom drag law
 
-The minimum is four lines:
+What you fill in decides which law runs:
+
+| you set | the law |
+|---|---|
+| nothing | `BASE_LAW` unchanged (a thesis law) |
+| `COEFF_OVERRIDES` | `BASE_LAW` with single coefficients replaced |
+| `DRAG_FORM` and `DRAG_COEFFS` | a law of your own |
+
+`DRAG_FORM` together with `COEFF_OVERRIDES` contradicts itself, and so does
+`DRAG_COEFFS` without `DRAG_FORM`. Either stops the script with one line.
+
+A law of your own takes three lines:
 
 ```python
 RUN_NAME = "cubic_a15_b05"
-LAW_SOURCE = "custom"
 DRAG_FORM = "linear_cubic"
 DRAG_COEFFS = {"a": 15.0, "b": 0.5}
 ```
@@ -75,9 +85,9 @@ For comparison, the thesis laws:
 A missing or unknown coefficient, or a value outside the allowed range, stops
 the script with an error before the run starts.
 
-To change only one coefficient of the base law, keep `LAW_SOURCE = "thesis"`
-and set `COEFF_OVERRIDES`, for example `{"c": 2.0}`. That law counts as a
-custom law too, because its coefficients no longer come from the bundle.
+To change only one coefficient of the base law, leave `DRAG_FORM = None` and
+set `COEFF_OVERRIDES`, for example `{"c": 2.0}`. That law counts as a custom
+law too, because its coefficients no longer come from the bundle.
 
 ### What a custom law takes over from the base law
 
@@ -129,8 +139,8 @@ The thesis value is the LQ value where the laws differ.
 | `SEED` | member s1 | RNG seed |
 | `ION_TIME_PS` | 500.005 | ion MD window [ps]; with detection on it must end at the 500 ps handover |
 
-**Drag law**: `BASE_LAW`, `LAW_SOURCE`, `COEFF_OVERRIDES`, `DRAG_FORM`,
-`DRAG_COEFFS` (above).
+**Drag law**: `BASE_LAW`, `COEFF_OVERRIDES`, `DRAG_FORM`, `DRAG_COEFFS`
+(above).
 
 **Where drag acts**
 
@@ -255,7 +265,6 @@ A pure cubic law with a lower binding:
 
 ```python
 RUN_NAME = "pure_cubic_bind010"
-LAW_SOURCE = "custom"
 DRAG_FORM = "linear_cubic"
 DRAG_COEFFS = {"a": 0.0, "b": 2.0}
 ION_BINDING_EV = 0.10

@@ -78,16 +78,43 @@ before any member runs; move it away to build the pool again.
 
 ### `scripts/gen_calibration_runs.py`: Calibration drag runs
 
+A drag law is calibrated on two droplet cases: the 18 Å trace against TDDFT
+and the 9 Å exit bound against HeDFT. Every law gets a folder with one run per
+case and the diagnostic figures:
+
+```
+data/runs/calibration/<law>/18A/   <law>/9A/   <law>/figures/
+```
+
+The runs use fixed mass m = I⁺ + 21 He, no noise, N = 50, 30 ps and the
+3.5 Å gate (`scripts/calibration_runs.py`).
+
 **Settings.**
-- `RUN_SET = "thesis"` (default) makes the five runs of the calibration figures.
-- `RUN_SET = "custom"` makes one run of your own: `CASE` `"9A"` or `"18A"`,
-  `LAW` `"LQ"`, `"LQ_eff"` or `"CC"`, or a ridge point via `RIDGE_C`.
+- `RUN_SET = "thesis"` (default) makes the runs of the calibration figures:
+  - `LQ`, `LQ_eff` and `CC`, each with `18A` and `9A`;
+  - `LQ_stuck/18A`, LQ at the TDDFT binding 0.308 eV, where the ion is
+    trapped.
+- `RUN_SET = "custom"` makes both cases of a law of your own in
+  `calibration/custom/<RUN_NAME>`:
+  - the law: `BASE_LAW`, plus `COEFF_OVERRIDES`; or a law of your own with
+    `DRAG_FORM` and `DRAG_COEFFS`; or a ridge point via `RIDGE_C`;
+  - `ION_BINDING_EV`, `DRAG_GATE_STEEPNESS_A`, `MASS_AMU`, `N`, `SEED`,
+    `ION_TIME_PS` and `CASES_TO_RUN`.
 
-**Thesis runs** (`scripts/calibration_runs.py`): fixed mass m = I⁺ + 21 He, no noise.
-- `calibration_18A_LQ`, `calibration_18A_LQ_stuck`;
-- `calibration_9A_LQ`, `calibration_9A_LQ_eff`, `calibration_9A_CC`.
+  A law whose coefficients you set is stored as `drag_bundle = "custom"`, as
+  in [custom_run.md](custom_run.md). With every setting at its default, the
+  pair is the thesis pair of LQ.
 
-Score a custom run with `scripts/post_processing/diagnostics/plot_hedft_comparison.py`.
+**What it does.**
+1. It makes the runs.
+2. It writes to `<law>/figures/`, per case: the distance + speed figure, the
+   force + energy figure and the kinetic-energy figure against HeDFT, the
+   ensemble-mean series, and one `scores.csv` with a row per case. These
+   are the outputs of `scripts/post_processing/diagnostics/plot_hedft_comparison.py`.
+   To redraw a law folder, set that script's `LAW_DIR` and run it.
+
+A settings error stops the custom mode with one `[calibration]` line, before
+anything is written.
 
 ### `scripts/run_thesis_figures.py`: all figures and tables
 
@@ -125,10 +152,9 @@ model lets you vary. The full guide, every setting and examples:
 **Settings.**
 - `BASE_LAW`: `"LQ"`, `"LQ_eff"` or `"CC"`, the thesis model the run starts
   from.
-- `LAW_SOURCE`:
-  - `"thesis"` keeps the base law's drag (single coefficients through
-    `COEFF_OVERRIDES`);
-  - `"custom"` uses `DRAG_FORM` and `DRAG_COEFFS`.
+- The drag law: `BASE_LAW`'s own, single coefficients replaced through
+  `COEFF_OVERRIDES`, or a law of your own when `DRAG_FORM` and `DRAG_COEFFS`
+  are set (not together with `COEFF_OVERRIDES`).
 - About 30 named settings in groups: drag gate, ion binding and birth
   energy, mass model, ion internal energy, detection stage, source and
   geometry. `None` keeps the base law's value. `OVERRIDES` sets any other

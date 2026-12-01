@@ -46,7 +46,7 @@ Point `RUN_DIR` at a finished run.
 | Script | What it shows | Default run | Output |
 |---|---|---|---|
 | `plot_detection_summary` | every in-scope panel of the **detected** ensemble (`detection.npz`) in one PDF, plus the ion energy budget; the summary for biphasic runs, including pooled containers | `LQ_N6000` | `<run>/figures/detection_summary.pdf` + PNGs |
-| `plot_hedft_comparison` | scores a deterministic, fixed-`m_eff` drag run against the HeDFT/TDDFT reference inside the extraction window (the calibration step), and plots the full trajectory | `calibration_18A_LQ` | printed scores, on screen |
+| `plot_hedft_comparison` | scores the calibration runs of one law folder (its 18 Å and 9 Å runs) against the HeDFT/TDDFT reference inside the extraction window (the calibration step), and draws the full trajectories, forces and kinetic energies | `data/runs/calibration/<law>` (`LAW_DIR`) | `<law>/figures/`: PNGs, mean series, `scores.csv`; called by `gen_calibration_runs.py` |
 
 `plot_detection_summary` is drawn in the thesis style (`common/thesis_style`)
 at the thesis text width; colour maps are embedded as images in the PDF.
