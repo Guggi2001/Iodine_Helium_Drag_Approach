@@ -103,7 +103,7 @@ runs that stored one still load, but only at the option's inert value
 
 ## Known gaps
 
-- **Table copies.** `scripts/run_thesis_figures.py` removes the old table
+- **Table copies.** `scripts/make_thesis_figures.py` removes the old table
   copies under `data/figures_regenerated/tables/` even when `SCRIPTS` selects
   only figure scripts, which do not write them again. Changing this would
   change the driver's behaviour, so it was left as is.

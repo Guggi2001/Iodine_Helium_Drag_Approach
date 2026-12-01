@@ -9,7 +9,7 @@ file and takes no command-line arguments. Run them from the project folder
 python scripts/gen_thesis_laws.py
 python scripts/gen_legacy_runs.py
 python scripts/gen_calibration_runs.py
-python scripts/run_thesis_figures.py
+python scripts/make_thesis_figures.py
 ```
 
 The defaults make the thesis runs. Each generator skips a run directory that
@@ -116,7 +116,7 @@ The runs use fixed mass m = I⁺ + 21 He, no noise, N = 50, 30 ps and the
 A settings error stops the custom mode with one `[calibration]` line, before
 anything is written.
 
-### `scripts/run_thesis_figures.py`: all figures and tables
+### `scripts/make_thesis_figures.py`: all figures and tables
 
 **Settings.**
 - `SCRIPTS`: `"all"`, or a list of script names without `.py`.

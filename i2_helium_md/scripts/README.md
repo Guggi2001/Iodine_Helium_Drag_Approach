@@ -17,7 +17,7 @@ another model, and never overwrites a file.
 | `gen_thesis_laws.py` | the thesis laws LQ, LQ_eff and CC: six members each, pooled and scored | `data/runs/<law>_N6000/` | [reproduce.md](../docs/reproduce.md) |
 | `gen_legacy_runs.py` | the legacy hard-sphere runs behind the legacy figures, or one run of your own | `data/runs/<name>/` | [reproduce.md](../docs/reproduce.md) |
 | `gen_calibration_runs.py` | calibrates a drag law, the thesis laws or one of your own: 18 Å against TDDFT, the 9 Å exit bound against HeDFT, with diagnostic figures | `data/runs/calibration/<law>/` | [reproduce.md](../docs/reproduce.md), [calibration.md](../docs/calibration.md) |
-| `run_thesis_figures.py` | redraws every thesis figure and table and compares them with the committed ones | its `OUTPUT_ROOT` | [reproduce.md](../docs/reproduce.md) |
+| `make_thesis_figures.py` | redraws every thesis figure and table and compares them with the committed ones | its `OUTPUT_ROOT` | [reproduce.md](../docs/reproduce.md) |
 | `gen_custom_run.py` | one production run of a drag law or parameters of your own, plus its detection summary | `data/runs/custom/<RUN_NAME>/` | [custom_run.md](../docs/custom_run.md) |
 
 The first four, in that order, regenerate everything the thesis shows.

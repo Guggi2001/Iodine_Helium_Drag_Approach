@@ -12,7 +12,7 @@ Every script is configured by the constants at its top (`RUN_DIR`, `OUT_DIR`,
 python scripts/post_processing/legacy_diagnostics/plot_run_summary.py
 ```
 
-| Folder | What it is for | Run by `scripts/run_thesis_figures.py` |
+| Folder | What it is for | Run by `scripts/make_thesis_figures.py` |
 |---|---|---|
 | `thesis/` | the submitted thesis figures and tables | yes |
 | `diagnostics/` | looking at one run of your own, any model | no |
@@ -23,7 +23,7 @@ python scripts/post_processing/legacy_diagnostics/plot_run_summary.py
 
 Which figure each script draws, and from which run, is the table in
 [data/figures/README.md](../../data/figures/README.md). All write under
-`data/figures/`. `run_thesis_figures.py` redraws them and compares them with
+`data/figures/`. `make_thesis_figures.py` redraws them and compares them with
 the committed ones.
 
 | Script | Thesis part |

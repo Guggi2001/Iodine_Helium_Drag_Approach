@@ -1,6 +1,6 @@
 """Draw all thesis figures and tables and compare them with the committed ones.
 
-Set the options below, then: ``python scripts/run_thesis_figures.py``.
+Set the options below, then: ``python scripts/make_thesis_figures.py``.
 
 Needs the runs of ``gen_thesis_laws.py``, ``gen_legacy_runs.py`` and ``gen_calibration_runs.py``. The
 figure scripts are the ones in ``data/figures/README.md``; they write in place, so

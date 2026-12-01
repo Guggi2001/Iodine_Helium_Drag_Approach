@@ -2,7 +2,7 @@
 
 On another machine or numpy version a rerun may differ in rounding, so a figure
 script prints the differences and still draws. ``tests/test_thesis_anchors.py``
-holds the exact checks; ``run_thesis_figures.py`` collects the printed lines.
+holds the exact checks; ``make_thesis_figures.py`` collects the printed lines.
 """
 
 from __future__ import annotations

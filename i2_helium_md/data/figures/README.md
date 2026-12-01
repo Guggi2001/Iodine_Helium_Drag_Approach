@@ -14,7 +14,7 @@ Shared style (fonts, colours, text width, printed law names):
 Inputs under `data/runs/` are not in git. Make them first: the laws with
 `scripts/gen_thesis_laws.py`, the legacy hard-sphere runs with
 `scripts/gen_legacy_runs.py`, the calibration runs with `scripts/gen_calibration_runs.py`.
-`scripts/run_thesis_figures.py` then draws every
+`scripts/make_thesis_figures.py` then draws every
 figure into `data/figures_regenerated/` and compares it with the one here. The legacy
 runs behind `thesis_legacy/` were unseeded, so those figures agree statistically only.
 Figures marked *committed data* need only files in this repo.
