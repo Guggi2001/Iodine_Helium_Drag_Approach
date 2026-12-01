@@ -240,9 +240,39 @@ def test_shed_timing(law):
                             for name in calibration_runs()),
                     reason="calibration runs not on disk")
 def test_calibration_thesis():
-    runs18, _ = calibration_scores.run_18a()
+    runs18 = calibration_scores.run_18a()
     runs9, _ = calibration_scores.run_9a()
     assert calibration_scores.anchor_differences(runs18, runs9) == []
+
+
+@pytest.mark.skipif(not all((CALIBRATION_ROOT / name / "ion.npz").is_file()
+                            for name in calibration_runs()),
+                    reason="calibration runs not on disk")
+def test_stored_18a_runs_reproduce_the_committed_csvs():
+    """The stored 18 A runs, scored over 20 ps, give the committed series and
+    scores exactly: the values as the CSVs write them (repr of the float)."""
+    runs18 = calibration_scores.run_18a()
+    out = calibration_scores.OUT_DIR
+    stem = calibration_scores.STEM
+    with open(out / f"{stem}_series.csv", newline="", encoding="utf-8") as fh:
+        committed = [r for r in csv.DictReader(fh) if r["case"] == "18A"]
+    rows = [{"case": "18A", "law": label, "time_ps": str(t), "mean_speed_Aps": str(v)}
+            for label, d in runs18.items() for t, v in zip(d["t"], d["v"])]
+    assert rows == committed
+    with open(out / f"{stem}_scores.csv", newline="", encoding="utf-8") as fh:
+        scores = {r["law"]: r for r in csv.DictReader(fh)}
+    for label, d in runs18.items():
+        assert (str(d["rmse"]), str(d["escape"])) == (scores[label]["rmse_18A_Aps"],
+                                                      scores[label]["escape_18A"])
+
+
+@pytest.mark.skipif(not all((CALIBRATION_ROOT / name / "ion.npz").is_file()
+                            for name in calibration_runs()),
+                    reason="calibration runs not on disk")
+def test_a_stored_18a_run_shorter_than_the_scored_length_is_refused(monkeypatch):
+    monkeypatch.setattr(calibration_scores, "SCORE_STEPS", 10**6)
+    with pytest.raises(ValueError, match="fewer than"):
+        calibration_scores.run_18a()
 
 
 def test_calibration_law_comparison_figure():

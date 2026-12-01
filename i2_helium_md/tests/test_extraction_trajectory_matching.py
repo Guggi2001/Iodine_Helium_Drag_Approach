@@ -301,3 +301,32 @@ class TestRealWiring:
 
     def test_e_bind_upper_bound_is_the_static_solvation_energy(self):
         assert E_BIND_STATIC_EV == 0.308
+
+
+class TestEscapeFraction:
+    """``_escape_fraction``: escaped = depth > 2 * well reach and moving outward."""
+
+    @staticmethod
+    def _ion():
+        # Two ions on +x, droplet radius 10 A, well reach 1 A (escape beyond depth 2 A).
+        # Ion 0 escapes at step 1 and falls back inside at step 2; ion 1 is out and
+        # moving outward at every step but step 0.
+        x = np.array([[11.0, 13.0, 11.0],
+                      [11.0, 13.0, 14.0]])
+        vx = np.array([[1.0, 1.0, -1.0],
+                       [1.0, 1.0, 1.0]])
+        zeros = np.zeros_like(x)
+        return SimpleNamespace(positions_x=x, positions_y=zeros, positions_z=zeros,
+                               velocities_x=vx, velocities_y=zeros, velocities_z=zeros,
+                               droplet_radii_angstrom=np.array([10.0, 10.0]))
+
+    def test_default_is_the_final_stored_step(self):
+        from i2_helium_md.extraction.trajectory_matching import _escape_fraction
+        assert _escape_fraction(self._ion(), 1.0) == 0.5
+
+    def test_step_picks_the_scored_step(self):
+        from i2_helium_md.extraction.trajectory_matching import _escape_fraction
+        ion = self._ion()
+        assert _escape_fraction(ion, 1.0, step=1) == 1.0
+        assert _escape_fraction(ion, 1.0, step=0) == 0.0
+        assert _escape_fraction(ion, 1.0, step=2) == _escape_fraction(ion, 1.0)

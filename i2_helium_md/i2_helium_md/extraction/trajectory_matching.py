@@ -190,22 +190,27 @@ def build_case_setup(
     )
 
 
-def _escape_fraction(ion: IonCheckpoint, well_reach_A: float) -> float:
-    """Fraction of ions (all 2N) escaped at the final stored step.
+def _escape_fraction(ion: IonCheckpoint, well_reach_A: float, *, step: int = -1) -> float:
+    """Fraction of ions (all 2N) escaped at stored step ``step``.
 
-    Escaped: final depth ``r - R_droplet`` exceeds ``+2 * well_reach_A``
+    Escaped: depth ``r - R_droplet`` at that step exceeds ``+2 * well_reach_A``
     (past the solvation well, whose reach is ``potential_steepness``) with
     non-negative radial velocity. The criterion is tied to the *potential*
     width, not the density/drag-gate width: with a sharp density gate an ion
     can sit outside the drag zone yet still inside the well (the stamp refit).
     A trapped ensemble (R(t) reversing inside the well) scores ~0.
+
+    ``step`` indexes the time axis like a numpy index; the default ``-1`` is
+    the final stored step (the objective's run ends at the scoring length).
+    A longer stored run is scored at the objective's length by passing its
+    last step index (``calibration_scores``).
     """
-    px = ion.positions_x[:, -1]
-    py = ion.positions_y[:, -1]
-    pz = ion.positions_z[:, -1]
-    vx = ion.velocities_x[:, -1]
-    vy = ion.velocities_y[:, -1]
-    vz = ion.velocities_z[:, -1]
+    px = ion.positions_x[:, step]
+    py = ion.positions_y[:, step]
+    pz = ion.positions_z[:, step]
+    vx = ion.velocities_x[:, step]
+    vy = ion.velocities_y[:, step]
+    vz = ion.velocities_z[:, step]
     r = np.sqrt(px * px + py * py + pz * pz)
     depth = r - np.asarray(ion.droplet_radii_angstrom, dtype=float)
     with np.errstate(invalid="ignore", divide="ignore"):
