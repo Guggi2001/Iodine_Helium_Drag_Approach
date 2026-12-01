@@ -27,7 +27,7 @@ against the committed thesis tables; those belong to the thesis scripts):
 * ``section_exit_vs_detection`` and ``section_shed_timing`` --
   ``g13_exit_vs_detection`` and ``g13_shed_timing``
   (``thesis/tier2_g13_shed_timing``). Need ``co_moving`` sheds; the
-  identity checks of ``read_member`` run on every run read, and a failed
+  identity checks of ``read_run_arrays`` run on every run read, and a failed
   check skips both pages with its message.
 * ``section_anisotropy`` -- ``b2_5_anisotropy``
   (``thesis/tier2_anisotropy_figure``): beta per fragment vs experiment.
@@ -165,7 +165,7 @@ def section_ke_ratio(read, ked_ref) -> plt.Figure:
 
 #: Artifacts the chord map reads per run (birth points: ``emission_chords``).
 CHORD_ARTIFACTS: tuple[str, ...] = ("detection.npz", "neutral.npz")
-#: Artifacts the g13 read (``tier2_g13_shed_timing.read_member``) needs per run.
+#: Artifacts the g13 read (``tier2_g13_shed_timing.read_run_arrays``) needs per run.
 SHED_ARTIFACTS: tuple[str, ...] = ("detection.npz", "neutral.npz", "ion.npz",
                                    "stage1_events.npz")
 
@@ -244,7 +244,7 @@ def shed_read(run_dir: Path) -> tuple:
     """The g13 read of the run: ``(LawRead, t_handover_ps, t_detect_ps)``.
 
     Raises ``_SectionSkipped`` without the artifacts, for a run whose sheds
-    are not ``co_moving``, or when an identity check of ``read_member``
+    are not ``co_moving``, or when an identity check of ``read_run_arrays``
     fails (its message is kept).
     """
     run_dir = require_artifacts(run_dir, SHED_ARTIFACTS)

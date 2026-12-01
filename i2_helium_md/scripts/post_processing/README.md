@@ -68,7 +68,7 @@ needs `neutral.npz` and the g13 pages also `ion.npz` and `stage1_events.npz`,
 which every member and every merged pool holds; for `B2_N6000` these
 pages are the thesis figures. A run without them (a detection-only pool)
 skips them. The g13 pages also skip, with the reason printed, for sheds other
-than `co_moving` and when an identity check of `read_member` fails. The VMI,
+than `co_moving` and when an identity check of `read_run_arrays` fails. The VMI,
 polar and cov pages stay as diagnostics for further work.
 
 The one MD-window section of `plot_detection_summary` is the **ion energy

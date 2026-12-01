@@ -307,6 +307,27 @@ def test_members_are_removed_only_after_a_verified_pool(two_members, tmp_path, m
     assert not (tmp_path / "pool2" / POOL_MANIFEST).exists()   # unverified pool stays incomplete
 
 
+def test_a_member_whose_delete_fails_is_left_only_under_the_removing_name(
+        two_members, tmp_path, monkeypatch):
+    """A delete that fails part-way (a Windows lock) must not leave a
+    half-removed member under its member name: the member is renamed to
+    ``<name>.removing`` before the delete, and the error is raised."""
+    members = _copies(two_members, tmp_path)
+    real_rmtree = shutil.rmtree
+    def locked(path, *args, **kwargs):
+        (Path(path) / "ion.npz").unlink()         # part of the tree is gone ...
+        raise PermissionError("injected lock")    # ... then a file is locked
+    monkeypatch.setattr(battery.shutil, "rmtree", locked)
+    with pytest.raises(PermissionError, match="injected lock"):
+        pool_battery(members, tmp_path / "pool", keep_members=False)
+    first = members[0]
+    assert not first.exists()
+    assert first.with_name(first.name + battery.REMOVING_SUFFIX).is_dir()
+    assert members[1].is_dir()                    # not reached; whole under its name
+    assert (tmp_path / "pool" / POOL_MANIFEST).is_file()   # the pool itself is complete
+    monkeypatch.setattr(battery.shutil, "rmtree", real_rmtree)
+
+
 def test_members_beside_a_complete_pool_are_left_alone(two_members, tmp_path):
     """Spec: a pool complete before this call is skipped and its members are
     not removed (they were not verified against it in this call)."""

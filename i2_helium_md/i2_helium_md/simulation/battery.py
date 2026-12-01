@@ -556,9 +556,24 @@ def pool_battery(run_dirs: list[Path], out_dir: Path, *, keep_members: bool = Tr
     print(f"[{out_dir.name}] pooled {len(run_dirs)} members", flush=True)
     if not keep_members:
         for run_dir in run_dirs:
-            shutil.rmtree(run_dir)
+            _remove_member(run_dir)
             print(f"[{out_dir.name}] removed member {run_dir.name}", flush=True)
     return out_dir
+
+
+#: Suffix a member directory gets before it is deleted.
+REMOVING_SUFFIX = ".removing"
+
+
+def _remove_member(run_dir: Path) -> None:
+    """Delete a pooled member: rename it to ``<name>.removing`` first, then
+    delete that. A failed rename (e.g. a Windows lock) leaves the member
+    whole under its name; a delete that fails part-way leaves only the
+    ``.removing`` directory, which no code reads as a member. Raises the
+    ``OSError`` of either step."""
+    doomed = run_dir.with_name(run_dir.name + REMOVING_SUFFIX)
+    run_dir.rename(doomed)
+    shutil.rmtree(doomed)
 
 
 @contextmanager
@@ -588,7 +603,9 @@ def _require_same_detection(out_dir: Path, pooled: DetectionResult) -> None:
 def _write_merged(run_dirs: list[Path], seeds: list, out_dir: Path) -> None:
     """Merge and write neutral.npz, ion.npz and stage1_events.npz, verify the
     pool against the members, then write the manifest (last: a pool without
-    it is incomplete). One artifact's members in memory at a time."""
+    it is incomplete). One artifact at a time, but for ``ion.npz`` the
+    members and the merged checkpoint are in memory together: the peak, about
+    9 GB for six thesis members (the merged one is about 4.5 GB loaded)."""
     run = RunDirectory(out_dir)
     run.save_neutral(merge_neutral([RunDirectory(d).load_neutral() for d in run_dirs]))
     ions = [RunDirectory(d).load_ion() for d in run_dirs]

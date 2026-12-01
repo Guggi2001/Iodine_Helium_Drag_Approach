@@ -78,7 +78,8 @@ def test_expand():
 
 
 def test_readme_names_are_found():
-    assert {"B2_N6000", "B2_N1000_s6", "legacy_droplet_N20000"} <= named_runs(README)
+    # the README names pools, not members (s1…s6 expansion: test_expand)
+    assert {"B2_N6000", "h405_N6000", "legacy_droplet_N20000"} <= named_runs(README)
 
 
 @pytest.mark.parametrize("item", ["data/figures/README.md", *SECTION7_DOCS, *kept_scripts()])

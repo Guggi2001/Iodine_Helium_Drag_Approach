@@ -386,7 +386,7 @@ def ke_readouts(rd: Path, ion, det, je: np.ndarray, scored: np.ndarray) -> dict[
             "v_exit": speed(v_ex), "v_h": speed(v_h), "v_det": speed(v_d)}
 
 
-def read_member(rd: Path) -> dict[str, np.ndarray]:
+def read_run_arrays(rd: Path) -> dict[str, np.ndarray]:
     """Per-ion and per-shed arrays of one run directory (anchors checked here)."""
     ion = RunDirectory(rd).load_ion()
     t = np.asarray(ion.time_ps, dtype=float)
@@ -466,14 +466,14 @@ def read_law(law: str) -> LawRead:
 
 
 def read_run(run_dir: Path) -> LawRead:
-    """``read_member`` of one run with the sheds of unscored ions dropped.
-    Any anchor of ``read_member`` that fails raises ``RuntimeError`` (a
+    """``read_run_arrays`` of one run with the sheds of unscored ions dropped.
+    Any anchor of ``read_run_arrays`` that fails raises ``RuntimeError`` (a
     missing artifact: ``FileNotFoundError``)."""
-    cat = read_member(run_dir)
-    keep = cat["scored"][cat["shed_ion"]]
+    arrays = read_run_arrays(run_dir)
+    keep = arrays["scored"][arrays["shed_ion"]]
     for key in ("shed_ion", "shed_t_ps", "shed_before_exit", "shed_depth_A", "shed_in_detection"):
-        cat[key] = cat[key][keep]
-    return LawRead(**cat)
+        arrays[key] = arrays[key][keep]
+    return LawRead(**arrays)
 
 
 def anchor_differences(law: str, r: LawRead) -> list[str]:

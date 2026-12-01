@@ -21,7 +21,9 @@ This module is that owner. Its one rule: **nothing here overwrites a file.**
 A run directory is run when it holds no artifact, skipped when it is complete
 and holds the same model, and refused otherwise. The only removal is that of
 member directories, after the pool they were merged into passed
-`verify_pool`, and only with `keep_members=False`.
+`verify_pool`, and only with `keep_members=False`. A member is renamed to
+`<name>.removing` before it is deleted, so a delete that fails part-way
+(a Windows lock) never leaves a half-removed member under its name.
 
 ## Position in the dependency chain
 
@@ -168,7 +170,7 @@ These are locked in by `tests/test_battery.py`:
 | Handover alignment holds for the thesis settings; another stride or a window that misses 500 ps is refused | as stated |
 | A failure stops new members and is named; started members finish; a killed worker is reported; zero workers refused | as stated |
 | The thesis pool detection is rebuilt array for array; fragment pairs stay together; `pool.json` names members, seeds and order | exact |
-| A new pool holds `POOL_ARTIFACTS` and verifies; members are kept by default, removed only after a verified merge, and left beside a pool complete before the call | as stated |
+| A new pool holds `POOL_ARTIFACTS` and verifies; members are kept by default, removed only after a verified merge (renamed to `.removing` first), and left beside a pool complete before the call | as stated |
 | A detection-only pool is refused as incomplete, untouched; a crashed pool write is refused and the members kept | as stated |
 | Every pool refusal listed above | as stated |
 | Two-stage runs hold three files, are skipped when complete and refused otherwise | as stated |
