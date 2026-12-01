@@ -268,8 +268,21 @@ def test_a_dirty_data_folder_is_refused_with_both_groups_and_the_restore_command
     modified, deleted = message.index("modified:"), message.index("deleted:")
     assert modified < message.index("data/figures/ch/a.csv") < deleted
     assert deleted < message.index("data/tables/t.csv")
-    assert "git restore data/figures data/tables" in message
+    assert "git restore --source=HEAD --staged --worktree data/figures data/tables" in message
     assert "Restore or replace the committed figures" in message
+
+
+def test_the_suggested_restore_also_undoes_a_staged_change(project):
+    (project / "data/figures/ch/a.csv").write_bytes(b"new\n")
+    subprocess.run(["git", "add", "data/figures/ch/a.csv"], cwd=project, check=True)
+    (project / "data/tables/t.csv").unlink()
+    with pytest.raises(RuntimeError) as err:
+        driver.assert_clean(project)
+    command = next(line.split(":", 1)[1].split() for line in str(err.value).splitlines()
+                   if line.startswith("To put the committed files back:"))
+    subprocess.run(command, cwd=project, check=True, capture_output=True)
+    driver.assert_clean(project)
+    assert (project / "data/figures/ch/a.csv").read_bytes() == b"old\r\n"
 
 
 def test_a_staged_deletion_and_a_changed_document_are_not_refused(project):

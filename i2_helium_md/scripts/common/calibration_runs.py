@@ -200,7 +200,7 @@ def build_drag_cfg(
     # that stamps the gate width it was extracted under brings that gate with it
     # (one ``variant`` switches bundle + gate together; the §6.5.2 guard
     # cross-checks). Unstamped bundles run at the legacy gate they were
-    # extracted under (set explicitly since the config defaults, which made the defaults None).
+    # extracted under (set explicitly, since the config defaults are None).
     gate_fields: dict[str, object] = {
         "drag_spatial_gate": LEGACY_DRAG_DEFAULTS["drag_spatial_gate"],
         "drag_gate_steepness": LEGACY_DRAG_DEFAULTS["drag_gate_steepness"],

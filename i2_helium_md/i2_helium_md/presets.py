@@ -453,7 +453,7 @@ def load_capped_cc(*, expected_m_eff_amu: float = _DRAG_M_EFF_AMU) -> DragCoeffi
 _SHARED_DRAG_BUNDLE_ID = "CC"
 
 # The unstamped CC bundle runs at the legacy gate it was extracted under (the
-# erf complement at the 14.2 A potential width). Set explicitly since the config defaults.
+# erf complement at the 14.2 A potential width). Set explicitly, since the config defaults are None.
 _LEGACY_GATE_CC = {
     "drag_bundle": _SHARED_DRAG_BUNDLE_ID,
     "drag_spatial_gate": "density_proportional",
@@ -595,7 +595,7 @@ def _with_thesis_law(
 
 
 def drag_LQ(member: str = "s1", **overrides) -> SimConfig:
-    """LQ, the thesis production law ("LQ"): the TDDFT ridge point c = 1.6 amu/A.
+    """LQ, the thesis production law: the TDDFT ridge point c = 1.6 amu/A.
 
     Parameters
     ----------
@@ -618,7 +618,7 @@ def drag_LQ(member: str = "s1", **overrides) -> SimConfig:
 def drag_LQ_eff(member: str = "s1", **overrides) -> SimConfig:
     """LQ_eff, the effective high-tail variant (a = 19.8 amu/ps, 48.2 meV well).
 
-    Not a TDDFT (Calibration) law. Arguments as :func:`drag_LQ`.
+    Not a TDDFT-calibrated law. Arguments as :func:`drag_LQ`.
     """
     coeffs = load_drag_bundle("LQ_eff", expected_m_eff_amu=_DRAG_M_EFF_AMU)
     cfg = _with_thesis_law(_thesis_battery_base(member), coeffs, "LQ_eff",

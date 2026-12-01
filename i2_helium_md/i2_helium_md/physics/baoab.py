@@ -90,8 +90,8 @@ def make_ion_baoab_step(
 
     Mirrors :func:`i2_helium_md.physics.leapfrog.make_ion_step`, including its
     call convention: ``dt`` is passed to the returned ``step`` **on each call**
-    (not bound in the factory), sourced from ``SimConfig.dt_ion`` by the ion-driver rewiring
-    driver (as ``ion_propagation_step.py`` does ``dt = cfg.dt_ion``). the ion-driver rewiring
+    (not bound in the factory), sourced from ``SimConfig.dt_ion`` by the ion
+    driver (as ``ion_propagation_step.py`` does ``dt = cfg.dt_ion``). The driver
     rebuilds this closure every step because **mass** changes under future mass
     scenarios, exactly as ``ion_propagation_step.py`` rebuilds ``make_ion_step``;
     the factory is built to support that even though calibration mass is fixed.

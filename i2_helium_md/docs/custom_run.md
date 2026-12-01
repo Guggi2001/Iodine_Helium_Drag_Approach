@@ -145,7 +145,7 @@ The thesis value is the LQ value where the laws differ.
 
 | setting | thesis | meaning |
 |---|---|---|
-| `DRAG_SPATIAL_GATE` | `"erf_independent"` | how drag fades outside the helium: also `"erf_tied"`, `"density_proportional"`, `"sharp"` |
+| `DRAG_SPATIAL_GATE` | `"erf_independent"` | how drag fades outside the helium: also `"erf_tied"`, `"density_proportional"` |
 | `DRAG_GATE_STEEPNESS_A` | 3.5 | gate width [Å] under `erf_independent` |
 
 **Ion binding and birth energy**: `ION_BINDING_EV`, `BIRTH_ENERGY_EV` (table

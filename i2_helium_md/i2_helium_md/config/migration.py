@@ -108,7 +108,7 @@ RETIRED_FIELDS: dict[str, Retired] = {
 }
 
 
-#: Their defaults before the config defaults (handover P5): every stored cfg.json without a drag
+#: Their defaults before the defaults became None (handover P5): every stored cfg.json without a drag
 #: law holds exactly these, and a stored drag run without one of the keys ran with it.
 LEGACY_DRAG_DEFAULTS: dict[str, object] = {
     "drag_form": "linear_cubic",
@@ -119,7 +119,7 @@ LEGACY_DRAG_DEFAULTS: dict[str, object] = {
 
 
 def migrate_drag_surface(payload: dict, source: object = "cfg.json") -> dict:
-    """A stored ``payload`` with the drag surface as the config defaults defaults read it.
+    """A stored ``payload`` with the drag surface read as the current defaults read it.
 
     Without coefficients, each of the four fields must hold its old default (or
     ``None``) and becomes ``None``. With coefficients, a missing key takes its

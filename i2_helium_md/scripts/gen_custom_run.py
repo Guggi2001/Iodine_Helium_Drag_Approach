@@ -78,7 +78,7 @@ DRAG_FORM: str | None = None                 # None: the base law's drag
 DRAG_COEFFS: dict[str, float] | None = None  # e.g. {"a": 15.0, "b": 0.5} with "linear_cubic"
 
 # --- Where drag acts ---------------------------------------------------------
-DRAG_SPATIAL_GATE = None     # "erf_independent" (thesis) | "erf_tied" | "density_proportional" | "sharp"
+DRAG_SPATIAL_GATE = None     # "erf_independent" (thesis) | "erf_tied" | "density_proportional"
 DRAG_GATE_STEEPNESS_A = None  # gate width [A] under erf_independent; thesis 3.5
 
 # --- Ion binding and birth energy -------------------------------------------

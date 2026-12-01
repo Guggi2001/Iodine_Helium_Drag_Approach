@@ -17,8 +17,19 @@ already holds the same finished model. It refuses a partial run, or one with a
 different model, and never overwrites a file. Running a generator twice is
 therefore safe.
 
-Runtimes are measured on the fresh-clone run of handover P6 (Task 12) and
-recorded here then.
+Runtimes from a fresh clone (16 logical cores, Windows 11, Python 3.13,
+default settings; 2026-12-01):
+
+| script | runtime |
+|---|---|
+| `gen_thesis_laws.py` | 18.5 min (18 members at 2 at a time) |
+| `gen_legacy_runs.py` | 1.6 min |
+| `gen_calibration_runs.py` | 17 s |
+| `make_thesis_figures.py` | 1.5 min |
+
+A second call of a generator finds its runs finished and takes about a second
+(`gen_calibration_runs.py` still redraws its figures). The test suite
+takes about 1 to 2 min.
 
 ## The scripts
 
@@ -32,7 +43,8 @@ recorded here then.
 - `CONCURRENCY`: members run at a time, default 2.
 - `MEMBERS_ROOT`: where the members run, default `data/runs/.members/`.
 - `KEEP_MEMBERS`: `False` (default) removes the members once their pool is
-  verified.
+  verified. A removal that fails part-way leaves `<member>.removing` under
+  `MEMBERS_ROOT`; nothing reads it, and you can delete it by hand.
 - `OVERRIDES` with a `TAG` for a variant in its own directories.
 
 **What it does.** Each law has six members, s1–s6, with fixed seeds
@@ -143,7 +155,8 @@ differs. A figure that only differs is not a failure.
 **Restore or replace the committed figures.** The driver never replaces a
 committed file, and it refuses to start while a tracked file under `data/`
 differs from git.
-1. Changed or deleted by accident: `git restore data/figures data/tables`
+1. Changed or deleted by accident:
+   `git restore --source=HEAD --staged --worktree data/figures data/tables`
    brings back the exact submitted files, including the unseeded
    `thesis_legacy` figures that no rerun reproduces.
 2. A deliberate new version: run that figure's script directly (it writes in

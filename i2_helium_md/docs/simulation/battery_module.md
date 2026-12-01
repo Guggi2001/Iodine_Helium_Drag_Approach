@@ -140,7 +140,9 @@ their source in all four files, both fragments and their event rows; the
 merged event log replays the merged `n_shell` at every stored column; and the
 5-term ledger at the `ion.npz` end equals the detected one within 1e-9 eV
 per molecule (`STAGE_BOUNDARY_TOL_EV`). `pool.json` is written only after
-that, and the analyses read a pool only when it holds `pool.json`. A refused
+that. The thesis panels, the chord map and the shed timing read a pool only
+when it holds `pool.json`; the other analyses read its `detection.npz`
+directly. A refused
 merge or a failed verification removes the files this call wrote, so the
 directory is as before, empty; the members stay. A killed process leaves its `.running` lock and the next
 call refuses until the directory is cleaned up. The merge holds the members' and the merged `ion.npz` in memory (about 9 GB for

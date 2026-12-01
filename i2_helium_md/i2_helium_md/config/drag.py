@@ -116,10 +116,10 @@ def drag_gate_steepness(cfg: "SimConfig") -> float:
     (The production helium-density gate is the *pickup* occupancy gate, a
     separate erf-complement surface-density quantity -- **not** a promotion of
     the drag gate to ``density_proportional``; the
-    the helium-density gate reuses this resolver's steepness so the two share one
+    helium-density gate reuses this resolver's steepness so the two share one
     surface.) The discarded ``sharp`` boolean gate has no
     continuous implementation in ``physics/drag.py`` and is rejected here; so is
-    a config without a drag law (``drag_spatial_gate=None``, the config defaults default).
+    a config without a drag law (``drag_spatial_gate=None``, the default).
 
     Lives in the config layer (pure cfg logic) so the §6.5.2 gate-pairing guard
     can use it; ``simulation.ion`` re-exports it for the existing importers.
@@ -161,14 +161,14 @@ def check_drag_config(cfg: "SimConfig") -> None:
 
     A separate, unit-testable function called from :meth:`SimConfig.validate`.
 
-    First the config defaults all-or-nothing rule: without coefficients every field of
+    First the all-or-nothing rule of the config defaults: without coefficients every field of
     :data:`DRAG_SURFACE_FIELDS` must be ``None`` (the default -- no default
     implies a drag law); with coefficients all four must be set. Then an
     unrecognised ``drag_form`` / ``drag_bundle`` is rejected (``Literal`` is not
     runtime-enforced).
 
     When coefficients are present, ``coeffs.form`` must equal ``cfg.drag_form`` (the
-    The ion stepper builds from ``cfg.drag_form`` while consuming ``coeffs``, so
+    ion stepper builds from ``cfg.drag_form`` while consuming ``coeffs``, so
     they must name the same form), then:
 
     1. **Per-form dissipativity (§3.3, relaxed per docs/calibration.md (Calibration ridge))** -- the
@@ -249,7 +249,7 @@ def check_drag_config(cfg: "SimConfig") -> None:
     _reject_unknown_enum(cfg.drag_form, _KNOWN_DRAG_FORMS, field="drag_form")
     _reject_unknown_enum(cfg.drag_bundle, _KNOWN_DRAG_BUNDLES, field="drag_bundle")
 
-    # The stepper (ion-driver rewiring) builds from cfg.drag_form while consuming coeffs, so
+    # The ion stepper builds from cfg.drag_form while consuming coeffs, so
     # the two must name the same form.
     if coeffs.form != cfg.drag_form:
         raise ValueError(

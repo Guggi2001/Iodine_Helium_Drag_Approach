@@ -25,7 +25,7 @@ tracked files under data/ differ from git:
     data/figures/thesis_x/a.png
   deleted:
     data/tables/b.csv
-To put the committed files back:  git restore data/figures data/tables
+To put the committed files back:  git restore --source=HEAD --staged --worktree data/figures data/tables
 To keep new versions: commit them first (docs/reproduce.md, "Restore or replace
 the committed figures").
 ```
@@ -39,7 +39,7 @@ the committed figures").
 
 New short subsection "Restore or replace the committed figures":
 
-1. Changed or corrupted by accident: `git restore data/figures data/tables`
+1. Changed or corrupted by accident: `git restore --source=HEAD --staged --worktree data/figures data/tables`
    brings back the exact submitted files, including the unseeded
    `thesis_legacy` ones that no rerun reproduces.
 2. Deliberate new versions: run the single figure script directly (it writes
@@ -54,7 +54,7 @@ deliberate step, and the legacy files would always differ.
 `tests/test_make_thesis_figures.py`, on the existing temporary-repo fixture:
 
 - a modified and a deleted tracked file: `RuntimeError` whose message lists
-  each path under its group and contains `git restore data/figures data/tables`;
+  each path under its group and contains `git restore --source=HEAD --staged --worktree data/figures data/tables`, and running the printed command also undoes a staged change (review fix);
 - a staged deletion only: no error (today's behavior, now pinned);
 - a modified `*.md`: no error (pinned).
 

@@ -119,7 +119,7 @@ def assert_clean(root: Path, subdir: str = "data") -> None:
                       for group, paths in groups.items() if paths)
     raise RuntimeError(
         f"tracked files under {subdir}/ differ from git:\n{listing}"
-        f"To put the committed files back:  git restore {restore}\n"
+        f"To put the committed files back:  git restore --source=HEAD --staged --worktree {restore}\n"
         "To keep new versions: commit them first (docs/reproduce.md, "
         '"Restore or replace the committed figures").')
 

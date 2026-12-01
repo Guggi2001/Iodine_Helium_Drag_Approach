@@ -355,8 +355,9 @@ def _load_inputs(run_dir: Path):
     if not det_path.exists():
         raise FileNotFoundError(
             f"{det_path} not found — plot_detection_summary.py renders the "
-            "detection-stage ensemble and has no legacy mode; for a run "
-            "without a detection stage use plot_run_summary.py."
+            "detection-stage ensemble and has no legacy mode. A fixed-mass run "
+            "has its summary in legacy_diagnostics/plot_run_summary.py; a "
+            "biphasic run with the detection stage off has no summary."
         )
     det = load_detection_result(det_path)
     read = read_production_detection(det, label=run_dir.name)

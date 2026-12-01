@@ -134,7 +134,7 @@ class SimConfig:
     # for the field -> activating-slice table.
     # ------------------------------------------------------------------
     # -- calibration-live (read by the guard now and/or the ion-driver rewiring stepper) --
-    # The config defaults: no default implies a drag law. The coefficients and the four drag
+    # No default implies a drag law. The coefficients and the four drag
     # fields (DRAG_SURFACE_FIELDS) are set together or not at all.
     drag_form: Optional[DragForm] = None                  # guard + the ion-driver rewiring build
     drag_coefficients: Optional[DragCoefficients] = None  # guard + the ion-driver rewiring gamma
