@@ -50,10 +50,10 @@ Figures marked *committed data* need only files in this repo.
 | [`laws_3_ked_shapes_h405.png`](thesis_results_discussion/laws_3_ked_shapes_h405.png) | [`tier2_law_comparison_figure.py`](../../scripts/post_processing/thesis/tier2_law_comparison_figure.py) | `data/runs/{B2,h405}_N6000` |
 | [`laws_4_size_with_bare_lq.png`](thesis_results_discussion/laws_4_size_with_bare_lq.png) | [`tier2_law_comparison_figure.py`](../../scripts/post_processing/thesis/tier2_law_comparison_figure.py) | `data/runs/B2_N6000` |
 | [`laws_5_ked_n012_lq.png`](thesis_results_discussion/laws_5_ked_n012_lq.png) | [`tier2_law_comparison_figure.py`](../../scripts/post_processing/thesis/tier2_law_comparison_figure.py) | `data/runs/B2_N6000` |
-| [`g13_shed_timing.png`](thesis_results_discussion/g13_shed_timing.png) | [`tier2_g13_shed_timing.py`](../../scripts/post_processing/thesis/tier2_g13_shed_timing.py) | `data/runs/{law}_N1000_s1…s6` |
-| [`g13_exit_vs_detection.png`](thesis_results_discussion/g13_exit_vs_detection.png) | [`tier2_g13_shed_timing.py`](../../scripts/post_processing/thesis/tier2_g13_shed_timing.py) | `data/runs/{law}_N1000_s1…s6` |
-| [`g6_chord_map_b2_only.jpg`](thesis_results_discussion/g6_chord_map_b2_only.jpg) | [`tier2_g6_chord_map.py`](../../scripts/post_processing/thesis/tier2_g6_chord_map.py) | `data/runs/B2_N1000_s1…s6` |
-| [`g6_chord_map_with_h405.jpg`](thesis_results_discussion/g6_chord_map_with_h405.jpg) | [`tier2_g6_chord_map.py`](../../scripts/post_processing/thesis/tier2_g6_chord_map.py) | `data/runs/{B2,h405}_N1000_s1…s6` |
+| [`g13_shed_timing.png`](thesis_results_discussion/g13_shed_timing.png) | [`tier2_g13_shed_timing.py`](../../scripts/post_processing/thesis/tier2_g13_shed_timing.py) | `data/runs/{B2,B3,h405}_N6000` |
+| [`g13_exit_vs_detection.png`](thesis_results_discussion/g13_exit_vs_detection.png) | [`tier2_g13_shed_timing.py`](../../scripts/post_processing/thesis/tier2_g13_shed_timing.py) | `data/runs/{B2,B3,h405}_N6000` |
+| [`g6_chord_map_b2_only.jpg`](thesis_results_discussion/g6_chord_map_b2_only.jpg) | [`tier2_g6_chord_map.py`](../../scripts/post_processing/thesis/tier2_g6_chord_map.py) | `data/runs/B2_N6000` |
+| [`g6_chord_map_with_h405.jpg`](thesis_results_discussion/g6_chord_map_with_h405.jpg) | [`tier2_g6_chord_map.py`](../../scripts/post_processing/thesis/tier2_g6_chord_map.py) | `data/runs/{B2,h405}_N6000` |
 | [`tier2_B2_B3.png`](thesis_results_discussion/tier2_B2_B3.png) | [`tier0_law_figure.py`](../../scripts/post_processing/thesis/tier0_law_figure.py) | Committed data |
 | [`tier2_B2_h405.png`](thesis_results_discussion/tier2_B2_h405.png) | [`tier0_law_figure.py`](../../scripts/post_processing/thesis/tier0_law_figure.py) | Committed data |
 
