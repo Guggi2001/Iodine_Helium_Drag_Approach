@@ -25,6 +25,7 @@ from i2_helium_md.simulation.battery import (
     POOL_ARTIFACTS,
     POOL_MANIFEST,
     RunDirectoryMismatch,
+    ion_storage_budget_bytes,
     pool_battery,
     pool_members,
     run_battery,
@@ -32,6 +33,7 @@ from i2_helium_md.simulation.battery import (
     verify_handover_alignment,
 )
 from i2_helium_md.simulation.detection_stage import DetectionResult, load_detection_result
+from i2_helium_md.simulation.ion import _decide_stride_ion
 from i2_helium_md.simulation.pooling import PoolMergeError, verify_pool
 from i2_helium_md.simulation.run_directory import RunDirectory
 
@@ -173,9 +175,31 @@ def test_thesis_handover_alignment():
     assert verify_handover_alignment(drag_LQ()) == (50001, 16)
 
 
+@pytest.mark.parametrize("n", [1, 20, 500, 750, 938, 1000, 2000, 6000])
+def test_every_ensemble_size_stores_at_the_thesis_stride(n):
+    """The ion budget scales with N, so 3126 columns and stride 16 at every N."""
+    assert verify_handover_alignment(drag_LQ(num_molecules=n)) == (50001, 16)
+    assert _decide_stride_ion(n, 50001, ion_storage_budget_bytes(n)) == (16, 3126)
+
+
+def test_budget_at_n1000_is_the_former_fixed_budget():
+    # The constant of the thesis members (15 arrays of 2N columns, float64,
+    # 3126 columns at N = 1000): their storage is unchanged.
+    assert ion_storage_budget_bytes(1000) == 15 * 2 * 1000 * 8 * 3126
+
+
+@pytest.mark.parametrize("n, steps", [(20, 101), (20, 201), (4, 51)])
+def test_smoke_runs_still_store_every_step(n, steps):
+    """A smoke window fits the budget, as it did under the fixed budget."""
+    former = 15 * 2 * 1000 * 8 * 3126
+    assert (_decide_stride_ion(n, steps, ion_storage_budget_bytes(n))
+            == _decide_stride_ion(n, steps, former) == (1, steps))
+
+
 def test_handover_alignment_refuses_another_stride():
-    with pytest.raises(ValueError, match="stride"):
-        verify_handover_alignment(drag_LQ(num_molecules=500))
+    # dt_ion = 0.02 ps: last step 25000 at 500 ps, but stride 8.
+    with pytest.raises(ValueError, match="stride 8"):
+        verify_handover_alignment(drag_LQ(dt_ion=0.02, ion_simulation_time=500.01))
 
 
 # --- run_battery -------------------------------------------------------------

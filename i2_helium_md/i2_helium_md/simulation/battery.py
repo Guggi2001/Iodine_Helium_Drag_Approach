@@ -52,8 +52,30 @@ T_HANDOVER_PS = 500.0
 #: Thesis storage stride; it divides the last step id 50000, so the last stored
 #: column is the final state at ``T_HANDOVER_PS``.
 STORAGE_STRIDE = 16
-#: Ion-checkpoint budget [bytes]: 3126 stored columns at N = 1000 give that stride.
-MAX_BYTES_ION = _NUM_2N_T_ARRAYS_ION * 2 * 1000 * 8 * 3126
+#: Stored ion columns of a member: of the 50 001 steps to the handover they keep
+#: every ``STORAGE_STRIDE``-th.
+STORED_ION_COLUMNS = 3126
+
+
+def ion_storage_budget_bytes(num_molecules: int) -> int:
+    """Ion-checkpoint budget [bytes] of a member of ``num_molecules`` molecules.
+
+    ``STORED_ION_COLUMNS`` columns of the 2N-wide trajectory arrays, so the
+    storage stride is ``STORAGE_STRIDE`` at every N (at N = 1000 the fixed
+    budget of the thesis members). A window that fits it, such as a smoke
+    run's, stores every step.
+
+    Parameters
+    ----------
+    num_molecules : int
+        Ensemble size N.
+
+    Returns
+    -------
+    int
+        The ``max_bytes`` of ``run_ion_propagation``.
+    """
+    return _NUM_2N_T_ARRAYS_ION * 2 * num_molecules * 8 * STORED_ION_COLUMNS
 
 #: Provenance of a pool: member names, seeds and N, in pool order.
 POOL_MANIFEST = "pool.json"
@@ -234,7 +256,8 @@ def verify_handover_alignment(cfg: SimConfig) -> tuple[int, int]:
         raise ValueError(
             f"last ion step {last_id} is at {last_id * cfg.dt_ion} ps, not at the "
             f"handover {T_HANDOVER_PS} ps")
-    stride, _ = _decide_stride_ion(cfg.num_molecules, steps, MAX_BYTES_ION)
+    stride, _ = _decide_stride_ion(cfg.num_molecules, steps,
+                                   ion_storage_budget_bytes(cfg.num_molecules))
     if stride != STORAGE_STRIDE or last_id % stride:
         raise ValueError(
             f"storage stride {stride} (expected {STORAGE_STRIDE}) must divide the last "
@@ -285,7 +308,8 @@ def _run_stages(cfg: SimConfig, run_dir: Path, *, smoke: bool) -> None:
     run.save_cfg(cfg)
     neutral = run_neutral_propagation(cfg, run_dir=run, verbose=False)
     ion = run_ion_propagation(cfg, neutral, run_dir=run, verbose=False,
-                              max_bytes=MAX_BYTES_ION, record_events=True)
+                              max_bytes=ion_storage_budget_bytes(cfg.num_molecules),
+                              record_events=True)
     t_last = float(np.asarray(ion.time_ps)[-1])
     if not smoke and not math.isclose(t_last, T_HANDOVER_PS, abs_tol=1e-9):
         raise RuntimeError(f"{run_dir}: last stored ion column at {t_last} ps, not at the "

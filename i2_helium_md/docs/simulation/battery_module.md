@@ -86,8 +86,10 @@ Stage I ends at `T_HANDOVER_PS` = 500 ps, and the detection stage starts from
 the **last stored ion column**, which must therefore be the state at exactly
 500 ps. `verify_handover_alignment(cfg)` checks that the last internal step
 lies at 500 ps and that the storage stride is `STORAGE_STRIDE` = 16, which
-divides the last step id 50 000. The ion-checkpoint budget `MAX_BYTES_ION` is
-chosen to give that stride at N = 1000 (3126 stored columns). `run_member`
+divides the last step id 50 000. The ion-checkpoint budget
+`ion_storage_budget_bytes(N)` scales with N: it holds `STORED_ION_COLUMNS` =
+3126 columns at every ensemble size, so the stride is 16 for any N (at N = 1000
+it is the budget of the thesis members). `run_member`
 also checks the time of the last stored column after the ion stage. Smoke
 runs (`smoke=True`) skip both checks.
 
