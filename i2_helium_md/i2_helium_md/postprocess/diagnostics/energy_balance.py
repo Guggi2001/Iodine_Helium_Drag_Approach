@@ -105,6 +105,57 @@ def ion_energy_totals(ckpt: IonCheckpoint) -> EnergyTotals:
     )
 
 
+_ION_TOTAL_FIELDS = ("E_kin_eV", "E_pot_eV", "E_dissip_eV", "E_mass_transfer_eV",
+                     "E_int_eV", "E_system_eV")
+
+
+def pool_energy_totals(totals: list[EnergyTotals],
+                       num_molecules: list[int]) -> EnergyTotals:
+    """Per-molecule ion-stage traces of a pool, from its members' traces.
+
+    Every trace of :func:`ion_energy_totals` is a sum over the member's 2N
+    ions divided by N, and each molecule's energy sits on its own two ions,
+    so the pool's trace is exact: Σ_k N_k·T_k(t) / Σ_k N_k (the plain mean
+    for equal N).
+
+    Parameters
+    ----------
+    totals : list[EnergyTotals]
+        Ion-stage traces of the members (``ion_energy_totals``), each with
+        ``E_mass_transfer_eV`` and ``E_int_eV`` set; all on the same
+        ``time_ps`` axis [ps].
+    num_molecules : list[int]
+        N of each member, same order, each > 0.
+
+    Returns
+    -------
+    EnergyTotals
+        On the common ``time_ps`` axis, every term in eV per molecule.
+
+    Raises
+    ------
+    ValueError
+        No members, a length mismatch, an N <= 0, a neutral-stage trace, or
+        time axes that are not identical (traces are not interpolated).
+    """
+    if not totals or len(totals) != len(num_molecules):
+        raise ValueError(f"need one N per member, got {len(totals)} traces and "
+                         f"{len(num_molecules)} N values")
+    weights = np.asarray(num_molecules, dtype=float)
+    if np.any(weights <= 0):
+        raise ValueError(f"num_molecules must be > 0, got {list(num_molecules)}")
+    time_ps = np.asarray(totals[0].time_ps)
+    for i, t in enumerate(totals):
+        if t.E_mass_transfer_eV is None or t.E_int_eV is None:
+            raise ValueError(f"member {i}: not an ion-stage trace (E_mass_transfer/E_int unset)")
+        if not np.array_equal(np.asarray(t.time_ps), time_ps):
+            raise ValueError(f"member {i}: time axis differs from member 0; "
+                             "traces are not interpolated")
+    pooled = {f: np.tensordot(weights, np.stack([getattr(t, f) for t in totals]), axes=1)
+              / weights.sum() for f in _ION_TOTAL_FIELDS}
+    return EnergyTotals(time_ps=time_ps, **pooled)
+
+
 # ===========================================================================
 # Energy-ledger closure (Tier-1a Slice B four-term; Tier-2 Slice X five-term)
 # ===========================================================================

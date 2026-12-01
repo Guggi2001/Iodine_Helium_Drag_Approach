@@ -457,10 +457,18 @@ def read_member(rd: Path) -> dict[str, np.ndarray]:
 
 def read_law(law: str) -> LawRead:
     """Pool the six members of ``law``; sheds of unscored ions dropped."""
-    parts, offset = [], 0
-    for m in THESIS_MEMBER_SEEDS:
-        rd = member_dir(law, m)
+    run_dirs = [member_dir(law, m) for m in THESIS_MEMBER_SEEDS]
+    for rd in run_dirs:
         require_run(rd / "detection.npz", "gen_thesis_laws.py")
+    return read_runs(run_dirs)
+
+
+def read_runs(run_dirs: list[Path]) -> LawRead:
+    """Concatenate ``read_member`` of each run in order; sheds of unscored
+    ions dropped. Any anchor of ``read_member`` that fails raises
+    ``RuntimeError`` (a missing artifact: ``FileNotFoundError``)."""
+    parts, offset = [], 0
+    for rd in run_dirs:
         p = read_member(rd)
         p["shed_ion"] = p["shed_ion"] + offset
         offset += p["scored"].size
@@ -693,10 +701,11 @@ def plot_timing(r: LawRead, t_h: float, t_det: float) -> plt.Figure:
     return fig
 
 
-def plot_exit(r: LawRead, law: str) -> plt.Figure:
+def plot_exit(r: LawRead, law: str, *, name: str | None = None) -> plt.Figure:
     """(a) n at droplet exit vs n at detection (scored ions, both bars on
     the same normalisation) with the mean-n readout at exit / handover /
-    detection; (b) per-ion n_exit vs n_det; (c) r - R at shed."""
+    detection; (b) per-ion n_exit vs n_det; (c) r - R at shed.
+    ``name`` is the printed name in the legend (``None``: ``THESIS_NAMES[law]``)."""
     fig, ax = plt.subplot_mosaic([["a", "a"], ["b", "c"]],
                                  figsize=(TEXTWIDTH_IN, STYLE["fig_height_in"]),
                                  constrained_layout=True)
@@ -705,7 +714,8 @@ def plot_exit(r: LawRead, law: str) -> plt.Figure:
     n = np.array([x["n"] for x in rows])
     fe = np.array([x["frac_at_exit"] for x in rows]) * 100      # percent of scored ions
     fd = np.array([x["frac_at_detection"] for x in rows]) * 100
-    name = THESIS_NAMES[law]                                     # printed name (B2 -> LQ)
+    if name is None:
+        name = THESIS_NAMES[law]                                 # printed name (B2 -> LQ)
     ax["a"].bar(n - 0.2, fd, width=0.4, color=STYLE["sim"], label=f"{name}, at detection")
     ax["a"].bar(n + 0.2, fe, width=0.4, color=STYLE["sim_exit"],
                 label=f"{name}, at droplet exit")

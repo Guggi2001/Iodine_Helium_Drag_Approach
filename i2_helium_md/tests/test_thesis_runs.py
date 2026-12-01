@@ -7,9 +7,12 @@ import pytest
 from i2_helium_md.presets import (
     RUNS_ROOT,
     TABLES_ROOT,
+    THESIS_MEMBER_SEEDS,
     member_dir,
     pool_dir,
     require_run,
+    thesis_law_of,
+    thesis_pool_members,
 )
 
 
@@ -18,6 +21,20 @@ def test_names_of_members_and_pools(tmp_path):
     assert pool_dir("h405", tag="_x").name == "h405_x_N6000_pooled"
     assert member_dir("B3", "s1", root=tmp_path, tag="_x") == tmp_path / "B3_x_N1000_s1"
     assert pool_dir("B2").parent == RUNS_ROOT
+
+
+def test_law_of_members_and_pools_by_name(tmp_path):
+    assert thesis_law_of(tmp_path / "B2_N1000_s3") == "B2"
+    assert thesis_law_of(tmp_path / "h405_N6000_pooled") == "h405"
+    assert thesis_law_of(tmp_path / "B2_x_N6000_pooled") is None      # tagged: not a thesis run
+    assert thesis_law_of(tmp_path / "9A_drag_pooled_th500") is None
+
+
+def test_pool_members_sit_beside_the_pool_in_seed_order(tmp_path):
+    members = thesis_pool_members(tmp_path / "B3_N6000_pooled")
+    assert members == [member_dir("B3", m, root=tmp_path) for m in THESIS_MEMBER_SEEDS]
+    assert thesis_pool_members(tmp_path / "B3_N1000_s1") is None       # a member is no pool
+    assert thesis_pool_members(tmp_path / "other_pooled") is None
 
 
 def test_runs_root_is_the_project_one():

@@ -56,15 +56,32 @@ the per-bin mean-KE ratio (`detected_ke_ratio`, panel (b) of `b2_2_mean_ke`,
 right after the split mean-KE page) and the KED shapes for n = 0–7
 (`detected_ked_shapes_3d`, `b2_3_ked_shapes` as 3-D P(E); the n = 5–7 curve
 exports are not verified). Only the 3-D curves are shown: the distributions
-are anisotropic, so the 2-D detector projections do not compare shapes. The
-VMI, polar and cov pages stay as diagnostics for further work.
+are anisotropic, so the 2-D detector projections do not compare shapes.
+
+Four whole thesis figures follow the KED shapes, drawn for the summarised run
+(its printed law name, no contrast-law overlay, no anchor checks against the
+thesis tables): the chord map (`detected_chord_map`, `g6_chord_map_b2_only`),
+exit vs detection and shed timing (`exit_vs_detection`, `shed_timing`, the two
+g13 figures) and the anisotropy beta per fragment (`detected_anisotropy`,
+`b2_5_anisotropy`), the last before the angular VMI pages. The chord map needs
+`neutral.npz` and the g13 pages also `ion.npz` and `stage1_events.npz`. A
+thesis pool keeps none of them, so these pages read its members
+(`presets.thesis_pool_members`) one at a time and concatenate the per-ion
+results, as the thesis scripts do: for `B2_N6000_pooled` they are the thesis
+figures. Any other run without the artifacts skips them. The g13 pages also
+skip, with the reason printed, for sheds other than `co_moving` and when an
+identity check of `read_member` fails. The VMI, polar and cov pages stay as
+diagnostics for further work.
 
 The one MD-window section of `plot_detection_summary` is the **ion energy
 budget** (`ion_energy_budget`): the five ledger terms of
 [docs/physics.md](../../docs/physics.md) §4 over the MD window (stored samples marked, with the
 storage interval noted), and the same terms at detection, with the
 stage-boundary residual (Σ detected − Σ MD end) and the total one (Σ detected − E_system(0)). Member runs
-show all of it; pooled containers keep no `ion.npz` and show the detected terms
+show all of it from their `ion.npz`. A thesis pool keeps no `ion.npz`; its MD
+window is the N-weighted mean of its members' traces (`pool_energy_totals`,
+exact: every term is a per-molecule sum, and the members share one time axis),
+read one member at a time. A pool without members shows the detected terms
 only. The other MD-window panels of `plot_run_summary` are left out on purpose:
 
 - temperature diagnostic: per hard-sphere collision, empty in drag runs;
@@ -107,4 +124,4 @@ angular-covariance recipes on the detected ensemble
 |---|---|---|
 | `thesis_style` | one palette, font and size for every thesis figure | `thesis/`, `diagnostics/plot_hedft_comparison` |
 | `summary_sections` | the detector-facing section builders and their constants, the ledger palette, the PDF colour-map rasterizer | `legacy_diagnostics/plot_run_summary`, `diagnostics/plot_detection_summary`, several `thesis/` scripts |
-| `thesis_panels` | the B2 thesis panels as summary pages: KED shapes for n = 0–7, per-bin mean-KE ratio | `legacy_diagnostics/plot_run_summary`, `diagnostics/plot_detection_summary` |
+| `thesis_panels` | the B2 thesis panels as summary pages: KED shapes for n = 0–7, per-bin mean-KE ratio; the chord map, the two g13 figures and the anisotropy for the summarised run | `legacy_diagnostics/plot_run_summary`, `diagnostics/plot_detection_summary` |

@@ -134,7 +134,8 @@ def model_beta(run_dir: Path, n_max: int, min_count: int) -> BetaSeries:
     FileNotFoundError
         If ``detection.npz`` is missing.
     ValueError
-        If ``min_count < 2`` or a gated ion has zero speed.
+        If ``min_count < 2``, no fragment reaches ``min_count`` ions, or a
+        gated ion has zero speed.
     """
     if min_count < 2:
         raise ValueError(f"min_count must be >= 2 for a standard error, got {min_count}.")
@@ -156,6 +157,8 @@ def model_beta(run_dir: Path, n_max: int, min_count: int) -> BetaSeries:
         cos_theta = vx[gate] / speed_Aps[gate]          # angle to the polarisation (lab x)
         five_p2 = 5.0 * 0.5 * (3.0 * cos_theta**2 - 1.0)
         rows.append((n, five_p2.mean(), five_p2.std(ddof=1) / np.sqrt(count), count))
+    if not rows:
+        raise ValueError(f"no fragment n <= {n_max} with >= {min_count} gated ions in {run_dir}")
     n, beta, se, cnt = (np.array(c) for c in zip(*rows))
     return BetaSeries(n=n.astype(int), beta=beta, beta_se=se, count=cnt.astype(int))
 
@@ -201,8 +204,10 @@ def anchor_differences(model: BetaSeries, anchor: dict[int, float]) -> list[str]
 # =============================================================================
 # Draw layer
 # =============================================================================
-def build_figure(model: BetaSeries, exp: BetaSeries) -> plt.Figure:
-    """beta vs n, model with SE bars and experiment, cos² / isotropic limits."""
+def build_figure(model: BetaSeries, exp: BetaSeries, *, sim_name: str | None = None) -> plt.Figure:
+    """beta vs n, model with SE bars and experiment, cos² / isotropic limits.
+    ``sim_name`` is the model's legend name (``None``: the B2 printed name)."""
+    sim_name = THESIS_NAMES["B2"] if sim_name is None else sim_name
     fig, ax = plt.subplots(figsize=(WIDTH_FRACTION * TEXTWIDTH_IN, FIG_HEIGHT_CM / 2.54),
                            constrained_layout=True)
 
@@ -212,7 +217,7 @@ def build_figure(model: BetaSeries, exp: BetaSeries) -> plt.Figure:
                 va="bottom", fontsize=FONT["annot_fontsize"], color=LIT_COLOR)
 
     ax.errorbar(model.n, model.beta, yerr=model.beta_se, fmt="o", ms=4.5, color=SIM_COLOR,
-                capsize=2, lw=1.0, label=THESIS_NAMES["B2"])
+                capsize=2, lw=1.0, label=sim_name)
     ax.plot(exp.n, exp.beta, "s", ms=4.5, color=EXP_COLOR, label="Experiment")
 
     n_hi = int(max(model.n.max(), exp.n.max()))
@@ -224,7 +229,7 @@ def build_figure(model: BetaSeries, exp: BetaSeries) -> plt.Figure:
     ax.set_ylabel(r"Anisotropy parameter $\beta$")
     style_axis(ax)
     handles, labels = ax.get_legend_handles_labels()
-    order = [labels.index(THESIS_NAMES["B2"]), labels.index("Experiment")]
+    order = [labels.index(sim_name), labels.index("Experiment")]
     ax.legend([handles[i] for i in order], [labels[i] for i in order], loc="center left",
               bbox_to_anchor=(0.0, 0.47), frameon=False, fontsize=FONT["legend_fontsize"])
     return fig

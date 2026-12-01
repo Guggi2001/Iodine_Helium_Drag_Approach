@@ -27,6 +27,7 @@ from .diagnostics.energy_balance import (
     mass_spectrum,
     neutral_energy_totals,
     phi_histogram,
+    pool_energy_totals,
 )
 from .references.hedft_loader import (
     HedftTrajectory,
@@ -171,6 +172,7 @@ __all__ = [
     "ion_ledger_closure",
     "DetectedEnergyTotals",
     "detected_energy_totals",
+    "pool_energy_totals",
     "PhiHistogram",
     "phi_histogram",
     "MassSpectrum",

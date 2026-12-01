@@ -79,6 +79,10 @@ ROSTER = (
     "detected_ihe_ked_mean_energy",
     "detected_ke_ratio",
     "detected_ked_shapes_3d",
+    "detected_chord_map",
+    "exit_vs_detection",
+    "shed_timing",
+    "detected_anisotropy",
     "detected_paper_v2_vmi",
     "detected_paper_v2_polar",
     "detected_paper_cov_radial_distribution",
@@ -119,9 +123,129 @@ class TestRoster:
         for label in ("detected_paper_v2_vmi",
                       "detected_paper_cov_angular_pair_cov",
                       "detected_ke_ratio",
-                      "detected_ked_shapes_3d"):
+                      "detected_ked_shapes_3d",
+                      "detected_chord_map",
+                      "detected_anisotropy"):
             with pytest.raises(mod._SectionSkipped):
                 sections[label]()
+
+    def test_g13_pages_skip_a_run_without_md_artifacts(self, mod, tmp_path):
+        # tmp_path holds no ion.npz and is no thesis pool
+        det = _detection()
+        sections = dict(mod._sections(
+            run_dir=tmp_path, cfg=None, det=det,
+            read=read_confirmation_detection(det, label="syn"),
+            view=detected_ensemble_view(det), ked_dir=None, ked_ref=None,
+            abundance=None, paper_v2_ref_dir=None, paper_cov_ref_dir=None,
+        ))
+        for label in ("exit_vs_detection", "shed_timing"):
+            with pytest.raises(mod._SectionSkipped, match="no thesis pool"):
+                sections[label]()
+
+
+def _touch_artifacts(run_dir: Path, artifacts) -> None:
+    run_dir.mkdir(parents=True, exist_ok=True)
+    for a in artifacts:
+        (run_dir / a).write_bytes(b"")
+
+
+class TestMdSources:
+    """Which directories the chord-map and g13 pages read (presence only)."""
+
+    ARTS = thesis_panels.SHED_ARTIFACTS
+
+    def test_a_run_with_the_artifacts_reads_itself(self, tmp_path):
+        run = tmp_path / "any_run"
+        _touch_artifacts(run, self.ARTS)
+        assert thesis_panels.md_source_dirs(run, self.ARTS) == [run]
+
+    def test_a_thesis_pool_reads_its_members(self, tmp_path):
+        from i2_helium_md.presets import thesis_pool_members
+        pool = tmp_path / "B2_N6000_pooled"
+        _touch_artifacts(pool, ("detection.npz",))
+        members = thesis_pool_members(pool)
+        for m in members:
+            _touch_artifacts(m, self.ARTS)
+        assert thesis_panels.md_source_dirs(pool, self.ARTS) == members
+
+    def test_an_incomplete_pool_skips_and_names_the_gap(self, tmp_path):
+        from i2_helium_md.presets import thesis_pool_members
+        pool = tmp_path / "B2_N6000_pooled"
+        _touch_artifacts(pool, ("detection.npz",))
+        members = thesis_pool_members(pool)
+        for m in members:
+            _touch_artifacts(m, self.ARTS)
+        (members[2] / "stage1_events.npz").unlink()
+        with pytest.raises(thesis_panels._SectionSkipped,
+                           match=f"{members[2].name}/stage1_events.npz"):
+            thesis_panels.md_source_dirs(pool, self.ARTS)
+
+    def test_g13_read_skips_sheds_that_are_not_co_moving(self, tmp_path):
+        from i2_helium_md.config import SimConfig
+        from i2_helium_md.simulation.run_directory import RunDirectory
+        run = tmp_path / "cold_run"
+        _touch_artifacts(run, self.ARTS)
+        RunDirectory(run).save_cfg(SimConfig())        # default convention: cold
+        with pytest.raises(thesis_panels._SectionSkipped, match="co_moving"):
+            thesis_panels.shed_read(run)
+
+    def test_once_reads_once_and_repeats_a_skip(self):
+        calls = []
+
+        def load():
+            calls.append(1)
+            raise thesis_panels._SectionSkipped("nothing to read")
+
+        get = thesis_panels.once(load)
+        for _ in range(2):
+            with pytest.raises(thesis_panels._SectionSkipped, match="nothing"):
+                get()
+        assert len(calls) == 1
+        ok = thesis_panels.once(lambda: calls.append(2) or "read")
+        assert ok() == ok() == "read" and calls.count(2) == 1
+
+    def test_run_name_is_the_printed_law_name_or_the_directory(self, tmp_path):
+        assert thesis_panels.run_name(tmp_path / "B2_N6000_pooled") == "LQ"
+        assert thesis_panels.run_name(tmp_path / "my_run") == "my_run"
+
+
+class TestThesisFigurePages:
+    def test_anisotropy_skips_when_no_fragment_has_enough_ions(self, tmp_path):
+        # 8 synthetic ions: every fragment is below MIN_COUNT = 20
+        save_detection_result(_detection(), tmp_path / "detection.npz")
+        beta_ref = PROJECT_ROOT / "data" / "reference" / "ihe_ked" / "IHe_KED_beta.csv"
+        with pytest.raises(thesis_panels._SectionSkipped, match="gated ions"):
+            thesis_panels.section_anisotropy(tmp_path, beta_ref)
+
+    def test_anisotropy_legend_carries_the_run_name(self):
+        from scripts.post_processing.thesis.tier2_anisotropy_figure import (
+            BetaSeries, build_figure)
+        model = BetaSeries(n=np.array([0, 1]), beta=np.array([1.9, 2.0]),
+                           beta_se=np.array([0.05, 0.05]), count=np.array([30, 40]))
+        exp = BetaSeries(n=np.array([0, 1]), beta=np.array([1.5, 1.6]))
+        fig = build_figure(model, exp, sim_name="my_run")
+        try:
+            assert [t.get_text() for t in fig.axes[0].get_legend().get_texts()] == [
+                "my_run", "Experiment"]
+        finally:
+            plt.close(fig)
+
+    def test_chord_map_labels_carry_the_run_name(self):
+        from scripts.post_processing.thesis import tier2_g6_chord_map as g6
+        rng = np.random.default_rng(1)
+        k = 200
+        d = {"chord": rng.uniform(25, 85, k), "n": rng.integers(0, 4, k).astype(float),
+             "scored": np.ones(k, bool), "ke": rng.uniform(0.2, 1.2, k),
+             "supp": np.zeros(k, bool)}
+        d["n_scorer"] = d["n"]
+        fig = g6._draw(d, None, {"B2": g6._binned_from_ions(d)}, (40.0, 60.0),
+                       (0.9, 0.85), sim_name="my_run")
+        try:
+            labels = [t.get_text() for t in fig.axes[-1].get_legend().get_texts()]
+            assert any(lab.startswith("my_run") for lab in labels)
+            assert not any(lab.startswith("LQ") for lab in labels)
+        finally:
+            plt.close(fig)
 
 
 class TestMetadataCover:

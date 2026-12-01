@@ -257,10 +257,13 @@ def main() -> int:
 
 def _draw(b2: dict[str, np.ndarray], h405: dict[str, np.ndarray] | None,
           binned: dict[str, tuple[np.ndarray, np.ndarray, np.ndarray]],
-          win: tuple[float, float], ke1: tuple[float, float]) -> plt.Figure:
+          win: tuple[float, float], ke1: tuple[float, float], *,
+          sim_name: str | None = None) -> plt.Figure:
     """The three-panel chord map plus a shared legend cell, at thesis text
     width (G13 decoupled reads); ``h405 = None`` leaves
-    the overlay out. Panel (b) draws one binned mean KE per law."""
+    the overlay out. Panel (b) draws one binned mean KE per law.
+    ``sim_name`` replaces the printed name of the ``b2`` arm (``None``: LQ)."""
+    names = {**NAMES, **({"B2": sim_name} if sim_name else {})}
     arms = ("B2",) if h405 is None else ("B2", "h405")
     s = b2["scored"] & np.isfinite(b2["ke"])
     idx = np.flatnonzero(s)
@@ -281,16 +284,16 @@ def _draw(b2: dict[str, np.ndarray], h405: dict[str, np.ndarray] | None,
     line = dict(marker="o", ms=3, lw=1.3)
 
     for a in (axn, axk, axc):
-        a.axvspan(*win, color="0.92", zorder=0, lw=0, label=f"{NAMES['B2']} $n = 1$ window (q05–q95)")
+        a.axvspan(*win, color="0.92", zorder=0, lw=0, label=f"{names['B2']} $n = 1$ window (q05–q95)")
     jit = rng.uniform(-0.25, 0.25, idx.size)
     axn.scatter(b2["chord"][idx][~isS], b2["n_scorer"][idx][~isS] + jit[~isS],
                 s=2, alpha=0.25, color=STYLE["B2"]["color"], lw=0, rasterized=True)
     axn.scatter(b2["chord"][idx][isS], b2["n_scorer"][idx][isS] + jit[isS], s=2,
                 alpha=0.35, color=BARE_COLOR, lw=0, rasterized=True,
-                label=NAMES["B2"] + r" bare $\mathrm{I}^+$ (shell boiled off outside)")
+                label=names["B2"] + r" bare $\mathrm{I}^+$ (shell boiled off outside)")
     for arm in arms:
         x, y, _ = binned[arm]
-        axn.plot(x, y, **line, **STYLE[arm], label=f"{NAMES[arm]} binned mean")
+        axn.plot(x, y, **line, **STYLE[arm], label=f"{names[arm]} binned mean")
     axn.set(xlim=CHORD_RANGE_A, ylim=(-0.7, 18), xlabel=xlabel, ylabel="Scored $n$")
     axn.yaxis.set_major_locator(MaxNLocator(integer=True))   # n is an integer
 
@@ -298,9 +301,9 @@ def _draw(b2: dict[str, np.ndarray], h405: dict[str, np.ndarray] | None,
                 color=BARE_COLOR, lw=0, rasterized=True)
     rest = ~is1 & ~isS
     axk.scatter(b2["chord"][idx][rest], b2["ke"][idx][rest], s=2, alpha=0.2,
-                color=STYLE["B2"]["color"], lw=0, rasterized=True, label=NAMES["B2"] + r" ions, $n \geq 2$")
+                color=STYLE["B2"]["color"], lw=0, rasterized=True, label=names["B2"] + r" ions, $n \geq 2$")
     axk.scatter(b2["chord"][idx][is1], b2["ke"][idx][is1], s=3, alpha=0.6,
-                color=N1_COLOR, lw=0, rasterized=True, label=f"{NAMES['B2']} ions, $n = 1$")
+                color=N1_COLOR, lw=0, rasterized=True, label=f"{names['B2']} ions, $n = 1$")
     for arm in arms:
         x, _, y = binned[arm]
         axk.plot(x, y, **line, **STYLE[arm])
@@ -313,11 +316,11 @@ def _draw(b2: dict[str, np.ndarray], h405: dict[str, np.ndarray] | None,
 
     edges = np.arange(lo, hi + HIST_BIN_A, HIST_BIN_A)
     axc.hist(b2["chord"], bins=edges, density=True, histtype="step", lw=1.2,
-             **STYLE["B2"], label=f"{NAMES['B2']} chord distribution ($N = {b2['chord'].size}$)")
+             **STYLE["B2"], label=f"{names['B2']} chord distribution ($N = {b2['chord'].size}$)")
     if h405 is not None:   # coincides with B2 bin for bin: dash-dot keeps B2 visible
         axc.hist(h405["chord"], bins=edges, density=True, histtype="step", lw=1.2,
                  **{**STYLE["h405"], "ls": "-."},
-                 label=f"{NAMES['h405']} chord distribution ($N = {h405['chord'].size}$)")
+                 label=f"{names['h405']} chord distribution ($N = {h405['chord'].size}$)")
     axc.set_ylim(0, 1.1 * axc.get_ylim()[1])
     axc.set(xlim=CHORD_RANGE_A, xlabel=xlabel, ylabel=r"Probability density / Å$^{-1}$")
 

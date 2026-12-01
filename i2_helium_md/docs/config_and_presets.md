@@ -132,6 +132,7 @@ the binding pairing holds by construction.
 | `THESIS_MEMBER_SEEDS` | member → seed, shared by the three laws |
 | `LEGACY_THESIS_RUNS` | run name → seeded legacy builder (the legacy figures) |
 | `member_dir`, `pool_dir`, `RUNS_ROOT`, `TABLES_ROOT`, `PRODUCTION_N` | the thesis run-directory names under `data/runs/` |
+| `thesis_law_of`, `thesis_pool_members` | the inverse: the law of a member or pool directory, and a pool's member directories |
 | `require_run(path, driver)` | the path, or an error naming the script that makes it |
 | `load_drag_bundle(bundle_id, *, expected_m_eff_amu)`, `load_capped_cc()` | a `DragCoefficients` from `data/reference/drag/<id>/` |
 | `tddft_reference_path(case, filename=None)` | a TDDFT reference file (`"9A"`, `"18A"`) |

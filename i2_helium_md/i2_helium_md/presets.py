@@ -693,6 +693,53 @@ def pool_dir(law: str, *, root: Path = RUNS_ROOT, tag: str = "") -> Path:
     return root / f"{law}{tag}_N{PRODUCTION_N * len(THESIS_MEMBER_SEEDS)}_pooled"
 
 
+def thesis_law_of(run_dir: Path) -> str | None:
+    """The thesis law whose member or pool ``run_dir`` is, by name.
+
+    Parameters
+    ----------
+    run_dir : Path
+        Any run directory; only its name is read (untagged names, as
+        :func:`member_dir` and :func:`pool_dir` with ``tag=""`` build them).
+
+    Returns
+    -------
+    str | None
+        A key of ``THESIS_PRESETS``, or ``None`` for any other directory.
+    """
+    name = Path(run_dir).name
+    for law in THESIS_PRESETS:
+        if name == pool_dir(law).name or any(
+                name == member_dir(law, m).name for m in THESIS_MEMBER_SEEDS):
+            return law
+    return None
+
+
+def thesis_pool_members(run_dir: Path) -> list[Path] | None:
+    """Member directories of a thesis pool, beside it, in ``THESIS_MEMBER_SEEDS`` order.
+
+    A pool keeps only ``detection.npz``; analyses that need the MD artifacts
+    (``neutral.npz``, ``ion.npz``, ``stage1_events.npz``) read the members.
+
+    Parameters
+    ----------
+    run_dir : Path
+        A pool directory named as :func:`pool_dir` builds it.
+
+    Returns
+    -------
+    list[Path] | None
+        ``member_dir(law, m, root=run_dir.parent)`` for every member ``m``
+        (not checked for existence), or ``None`` when ``run_dir`` is not a
+        thesis pool.
+    """
+    run_dir = Path(run_dir)
+    law = thesis_law_of(run_dir)
+    if law is None or run_dir.name != pool_dir(law).name:
+        return None
+    return [member_dir(law, m, root=run_dir.parent) for m in THESIS_MEMBER_SEEDS]
+
+
 def require_run(path: Path, driver: str) -> Path:
     """Return ``path``, or name the script that makes it.
 
