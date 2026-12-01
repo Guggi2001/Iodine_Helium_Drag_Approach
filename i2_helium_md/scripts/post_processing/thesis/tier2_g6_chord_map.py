@@ -86,11 +86,11 @@ from i2_helium_md.postprocess.scoring.emission_chord import (  # noqa: E402
 )
 from i2_helium_md.postprocess.references.ihe_ked import load_ihe_ked_reference  # noqa: E402
 from i2_helium_md.presets import (  # noqa: E402
-    THESIS_MEMBER_SEEDS,
     TABLES_ROOT,
-    member_dir,
+    pool_dir,
     require_run,
 )
+from i2_helium_md.simulation.battery import POOL_MANIFEST  # noqa: E402
 from i2_helium_md.simulation.detection_stage import load_detection_result  # noqa: E402
 from scripts.post_processing.common.thesis_style import (  # noqa: E402
     THESIS_NAMES,
@@ -155,11 +155,12 @@ def _per_ion(run_dirs: list[Path]) -> dict[str, np.ndarray]:
 
 
 def _decoupled_read(law: str) -> dict[str, np.ndarray]:
-    """Per-ion read of the thesis members of ``law``; under ``decoupled`` no
+    """Per-ion read of the thesis pool of ``law``; under ``decoupled`` no
     ``suppressed`` ion is left (checked)."""
-    d = _per_ion([member_dir(law, m) for m in THESIS_MEMBER_SEEDS])
+    require_run(pool_dir(law) / POOL_MANIFEST, "gen_thesis_laws.py")   # verified pool
+    d = _per_ion([pool_dir(law)])
     if d["supp"].any():
-        raise RuntimeError(f"{law}: members still carry suppressed ions")
+        raise RuntimeError(f"{law}: the pool still carries suppressed ions")
     return d
 
 

@@ -33,15 +33,15 @@ figures follow, drawn for this run (``common/thesis_panels``): the chord map
 (``g6_chord_map_b2_only``), exit vs detection and shed timing
 (``g13_exit_vs_detection``, ``g13_shed_timing``) and the anisotropy beta per
 fragment (``b2_5_anisotropy``, last, leading into the angular pages). The
-chord map and the g13 pages need the MD artifacts: a thesis pool reads its
-members, any other run without them skips those pages; the g13 pages also
-skip for sheds other than ``co_moving`` or a failed identity check, with
-the reason printed. The VMI, polar and cov pages stay as diagnostics.
+chord map and the g13 pages need the MD artifacts, which a member and a
+merged pool hold; a run without them (a detection-only pool) skips those
+pages. The g13 pages also skip for sheds other than ``co_moving`` or a
+failed identity check, with the reason printed. The VMI, polar and cov
+pages stay as diagnostics.
 
 The one MD-window section is the ion energy budget: the 5-term ledger over
-the MD window (member runs from their ``ion.npz``; a thesis pool as the
-N-weighted mean of its members' traces, exact for this per-molecule sum)
-and the same five terms at detection (every run), with the stage-boundary
+the MD window (from the run's ``ion.npz``: a member or a merged pool) and
+the same five terms at detection (every run), with the stage-boundary
 and total residuals. The other
 panels of the legacy run summary are left out on purpose: the temperature
 diagnostic and the neutral balance are empty in drag runs (no collisions,
@@ -79,7 +79,6 @@ from i2_helium_md.postprocess import (  # noqa: E402
     detected_energy_totals,
     detected_ensemble_view,
     ion_energy_totals,
-    pool_energy_totals,
     load_he_abundance_reference,
     load_ihe_ked_reference,
 )
@@ -99,7 +98,6 @@ from scripts.post_processing.common.summary_sections import (  # noqa: E402
     LEDGER_TERMS,
     PDF_RASTER_DPI,
     _SectionSkipped,
-    _apply_stage_note,
     _section_detected_ked_mean_energy,
     _section_detected_size_distribution,
     _section_paper_cov_angular,
@@ -112,7 +110,6 @@ from scripts.post_processing.common.summary_sections import (  # noqa: E402
     rasterize_meshes,
 )
 from scripts.post_processing.common.thesis_panels import (  # noqa: E402
-    md_source_dirs,
     once,
     section_anisotropy,
     section_chord_map,
@@ -230,24 +227,21 @@ def _section_detection_metadata(run_dir, cfg, det, read) -> plt.Figure:
 # =============================================================================
 # Ion energy budget
 # =============================================================================
-def _section_ion_energy_budget(det, totals, *, dt_ion_ps=None,
-                               stage_note=None) -> plt.Figure:
+def _section_ion_energy_budget(det, totals, *, dt_ion_ps=None) -> plt.Figure:
     """The 5-term ledger (docs/physics.md §4), per molecule, in eV.
 
     Energies are summed over all 2N ions (droplet-retained included: the
     ledger is a conservation check, not the detected-observable selection)
     and divided by N, as in ``ion_energy_totals``.
 
-    With MD-window traces ``totals`` (``EnergyTotals``: a member's
-    ``ion_energy_totals``, or a pool's ``pool_energy_totals`` over its
-    members): the five terms and E_system over the MD window, each stored
+    With MD-window traces ``totals`` (``EnergyTotals`` of the run's
+    ``ion.npz``, ``ion_energy_totals``): the five terms and E_system over the MD window, each stored
     sample marked, with a note on the storage interval (``dt_ion_ps``, the
     integrator step from cfg.json, is quoted when given); on the right the
     terms at t_detect as bars, with the MD-end values as hollow markers, and
     the stage-boundary and total residuals as text. With ``totals = None``
-    (no ion.npz in the run or its pool members): the detected terms only,
-    with a note that the MD-window ledger is not available. ``stage_note``
-    is stamped at the bottom (``_apply_stage_note``).
+    (no ion.npz, a detection-only pool): the detected terms only, with a
+    note that the MD-window ledger is not available.
     """
     detected = detected_energy_totals(det)
     names = [name for name, _ in LEDGER_TERMS]
@@ -275,7 +269,7 @@ def _section_ion_energy_budget(det, totals, *, dt_ion_ps=None,
     top = max(det_values)
     if totals is None:
         lines.append("MD-window ledger not available\n"
-                     "(no ion.npz in the run or its pool members)")
+                     "(no ion.npz in this run)")
         ax_end.set_title("Ion energy budget at detection "
                          "(all ions, per molecule)\n"
                          rf"$t_\mathrm{{detect}}$ = "
@@ -323,7 +317,7 @@ def _section_ion_energy_budget(det, totals, *, dt_ion_ps=None,
     ax_end.text(0.02, 0.98, "\n".join(lines), transform=ax_end.transAxes,
                 fontsize=FONT["annot_fontsize"] - 1.0, va="top", ha="left")
     style_axis(ax_end)
-    return _apply_stage_note(fig, stage_note)
+    return fig
 
 
 def _sampling_note(time_ps, dt_ion_ps) -> str:
@@ -371,34 +365,14 @@ def _load_inputs(run_dir: Path):
 
 
 def _md_totals(run_dir: Path):
-    """MD-window ledger traces of the run: ``(EnergyTotals | None, note | None)``.
-
-    A member run: ``ion_energy_totals`` of its ``ion.npz``. A thesis pool
-    (which keeps only ``detection.npz``): ``pool_energy_totals`` over its
-    members (``md_source_dirs``), one ``ion.npz`` loaded at a time, and a
-    note naming them. ``(None, None)`` when neither holds ``ion.npz`` or
-    the members' time axes differ; the reason is printed.
-    """
-    try:
-        dirs = md_source_dirs(run_dir, ("ion.npz",))
-    except _SectionSkipped as why:
-        print(f"[detection_summary] ion_energy_budget: detected terms only ({why})")
-        return None, None
-    totals, num_molecules = [], []
-    for rd in dirs:
-        ion = RunDirectory(rd).load_ion()
-        totals.append(ion_energy_totals(ion))
-        num_molecules.append(int(ion.num_molecules))
-        del ion                                    # one checkpoint in memory at a time
-    if len(totals) == 1:
-        return totals[0], None
-    try:
-        pooled = pool_energy_totals(totals, num_molecules)
-    except ValueError as err:
-        print(f"[detection_summary] ion_energy_budget: detected terms only ({err})")
-        return None, None
-    return pooled, (f"MD window: N-weighted mean of the {len(dirs)} pool members' traces "
-                    f"{dirs[0].name} … {dirs[-1].name}")
+    """MD-window ledger traces of the run (``ion_energy_totals`` of its
+    ``ion.npz``: a member or a merged pool), or ``None`` without ``ion.npz``
+    (a detection-only pool); the reason is printed."""
+    if not (Path(run_dir) / "ion.npz").is_file():
+        print(f"[detection_summary] ion_energy_budget: detected terms only "
+              f"({Path(run_dir).name} has no ion.npz)")
+        return None
+    return ion_energy_totals(RunDirectory(run_dir).load_ion())
 
 
 def _sections(*, run_dir, cfg, det, read, view, ked_dir, ked_ref,
@@ -406,16 +380,12 @@ def _sections(*, run_dir, cfg, det, read, view, ked_dir, ked_ref,
               beta_ref_path=None):
     """The §4 roster, in order: (label, builder) pairs."""
     sheds = once(lambda: shed_read(run_dir))      # the two g13 pages share one read
-
-    def budget():
-        totals, note = _md_totals(run_dir)
-        return _section_ion_energy_budget(
-            det, totals, dt_ion_ps=(cfg or {}).get("dt_ion"), stage_note=note)
-
     return [
         ("detection_metadata",
          lambda: _section_detection_metadata(run_dir, cfg, det, read)),
-        ("ion_energy_budget", budget),
+        ("ion_energy_budget",
+         lambda: _section_ion_energy_budget(
+             det, _md_totals(run_dir), dt_ion_ps=(cfg or {}).get("dt_ion"))),
         ("detected_size_distribution",
          lambda: _section_detected_size_distribution(read, abundance)),
         ("detected_ihe_ked_mean_energy",

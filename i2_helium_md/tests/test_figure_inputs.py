@@ -59,9 +59,9 @@ def made_by_a_driver():
 
     names = {pool_dir(law).name for law in THESIS_PRESETS}
     names |= {member_dir(law, m).name for law in THESIS_PRESETS for m in THESIS_MEMBER_SEEDS}
-    # gen_thesis_laws also writes the score table and, at RUN_SIZE = "smoke",
-    # the folder of smoke members.
-    names |= {gen_thesis_laws.scores_csv().name, "smoke"}
+    # gen_thesis_laws also writes the score table, the members' work folder
+    # and, at RUN_SIZE = "smoke", the smoke folder.
+    names |= {gen_thesis_laws.scores_csv().name, ".members", "smoke"}
     return names | set(LEGACY_THESIS_RUNS) | set(tier0_runs()) | {TABLES_ROOT.name}
 
 

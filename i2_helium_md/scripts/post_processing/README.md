@@ -63,26 +63,22 @@ Four whole thesis figures follow the KED shapes, drawn for the summarised run
 thesis tables): the chord map (`detected_chord_map`, `g6_chord_map_b2_only`),
 exit vs detection and shed timing (`exit_vs_detection`, `shed_timing`, the two
 g13 figures) and the anisotropy beta per fragment (`detected_anisotropy`,
-`b2_5_anisotropy`), the last before the angular VMI pages. The chord map needs
-`neutral.npz` and the g13 pages also `ion.npz` and `stage1_events.npz`. A
-thesis pool keeps none of them, so these pages read its members
-(`presets.thesis_pool_members`) one at a time and concatenate the per-ion
-results, as the thesis scripts do: for `B2_N6000_pooled` they are the thesis
-figures. Any other run without the artifacts skips them. The g13 pages also
-skip, with the reason printed, for sheds other than `co_moving` and when an
-identity check of `read_member` fails. The VMI, polar and cov pages stay as
-diagnostics for further work.
+`b2_5_anisotropy`), the last before the angular VMI pages. The chord map
+needs `neutral.npz` and the g13 pages also `ion.npz` and `stage1_events.npz`,
+which every member and every merged pool holds; for `B2_N6000_pooled` these
+pages are the thesis figures. A run without them (a detection-only pool)
+skips them. The g13 pages also skip, with the reason printed, for sheds other
+than `co_moving` and when an identity check of `read_member` fails. The VMI,
+polar and cov pages stay as diagnostics for further work.
 
 The one MD-window section of `plot_detection_summary` is the **ion energy
 budget** (`ion_energy_budget`): the five ledger terms of
 [docs/physics.md](../../docs/physics.md) §4 over the MD window (stored samples marked, with the
 storage interval noted), and the same terms at detection, with the
-stage-boundary residual (Σ detected − Σ MD end) and the total one (Σ detected − E_system(0)). Member runs
-show all of it from their `ion.npz`. A thesis pool keeps no `ion.npz`; its MD
-window is the N-weighted mean of its members' traces (`pool_energy_totals`,
-exact: every term is a per-molecule sum, and the members share one time axis),
-read one member at a time. A pool without members shows the detected terms
-only. The other MD-window panels of `plot_run_summary` are left out on purpose:
+stage-boundary residual (Σ detected − Σ MD end) and the total one (Σ detected − E_system(0)). The MD window
+comes from the run's own `ion.npz` (a member or a merged pool); a
+detection-only pool shows the detected terms only. The other MD-window panels
+of `plot_run_summary` are left out on purpose:
 
 - temperature diagnostic: per hard-sphere collision, empty in drag runs;
 - neutral energy balance: the neutral stage of a biphasic run is 0.01 ps;
@@ -110,8 +106,8 @@ All default to a legacy run and read `ion.npz`, the state at the
 end of the MD window. **They are valid for fixed-mass runs only**: the legacy
 collision runs and the Tier-0 drag runs (`mass_scenario="fixed"`). In a
 biphasic run about a third of the ions still change mass before detection, so
-the mass gates pick the wrong population; pooled containers have no `ion.npz`
-at all. Every script therefore stops with an error on a run whose
+the mass gates pick the wrong population; the thesis pools are biphasic runs
+too. Every script therefore stops with an error on a run whose
 `mass_scenario` is not `"fixed"`
 (`postprocess.legacy_diagnostics.scope.require_fixed_mass`). For those runs use
 `diagnostics/plot_detection_summary`, which runs the v2, cov and v4

@@ -1,8 +1,9 @@
 """When and where the ion sheds He: shed timing and exit vs detection (G13).
 
-Reads the thesis production members (``{law}_N1000_s1`` ... ``_s6``,
-``self_bound_gate_release = decoupled``, docs/physics.md §4; ion.npz
-kept) of B2 and, as contrast, B3 and the re-landed h405. Runs no MD.
+Reads the thesis pools (``{law}_N6000_pooled``: members s1-s6 merged into
+one run with every artifact, ``simulation/pooling``;
+``self_bound_gate_release = decoupled``, docs/physics.md §4) of B2 and, as
+contrast, B3 and the re-landed h405. Runs no MD.
 THESIS_DISCUSSION.md §16 (tag thesis-final).
 
 Every He shed of every scored ion over the whole flight is timed, from two
@@ -49,7 +50,7 @@ The exact kinematic split ln(KE_det / KE_exit) = ln(m_det / m_exit)
 Coulomb, well, drag tail, pickup recoil] is written per class. No
 per-force split.
 
-Anchors (fail loudly): per member, the event-log replay and exit-column
+Anchors (fail loudly): per run, the event-log replay and exit-column
 checks above; n(t_h) - #detection events == n_det for
 every scored ion; every scored ion has an exit; stored KE == ½mv² at exit,
 handover and detection; closure KE_pc - KE_h == -(E_pot_det - E_pot_h -
@@ -153,11 +154,11 @@ from matplotlib.ticker import MaxNLocator  # noqa: E402
 from i2_helium_md.postprocess.scoring.battery_score import format_table, write_rows_csv  # noqa: E402
 from i2_helium_md.postprocess.scoring.emission_chord import emission_chords  # noqa: E402
 from i2_helium_md.presets import (  # noqa: E402
-    THESIS_MEMBER_SEEDS,
     TABLES_ROOT,
-    member_dir,
+    pool_dir,
     require_run,
 )
+from i2_helium_md.simulation.battery import POOL_MANIFEST  # noqa: E402
 from i2_helium_md.simulation.detection_stage import load_detection_result  # noqa: E402
 from i2_helium_md.simulation.ion_propagation_step import _E_kin_eV  # noqa: E402
 from i2_helium_md.simulation.run_directory import RunDirectory  # noqa: E402
@@ -305,7 +306,7 @@ def ke_log_split(m0_kg: np.ndarray, v0: np.ndarray, m1_kg: np.ndarray,
 # =============================================================================
 @dataclass
 class LawRead:
-    """Pooled per-ion and per-shed arrays of one law (all 2N ions per member)."""
+    """Per-ion and per-shed arrays of one run (all 2N ions of the pool)."""
 
     scored: np.ndarray          # (I,) bool
     n_birth: np.ndarray         # (I,) shell size at t = 0
@@ -386,7 +387,7 @@ def ke_readouts(rd: Path, ion, det, je: np.ndarray, scored: np.ndarray) -> dict[
 
 
 def read_member(rd: Path) -> dict[str, np.ndarray]:
-    """Per-ion and per-shed arrays of one member (anchors checked here)."""
+    """Per-ion and per-shed arrays of one run directory (anchors checked here)."""
     ion = RunDirectory(rd).load_ion()
     t = np.asarray(ion.time_ps, dtype=float)
     n = np.asarray(ion.n_shell, dtype=float)
@@ -456,24 +457,19 @@ def read_member(rd: Path) -> dict[str, np.ndarray]:
 
 
 def read_law(law: str) -> LawRead:
-    """Pool the six members of ``law``; sheds of unscored ions dropped."""
-    run_dirs = [member_dir(law, m) for m in THESIS_MEMBER_SEEDS]
-    for rd in run_dirs:
-        require_run(rd / "detection.npz", "gen_thesis_laws.py")
-    return read_runs(run_dirs)
+    """The read of the thesis pool of ``law`` (merged and verified: its
+    ``pool.json`` is written only after ``verify_pool`` passed)."""
+    rd = pool_dir(law)
+    require_run(rd / STAGE1_EVENTS_FILENAME, "gen_thesis_laws.py")
+    require_run(rd / POOL_MANIFEST, "gen_thesis_laws.py")
+    return read_run(rd)
 
 
-def read_runs(run_dirs: list[Path]) -> LawRead:
-    """Concatenate ``read_member`` of each run in order; sheds of unscored
-    ions dropped. Any anchor of ``read_member`` that fails raises
-    ``RuntimeError`` (a missing artifact: ``FileNotFoundError``)."""
-    parts, offset = [], 0
-    for rd in run_dirs:
-        p = read_member(rd)
-        p["shed_ion"] = p["shed_ion"] + offset
-        offset += p["scored"].size
-        parts.append(p)
-    cat = {key: np.concatenate([p[key] for p in parts]) for key in parts[0]}
+def read_run(run_dir: Path) -> LawRead:
+    """``read_member`` of one run with the sheds of unscored ions dropped.
+    Any anchor of ``read_member`` that fails raises ``RuntimeError`` (a
+    missing artifact: ``FileNotFoundError``)."""
+    cat = read_member(run_dir)
     keep = cat["scored"][cat["shed_ion"]]
     for key in ("shed_ion", "shed_t_ps", "shed_before_exit", "shed_depth_A", "shed_in_detection"):
         cat[key] = cat[key][keep]
@@ -801,7 +797,7 @@ def main() -> int:
                        (CHORD_CSV, chords), (KE_CSV, kes)):
         print(f"CSV -> {write_rows_csv(path, rows)}")
 
-    cfg = RunDirectory(member_dir(FIG_LAW, next(iter(THESIS_MEMBER_SEEDS)))).load_cfg()
+    cfg = RunDirectory(pool_dir(FIG_LAW)).load_cfg()
     t_h, t_det = float(cfg.ion_simulation_time), float(cfg.detection_time_ps)
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     with plt.rc_context(FIG_RC):

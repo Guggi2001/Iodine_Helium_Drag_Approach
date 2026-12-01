@@ -172,8 +172,9 @@ thesis runs also hold two files written by their own modules, next to them:
 - `detection.npz` ([detection_stage_module.md](detection_stage_module.md),
   `save_detection_result` / `load_detection_result`).
 
-A pool directory holds `cfg.json`, `detection.npz` and `README_POOLED.txt`
-([battery_module.md](battery_module.md)).
+A pool directory holds the same files as a member plus `pool.json`, merged
+from its members in one ion order ([battery_module.md](battery_module.md));
+`RunDirectory` loads it like any run of N = 6000 molecules.
 
 ### `save_neutral` accepts `cfg=None`
 

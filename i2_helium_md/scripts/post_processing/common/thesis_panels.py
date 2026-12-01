@@ -33,12 +33,10 @@ against the committed thesis tables; those belong to the thesis scripts):
   (``thesis/tier2_anisotropy_figure``): beta per fragment vs experiment.
 
 The chord map and the g13 pages need the MD artifacts (``neutral.npz``,
-and for g13 ``ion.npz`` + ``stage1_events.npz``). A thesis pool keeps only
-``detection.npz``, so ``md_source_dirs`` reads its members instead
-(``presets.thesis_pool_members``), one run at a time, and concatenates the
-per-ion results, as the thesis scripts do. For the thesis pools these pages
-are the thesis figures. Any other directory without the artifacts skips the
-pages.
+and for g13 ``ion.npz`` + ``stage1_events.npz``), which every member and
+every merged pool holds (``simulation/pooling``); for the thesis pools these
+pages are the thesis figures. A run without them (a detection-only pool)
+skips the pages, naming the missing files.
 
 It sits beside ``summary_sections`` and not in it: the thesis script imports
 ``summary_sections``, so importing the thesis script there would be circular.
@@ -58,7 +56,8 @@ if str(PROJECT_ROOT) not in sys.path:
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
-from i2_helium_md.presets import thesis_law_of, thesis_pool_members  # noqa: E402
+from i2_helium_md.presets import thesis_law_of  # noqa: E402
+from i2_helium_md.simulation.battery import POOL_MANIFEST  # noqa: E402
 from i2_helium_md.simulation.run_directory import RunDirectory  # noqa: E402
 from scripts.post_processing.common.summary_sections import (  # noqa: E402
     _SectionSkipped,
@@ -176,35 +175,18 @@ def run_name(run_dir: Path) -> str:
     return THESIS_NAMES[law] if law is not None else Path(run_dir).name
 
 
-def md_source_dirs(run_dir: Path, artifacts: tuple[str, ...]) -> list[Path]:
-    """Run directories that hold ``artifacts`` for ``run_dir``.
+def require_artifacts(run_dir: Path, artifacts: tuple[str, ...]) -> Path:
+    """``run_dir``, or ``_SectionSkipped`` naming the ``artifacts`` it lacks.
 
-    ``[run_dir]`` when it holds them all; for a thesis pool its members
-    (``presets.thesis_pool_members``) when every member holds them.
-
-    Raises ``_SectionSkipped`` naming what is missing otherwise.
-    """
+    A pool (``*_pooled``) also needs ``pool.json``: it is written only after
+    the merged files were verified against the members."""
     run_dir = Path(run_dir)
+    if run_dir.name.endswith("_pooled"):
+        artifacts = (*artifacts, POOL_MANIFEST)
     missing = [a for a in artifacts if not (run_dir / a).is_file()]
-    if not missing:
-        return [run_dir]
-    members = thesis_pool_members(run_dir)
-    if members is None:
-        raise _SectionSkipped(f"{run_dir.name} has no {', '.join(missing)} and is no "
-                              "thesis pool with known members")
-    lacking = [f"{m.name}/{a}" for m in members for a in artifacts if not (m / a).is_file()]
-    if lacking:
-        raise _SectionSkipped(f"pool members incomplete, missing {', '.join(lacking)}")
-    return members
-
-
-def source_note(run_dir: Path, dirs: list[Path], stage_note: str | None) -> str | None:
-    """``stage_note``, plus the member list when the pages read a pool's members."""
-    if dirs == [Path(run_dir)]:
-        return stage_note
-    read = (f"read per member and concatenated: the {len(dirs)} pool members "
-            f"{dirs[0].name} … {dirs[-1].name}")
-    return read if not stage_note else f"{stage_note}; {read}"
+    if missing:
+        raise _SectionSkipped(f"{run_dir.name} has no {', '.join(missing)}")
+    return run_dir
 
 
 def once(load: Callable[[], object]) -> Callable[[], object]:
@@ -231,20 +213,20 @@ def section_chord_map(run_dir: Path, ked_ref, *, stage_note: str | None = None) 
 
     Parameters
     ----------
-    run_dir : a member run, or a thesis pool (its members are read).
+    run_dir : a member run or a merged pool.
     ked_ref : loaded I+He KED reference (experimental KE1 lines); ``None``
         skips the page.
-    stage_note : banner text; the member list is appended for a pool.
+    stage_note : banner text.
 
-    Raises ``_SectionSkipped`` without the artifacts (``md_source_dirs``) or
+    Raises ``_SectionSkipped`` without the artifacts (``CHORD_ARTIFACTS``) or
     with fewer than two scored n = 1 ions (no n = 1 chord window).
     """
     if ked_ref is None:
         raise _SectionSkipped("IHE_KED_REFERENCE_DIR is None")
-    dirs = md_source_dirs(run_dir, CHORD_ARTIFACTS)
+    run_dir = require_artifacts(run_dir, CHORD_ARTIFACTS)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", RuntimeWarning)   # as tier2_g6_chord_map.main
-        d = g6._per_ion(dirs)
+        d = g6._per_ion([run_dir])
     n1 = d["scored"] & np.isfinite(d["ke"]) & (d["n"] == 1)
     if n1.sum() < 2:
         raise _SectionSkipped(f"{int(n1.sum())} scored n = 1 ions; the n = 1 window needs 2")
@@ -252,47 +234,46 @@ def section_chord_map(run_dir: Path, ked_ref, *, stage_note: str | None = None) 
     fig = g6._draw(d, None, {"B2": g6._binned_from_ions(d)},
                    (stats["n1_chord_q05_A"], stats["n1_chord_q95_A"]),
                    g6._exp_ke1(ked_ref)[:2], sim_name=run_name(run_dir))
-    return _apply_stage_note(fig, source_note(run_dir, dirs, stage_note))
+    return _apply_stage_note(fig, stage_note)
 
 
 def shed_read(run_dir: Path) -> tuple:
-    """The g13 read of the run: ``(LawRead, t_handover_ps, t_detect_ps, dirs)``.
+    """The g13 read of the run: ``(LawRead, t_handover_ps, t_detect_ps)``.
 
     Raises ``_SectionSkipped`` without the artifacts, for a run whose sheds
     are not ``co_moving``, or when an identity check of ``read_member``
     fails (its message is kept).
     """
-    dirs = md_source_dirs(run_dir, SHED_ARTIFACTS)
-    cfgs = [RunDirectory(rd).load_cfg() for rd in dirs]
-    for rd, cfg in zip(dirs, cfgs):
-        if cfg.evaporation_shed_convention != g13.SHED_CONVENTION:
-            raise _SectionSkipped(
-                f"{rd.name}: shed convention {cfg.evaporation_shed_convention!r}; the g13 "
-                f"KE read needs {g13.SHED_CONVENTION!r}")
+    run_dir = require_artifacts(run_dir, SHED_ARTIFACTS)
+    cfg = RunDirectory(run_dir).load_cfg()
+    if cfg.evaporation_shed_convention != g13.SHED_CONVENTION:
+        raise _SectionSkipped(
+            f"{run_dir.name}: shed convention {cfg.evaporation_shed_convention!r}; the g13 "
+            f"KE read needs {g13.SHED_CONVENTION!r}")
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", RuntimeWarning)   # as tier2_g13_shed_timing.main
         try:
-            read = g13.read_runs(dirs)
+            read = g13.read_run(run_dir)
         except RuntimeError as err:
             raise _SectionSkipped(f"g13 identity check failed: {err}") from err
-    return (read, float(cfgs[0].ion_simulation_time), float(cfgs[0].detection_time_ps), dirs)
+    return (read, float(cfg.ion_simulation_time), float(cfg.detection_time_ps))
 
 
 def section_exit_vs_detection(run_dir: Path, read: Callable[[], tuple], *,
                               stage_note: str | None = None) -> plt.Figure:
     """``g13_exit_vs_detection`` for the run; ``read`` returns ``shed_read(run_dir)``."""
-    r, _, _, dirs = read()
+    r, _, _ = read()
     law = thesis_law_of(Path(run_dir)) or Path(run_dir).name
     fig = g13.plot_exit(r, law, name=run_name(run_dir))
-    return _apply_stage_note(fig, source_note(run_dir, dirs, stage_note))
+    return _apply_stage_note(fig, stage_note)
 
 
 def section_shed_timing(run_dir: Path, read: Callable[[], tuple], *,
                         stage_note: str | None = None) -> plt.Figure:
     """``g13_shed_timing`` for the run; ``read`` returns ``shed_read(run_dir)``."""
-    r, t_h, t_det, dirs = read()
+    r, t_h, t_det = read()
     fig = g13.plot_timing(r, t_h, t_det)
-    return _apply_stage_note(fig, source_note(run_dir, dirs, stage_note))
+    return _apply_stage_note(fig, stage_note)
 
 
 def section_anisotropy(run_dir: Path, beta_ref_path: Path | None, *,

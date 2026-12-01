@@ -139,7 +139,7 @@ class TestRoster:
             abundance=None, paper_v2_ref_dir=None, paper_cov_ref_dir=None,
         ))
         for label in ("exit_vs_detection", "shed_timing"):
-            with pytest.raises(mod._SectionSkipped, match="no thesis pool"):
+            with pytest.raises(mod._SectionSkipped, match="has no"):
                 sections[label]()
 
 
@@ -149,36 +149,30 @@ def _touch_artifacts(run_dir: Path, artifacts) -> None:
         (run_dir / a).write_bytes(b"")
 
 
-class TestMdSources:
-    """Which directories the chord-map and g13 pages read (presence only)."""
+class TestMdArtifacts:
+    """The chord-map and g13 pages read the run directory itself."""
 
     ARTS = thesis_panels.SHED_ARTIFACTS
 
-    def test_a_run_with_the_artifacts_reads_itself(self, tmp_path):
+    def test_a_run_with_the_artifacts_is_read(self, tmp_path):
         run = tmp_path / "any_run"
         _touch_artifacts(run, self.ARTS)
-        assert thesis_panels.md_source_dirs(run, self.ARTS) == [run]
+        assert thesis_panels.require_artifacts(run, self.ARTS) == run
 
-    def test_a_thesis_pool_reads_its_members(self, tmp_path):
-        from i2_helium_md.presets import thesis_pool_members
+    def test_an_unverified_pool_skips(self, tmp_path):
+        """Review finding 3: a pool directory without pool.json was never
+        verified against its members and is not read."""
         pool = tmp_path / "B2_N6000_pooled"
-        _touch_artifacts(pool, ("detection.npz",))
-        members = thesis_pool_members(pool)
-        for m in members:
-            _touch_artifacts(m, self.ARTS)
-        assert thesis_panels.md_source_dirs(pool, self.ARTS) == members
+        _touch_artifacts(pool, self.ARTS)
+        with pytest.raises(thesis_panels._SectionSkipped, match="pool.json"):
+            thesis_panels.require_artifacts(pool, self.ARTS)
 
-    def test_an_incomplete_pool_skips_and_names_the_gap(self, tmp_path):
-        from i2_helium_md.presets import thesis_pool_members
+    def test_a_detection_only_pool_skips_and_names_the_gap(self, tmp_path):
         pool = tmp_path / "B2_N6000_pooled"
-        _touch_artifacts(pool, ("detection.npz",))
-        members = thesis_pool_members(pool)
-        for m in members:
-            _touch_artifacts(m, self.ARTS)
-        (members[2] / "stage1_events.npz").unlink()
+        _touch_artifacts(pool, ("cfg.json", "detection.npz", "README_POOLED.txt"))
         with pytest.raises(thesis_panels._SectionSkipped,
-                           match=f"{members[2].name}/stage1_events.npz"):
-            thesis_panels.md_source_dirs(pool, self.ARTS)
+                           match="neutral.npz, ion.npz, stage1_events.npz"):
+            thesis_panels.require_artifacts(pool, self.ARTS)
 
     def test_g13_read_skips_sheds_that_are_not_co_moving(self, tmp_path):
         from i2_helium_md.config import SimConfig

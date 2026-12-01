@@ -715,31 +715,6 @@ def thesis_law_of(run_dir: Path) -> str | None:
     return None
 
 
-def thesis_pool_members(run_dir: Path) -> list[Path] | None:
-    """Member directories of a thesis pool, beside it, in ``THESIS_MEMBER_SEEDS`` order.
-
-    A pool keeps only ``detection.npz``; analyses that need the MD artifacts
-    (``neutral.npz``, ``ion.npz``, ``stage1_events.npz``) read the members.
-
-    Parameters
-    ----------
-    run_dir : Path
-        A pool directory named as :func:`pool_dir` builds it.
-
-    Returns
-    -------
-    list[Path] | None
-        ``member_dir(law, m, root=run_dir.parent)`` for every member ``m``
-        (not checked for existence), or ``None`` when ``run_dir`` is not a
-        thesis pool.
-    """
-    run_dir = Path(run_dir)
-    law = thesis_law_of(run_dir)
-    if law is None or run_dir.name != pool_dir(law).name:
-        return None
-    return [member_dir(law, m, root=run_dir.parent) for m in THESIS_MEMBER_SEEDS]
-
-
 def require_run(path: Path, driver: str) -> Path:
     """Return ``path``, or name the script that makes it.
 

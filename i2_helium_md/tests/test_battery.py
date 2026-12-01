@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
+import json
 import os
 import shutil
 import warnings
@@ -20,7 +21,10 @@ from i2_helium_md.presets import (
 from i2_helium_md.simulation import battery
 from i2_helium_md.simulation.battery import (
     ARTIFACTS,
+    DETECTION_ONLY_POOL_ARTIFACTS,
     LOCK_NAME,
+    POOL_ARTIFACTS,
+    POOL_MANIFEST,
     RunDirectoryMismatch,
     pool_battery,
     pool_members,
@@ -29,6 +33,7 @@ from i2_helium_md.simulation.battery import (
     verify_handover_alignment,
 )
 from i2_helium_md.simulation.detection_stage import DetectionResult, load_detection_result
+from i2_helium_md.simulation.pooling import PoolMergeError, verify_pool
 from i2_helium_md.simulation.run_directory import RunDirectory
 
 pytestmark = pytest.mark.filterwarnings("ignore::RuntimeWarning")
@@ -246,10 +251,12 @@ def test_thesis_pool_is_rebuilt_array_for_array(law, tmp_path):
     committed = RUNS / f"{law}_N6000_pooled"
     if not all((d / "detection.npz").is_file() for d in [*members, committed]):
         pytest.skip("thesis runs not on disk")
-    out = pool_battery(members, tmp_path / "pool")
-    assert differing_fields(load_detection_result(out / "detection.npz"),
-                            load_detection_result(committed / "detection.npz")) == []
-    assert same_model(RunDirectory(out).load_cfg(), RunDirectory(committed).load_cfg()) == []
+    # detection only: a full merge here would write ~2 GB per law in the suite
+    pooled = pool_members([load_detection_result(d / "detection.npz") for d in members])
+    assert differing_fields(pooled, load_detection_result(committed / "detection.npz")) == []
+    cfg = RunDirectory(members[0]).load_cfg()
+    assert same_model(dataclasses.replace(cfg, num_molecules=pooled.num_molecules),
+                      RunDirectory(committed).load_cfg()) == []
 
 
 def test_pool_keeps_fragment_pairs_together(two_members):
@@ -262,11 +269,136 @@ def test_pool_keeps_fragment_pairs_together(two_members):
         assert pooled.vx_detected[molecule + 8] == member.vx_detected[j + 4]
 
 
-def test_pool_readme_names_members_and_seeds(two_members, tmp_path):
+def test_pool_manifest_names_members_seeds_and_order(two_members, tmp_path):
     out = pool_battery(two_members, tmp_path / "pool")
-    text = (out / "README_POOLED.txt").read_text(encoding="utf-8")
-    for run_dir in two_members:
-        assert f"{run_dir.name} (seed {RunDirectory(run_dir).load_cfg().seed})" in text
+    manifest = json.loads((out / POOL_MANIFEST).read_text(encoding="utf-8"))
+    assert manifest["format"] == 1 and "K*N" in manifest["ion_order"]
+    assert manifest["members"] == [
+        {"name": d.name, "seed": RunDirectory(d).load_cfg().seed, "num_molecules": 4}
+        for d in two_members]
+
+
+def test_new_pool_holds_every_artifact_and_verifies(two_members, tmp_path):
+    out = pool_battery(two_members, tmp_path / "pool")
+    assert sorted(p.name for p in out.iterdir()) == sorted(POOL_ARTIFACTS)
+    verify_pool(out, two_members, sample=8)
+
+
+def test_members_are_kept_by_default(two_members, tmp_path):
+    pool_battery(two_members, tmp_path / "pool")
+    assert all(d.is_dir() for d in two_members)
+
+
+def _copies(two_members, tmp_path):
+    return [Path(shutil.copytree(d, tmp_path / "m" / d.name)) for d in two_members]
+
+
+def test_members_are_removed_only_after_a_verified_pool(two_members, tmp_path, monkeypatch):
+    members = _copies(two_members, tmp_path)
+    pool_battery(members, tmp_path / "pool", keep_members=False)
+    assert not any(d.exists() for d in members)
+
+    members = _copies(two_members, tmp_path)
+    def broken(*args, **kwargs):
+        raise PoolMergeError("injected")
+    monkeypatch.setattr(battery, "verify_pool", broken)
+    with pytest.raises(PoolMergeError, match="injected"):
+        pool_battery(members, tmp_path / "pool2", keep_members=False)
+    assert all(d.is_dir() for d in members)
+    assert not (tmp_path / "pool2" / POOL_MANIFEST).exists()   # unverified pool stays incomplete
+
+
+def test_members_beside_a_complete_pool_are_left_alone(two_members, tmp_path):
+    """Spec: a pool complete before this call is skipped and its members are
+    not removed (they were not verified against it in this call)."""
+    out = pool_battery(two_members, tmp_path / "pool")
+    members = _copies(two_members, tmp_path)
+    pool_battery(members, out, keep_members=False)
+    assert all(d.is_dir() for d in members)
+
+
+def _detection_only_pool(two_members, out):
+    """The stored layout before merged pools: cfg.json, detection.npz, README."""
+    full = pool_battery(two_members, out.parent / "full")
+    out.mkdir()
+    for name in DETECTION_ONLY_POOL_ARTIFACTS[:2]:
+        shutil.copyfile(full / name, out / name)
+    (out / "README_POOLED.txt").write_text("Pooled detection results.\n", encoding="utf-8")
+    return out
+
+
+def test_a_detection_only_pool_is_upgraded(two_members, tmp_path):
+    out = _detection_only_pool(two_members, tmp_path / "pool")
+    before = contents(out)
+    pool_battery(two_members, out)
+    after = contents(out)
+    assert {k: after[k] for k in before} == before                # old files untouched
+    assert sorted(after) == sorted({*POOL_ARTIFACTS, "README_POOLED.txt"})
+
+
+def test_a_failed_upgrade_leaves_the_detection_only_pool(two_members, tmp_path, monkeypatch):
+    """Review finding 1: a failed verification must not wedge a stored pool;
+    it stays a valid detection-only pool and the next call upgrades it."""
+    out = _detection_only_pool(two_members, tmp_path / "pool")
+    before = contents(out)
+    real = battery.verify_pool
+    def broken(*args, **kwargs):
+        raise PoolMergeError("injected")
+    monkeypatch.setattr(battery, "verify_pool", broken)
+    with pytest.raises(PoolMergeError, match="injected"):
+        pool_battery(two_members, out)
+    assert contents(out) == before
+    monkeypatch.setattr(battery, "verify_pool", real)
+    pool_battery(two_members, out)
+    assert (out / POOL_MANIFEST).is_file()
+
+
+def test_a_refused_merge_leaves_no_new_pool(two_members, tmp_path, monkeypatch):
+    """Review finding 2: a merge refusal after cfg.json / detection.npz were
+    written leaves an empty pool directory, so the next call starts fresh."""
+    def refuse(members):
+        raise PoolMergeError("injected refusal")
+    monkeypatch.setattr(battery, "merge_ion", refuse)
+    out = tmp_path / "pool"
+    with pytest.raises(PoolMergeError, match="injected"):
+        pool_battery(two_members, out)
+    assert [p.name for p in out.iterdir()] == []
+
+
+def test_an_upgrade_never_removes_members(two_members, tmp_path):
+    """Regraded review finding 4: an upgrade reads stored members, which the
+    spec leaves untouched, so keep_members=False does not apply to it."""
+    members = _copies(two_members, tmp_path)
+    out = _detection_only_pool(members, tmp_path / "pool")
+    pool_battery(members, out, keep_members=False)
+    assert all(d.is_dir() for d in members)
+
+
+def test_a_detection_only_pool_with_other_arrays_is_refused_and_untouched(two_members, tmp_path):
+    out = _detection_only_pool(two_members, tmp_path / "pool")
+    before = contents(out)
+    with pytest.raises(RunDirectoryMismatch, match="pool"):
+        pool_battery(two_members[::-1], out)
+    assert contents(out) == before
+
+
+def test_a_crashed_pool_write_is_refused_and_members_kept(two_members, tmp_path):
+    out = pool_battery(two_members, tmp_path / "pool")
+    (out / LOCK_NAME).touch()
+    with pytest.raises(RunDirectoryMismatch, match=LOCK_NAME):
+        pool_battery(two_members, out, keep_members=False)
+    (out / LOCK_NAME).unlink()
+    (out / "ion.npz").write_bytes(b"PK")
+    with pytest.raises(RunDirectoryMismatch, match="ion.npz"):
+        pool_battery(two_members, out, keep_members=False)
+    assert all(d.is_dir() for d in two_members)
+
+
+def test_member_order_is_recorded(two_members, tmp_path):
+    out = pool_battery(two_members[::-1], tmp_path / "pool")
+    names = [m["name"] for m in json.loads((out / POOL_MANIFEST).read_text())["members"]]
+    assert names == [d.name for d in two_members[::-1]]
+    verify_pool(out, two_members[::-1], sample=8)
 
 
 def test_pool_refuses_a_duplicate_seed(finished, tmp_path):

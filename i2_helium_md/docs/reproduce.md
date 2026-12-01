@@ -27,9 +27,12 @@ recorded here then.
 **Settings.**
 - `LAWS` (default all three).
 - `MEMBERS` (`"all"` or a list such as `["s1"]`).
-- `RUN_SIZE`: `"production"`, or `"smoke"` for N = 20 and 1 ps, with no pool
-  and no score.
+- `RUN_SIZE`: `"production"`, or `"smoke"` for N = 20 and 1 ps, pooled under
+  `data/runs/smoke/`, with no score.
 - `CONCURRENCY`: members run at a time, default 2.
+- `MEMBERS_ROOT`: where the members run, default `data/runs/.members/`.
+- `KEEP_MEMBERS`: `False` (default) removes the members once their pool is
+  verified.
 - `OVERRIDES` with a `TAG` for a variant in its own directories.
 
 **What it does.** Each law has six members, s1–s6, with fixed seeds
@@ -39,12 +42,25 @@ recorded here then.
 2. Stage I to the 500 ps handover;
 3. the detection stage to 8.53 µs.
 
-The six members are then pooled, keeping the two fragments of each molecule
-together, and each pool is scored against the experiment.
+The six members are then merged into one pool that holds every artifact,
+keeping the two fragments of each molecule together; the pool is checked
+against the members, the members are removed, and each pool is scored
+against the experiment. A law whose pool is complete is skipped without
+running a member.
 
 **Output.**
-- Members: `data/runs/<law>_N1000_s1` … `_s6`.
-- Pools: `data/runs/<law>_N6000_pooled`. These are what the figures read.
+- Pools: `data/runs/<law>_N6000_pooled`, a self-contained run of N = 6000
+  (about 2 GB, mostly `ion.npz`; 4.5 GB in memory when an analysis loads
+  it). These are what the figures read.
+- Members, while they run or with `KEEP_MEMBERS`:
+  `data/runs/.members/<law>_N1000_s1` … `_s6`.
+
+**Upgrading a pool of the earlier layout.** Pools written before 2026-12-01
+hold only `cfg.json`, `detection.npz` and `README_POOLED.txt`, with the
+members beside them in `data/runs/`. Set `MEMBERS_ROOT = RUNS_ROOT` and
+`KEEP_MEMBERS = True` and run the script: every member is skipped as
+complete, and each pool gets its merged files added and verified (about
+9 GB of memory per law during the merge).
 - Scores: `data/runs/thesis_scores.csv`. Its decoupled rows equal
   `data/runs/h2b_forward_model/g13_decoupled_table.csv` (see
   [calibration.md](calibration.md#scores)).
@@ -112,11 +128,11 @@ A run directory describes itself:
 | `cfg.json` | the full `SimConfig` | every run |
 | `neutral.npz` | neutral-stage checkpoint (`NeutralCheckpoint`) | every run |
 | `ion.npz` | ion-stage checkpoint (`IonCheckpoint`, schema v8) | every run |
-| `stage1_events.npz` | every Stage-I shed, pickup and surface crossing | biphasic members |
+| `stage1_events.npz` | every Stage-I shed, pickup and surface crossing | biphasic members, pools |
 | `detection.npz` | per-ion state at the detector and the shed events of the detection stage | biphasic members, pools |
 
-A pool holds `cfg.json`, `detection.npz` and a `README_POOLED.txt` naming its
-members. The walkthroughs [simulation/battery_module.md](simulation/battery_module.md),
+A pool holds all five files plus `pool.json`, which names its members, their
+seeds and the ion order. The walkthroughs [simulation/battery_module.md](simulation/battery_module.md),
 [simulation/stage1_events_module.md](simulation/stage1_events_module.md) and
 [simulation/detection_stage_module.md](simulation/detection_stage_module.md)
 describe how these files are written, skipped or refused. Load a run with `i2_helium_md.simulation.run_directory.RunDirectory`.

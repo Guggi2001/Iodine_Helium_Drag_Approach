@@ -11,7 +11,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from i2_helium_md.presets import THESIS_MEMBER_SEEDS, RUNS_ROOT, TABLES_ROOT, member_dir, pool_dir
+from i2_helium_md.presets import RUNS_ROOT, TABLES_ROOT, pool_dir
 from scripts.post_processing.thesis import (
     anchors,
     tier0_law_figure,
@@ -227,9 +227,9 @@ def test_observable_table_reports_a_changed_value(tmp_path, monkeypatch):
 
 
 @pytest.mark.skipif(
-    not all((member_dir(law, m) / "stage1_events.npz").is_file()
-            for law in tier2_g13_shed_timing.LAWS for m in THESIS_MEMBER_SEEDS),
-    reason="thesis members not on disk")
+    not all((pool_dir(law) / "stage1_events.npz").is_file()
+            for law in tier2_g13_shed_timing.LAWS),
+    reason="merged thesis pools not on disk")
 @pytest.mark.parametrize("law", tier2_g13_shed_timing.LAWS)
 def test_g13(law):
     timing = tier2_g13_shed_timing
@@ -299,12 +299,27 @@ def test_diagnostics_name_the_driver_of_their_run(tmp_path, monkeypatch, state):
             [] if state == "empty" else None), mod.__name__
 
 
-def test_missing_member_or_pool_names_the_driver(tmp_path, monkeypatch):
+def test_g13_refuses_an_unverified_pool(tmp_path, monkeypatch):
+    """Review finding 3: merged files without pool.json were never verified."""
+    pool = tmp_path / "B2_N6000_pooled"
+    pool.mkdir()
+    (pool / "stage1_events.npz").write_bytes(b"")
+    monkeypatch.setattr(tier2_g13_shed_timing, "pool_dir", lambda law: pool)
+    with pytest.raises(FileNotFoundError, match="pool.json"):
+        tier2_g13_shed_timing.read_law("B2")
+    from scripts.post_processing.thesis import tier2_g6_chord_map
+    (pool / "detection.npz").write_bytes(b"")
+    monkeypatch.setattr(tier2_g6_chord_map, "pool_dir", lambda law: pool)
+    with pytest.raises(FileNotFoundError, match="pool.json"):
+        tier2_g6_chord_map._decoupled_read("B2")
+
+
+def test_missing_pool_names_the_driver(tmp_path, monkeypatch):
     from scripts.post_processing.thesis import legacy_continuum_drag_figure, tier2_g6_chord_map
 
     gone = tmp_path / "runs"
     for mod in (tier2_g13_shed_timing, tier2_g6_chord_map):
-        monkeypatch.setattr(mod, "member_dir", lambda law, m: gone / f"{law}_{m}")
+        monkeypatch.setattr(mod, "pool_dir", lambda law: gone / law)
         with pytest.raises(FileNotFoundError, match="gen_thesis_laws.py"):
             mod.main()
     monkeypatch.setattr(tier2_thesis_observable_table, "pool_dir", lambda law: gone / law)
@@ -335,7 +350,7 @@ def test_unfinished_run_names_the_driver(tmp_path, monkeypatch):
     for name in ("B2_N6000_pooled", "legacy_9A_N2000"):
         (tmp_path / name).mkdir()
     for mod in (tier2_g13_shed_timing, tier2_g6_chord_map):
-        monkeypatch.setattr(mod, "member_dir", lambda law, m: empty)
+        monkeypatch.setattr(mod, "pool_dir", lambda law: empty)
     monkeypatch.setattr(tier2_thesis_observable_table, "pool_dir", lambda law: empty)
     for mod in (tier2_b2_thesis_figure, tier2_anisotropy_figure, legacy_ke_size_figure,
                 legacy_ked_shapes_figure):

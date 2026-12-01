@@ -9,7 +9,9 @@ refused otherwise; nothing here overwrites a file.
 from __future__ import annotations
 
 import dataclasses
+import json
 import math
+import shutil
 import zipfile
 from collections.abc import Iterator, Sequence
 from concurrent.futures import FIRST_COMPLETED, Future, ProcessPoolExecutor, wait
@@ -34,8 +36,16 @@ from .ion import (
     run_ion_propagation,
 )
 from .neutral import run_neutral_propagation
+from .pooling import (
+    merge_ion,
+    merge_neutral,
+    merge_stage1_events,
+    pool_order,
+    pool_per_ion,
+    verify_pool,
+)
 from .run_directory import RunDirectory
-from .stage1_events import STAGE1_EVENTS_FILENAME
+from .stage1_events import STAGE1_EVENTS_FILENAME, load_stage1_events, save_stage1_events
 
 #: End of the ion stage, where the detection stage takes over [ps].
 T_HANDOVER_PS = 500.0
@@ -45,8 +55,16 @@ STORAGE_STRIDE = 16
 #: Ion-checkpoint budget [bytes]: 3126 stored columns at N = 1000 give that stride.
 MAX_BYTES_ION = _NUM_2N_T_ARRAYS_ION * 2 * 1000 * 8 * 3126
 
-#: Files of a complete pool directory.
-POOL_ARTIFACTS = ("cfg.json", "detection.npz", "README_POOLED.txt")
+#: Provenance of a pool: member names, seeds and N, in pool order.
+POOL_MANIFEST = "pool.json"
+#: The merged MD artifacts and the manifest; written last, verified first.
+_POOL_MD_ARTIFACTS = ("neutral.npz", "ion.npz", STAGE1_EVENTS_FILENAME, POOL_MANIFEST)
+#: Files of a complete pool directory (a self-contained run of K*N molecules).
+POOL_ARTIFACTS = ("cfg.json", "detection.npz", *_POOL_MD_ARTIFACTS)
+#: The stored pool layout before merged pools (detection only); upgraded in place.
+DETECTION_ONLY_POOL_ARTIFACTS = ("cfg.json", "detection.npz", "README_POOLED.txt")
+_ION_ORDER_TEXT = ("member k of K, member ion i of 2N -> k*N + i if i < N, else "
+                   "K*N + k*N + (i - N); per-molecule arrays: molecule j -> k*N + j")
 
 _SCALAR_FIELDS = ("num_molecules", "t_handover_ps", "detection_time_ps")
 _PAIR_SPOTCHECK_MOLECULES = 60
@@ -395,13 +413,10 @@ def pool_members(members: list[DetectionResult]) -> DetectionResult:
         "detection_time_ps": float(members[0].detection_time_ps),
     }
     for name in per_ion_fields:
-        blocks_1 = [np.asarray(getattr(m, name))[:n] for m in members]
-        blocks_2 = [np.asarray(getattr(m, name))[n:] for m in members]
-        pooled[name] = np.concatenate(blocks_1 + blocks_2)
+        pooled[name] = pool_per_ion(members, name, n)
 
     # Event CSR: gather each ion's slice in the pooled ion order.
-    order = [(mi, i) for mi in range(len(members)) for i in range(n)]
-    order += [(mi, i + n) for mi in range(len(members)) for i in range(n)]
+    order = [(int(mi), int(i)) for mi, i in zip(*pool_order(len(members), n))]
     counts = np.empty(len(order), dtype=np.int64)
     slices: list[tuple[int, int, int]] = []
     for row, (mi, i) in enumerate(order):
@@ -451,8 +466,19 @@ def pool_members(members: list[DetectionResult]) -> DetectionResult:
     return result
 
 
-def pool_battery(run_dirs: list[Path], out_dir: Path) -> Path:
+def pool_battery(run_dirs: list[Path], out_dir: Path, *, keep_members: bool = True) -> Path:
     """Pool finished members into ``out_dir``, or leave an equal pool as it is.
+
+    The pool is a self-contained run of K*N molecules: ``cfg.json``,
+    ``detection.npz`` (:func:`pool_members`), the merged ``neutral.npz``,
+    ``ion.npz`` and ``stage1_events.npz`` (``simulation.pooling``, one ion
+    order in every file) and the manifest ``pool.json`` (member names, seeds,
+    N). The merged files are checked against the members (``verify_pool``)
+    before the manifest is written. A detection-only pool of the earlier
+    layout (``DETECTION_ONLY_POOL_ARTIFACTS``) with the same model and equal
+    detection arrays gets the merged files added; its own files stay as they
+    are. Peak memory: the members' and the merged ``ion.npz`` (about 9 GB for
+    six thesis members).
 
     Parameters
     ----------
@@ -460,8 +486,12 @@ def pool_battery(run_dirs: list[Path], out_dir: Path) -> Path:
         Finished member directories of one model, distinct seeds. Order matters:
         it is the molecule order of the pool.
     out_dir : Path
-        Pool directory; gets the files of ``POOL_ARTIFACTS``. ``cfg.json`` is the
-        first member's with ``num_molecules`` summed.
+        Pool directory. ``cfg.json`` is the first member's with
+        ``num_molecules`` summed.
+    keep_members : bool
+        False removes the member directories once the pool is complete and
+        verified in this call; a pool complete before the call, and an upgrade
+        of a detection-only pool (built from stored members), leave them.
 
     Returns
     -------
@@ -477,7 +507,12 @@ def pool_battery(run_dirs: list[Path], out_dir: Path) -> Path:
     RunDirectoryMismatch
         If members differ in more than the seed, a ``detection.npz`` is truncated,
         of another size than its config or the same as another member's, or
-        ``out_dir`` holds another pool.
+        ``out_dir`` is partial, claimed or holds another pool.
+    PoolMergeError
+        If the members cannot be merged or the written pool fails
+        verification; the members are kept, and the files this call wrote
+        are removed again (a new pool stays empty, an upgraded one
+        detection-only).
     """
     run_dirs, out_dir = [Path(d) for d in run_dirs], Path(out_dir)
     if not run_dirs:
@@ -509,27 +544,91 @@ def pool_battery(run_dirs: list[Path], out_dir: Path) -> Path:
                 raise RunDirectoryMismatch(
                     f"{run_dir} and {other_dir} hold the same ions under two seeds")
     pooled = pool_members(members)
+    del members
     cfg = dataclasses.replace(cfgs[0], num_molecules=pooled.num_molecules)
+
+    if is_detection_only_pool(out_dir, cfg):
+        _require_same_detection(out_dir, pooled)
+        with claimed(out_dir, cfg, _POOL_MD_ARTIFACTS) as start:
+            if not start:
+                raise RunDirectoryMismatch(f"{out_dir}: another process pooled it meanwhile")
+            with _removed_on_failure(out_dir, _POOL_MD_ARTIFACTS):
+                _write_merged(run_dirs, seeds, out_dir)
+        # the members of an upgrade are the stored ones the pool was built from
+        print(f"[{out_dir.name}] upgraded: merged MD artifacts of {len(run_dirs)} members; "
+              "members kept", flush=True)
+        return out_dir
     if is_finished(out_dir, cfg, POOL_ARTIFACTS):
-        stored = load_detection_result(out_dir / "detection.npz")
-        diff = [f.name for f in dataclasses.fields(DetectionResult)
-                if not np.array_equal(getattr(pooled, f.name), getattr(stored, f.name))]
-        if diff:
-            raise RunDirectoryMismatch(f"{out_dir}: holds a different pool; differs in {diff}")
-        print(f"[{out_dir.name}] skip (complete)", flush=True)
+        _require_same_detection(out_dir, pooled)
+        print(f"[{out_dir.name}] skip (complete); members left as they are", flush=True)
         return out_dir
     with claimed(out_dir, cfg, POOL_ARTIFACTS) as start:
         if not start:
             raise RunDirectoryMismatch(f"{out_dir}: another process pooled it meanwhile")
-        RunDirectory(out_dir).save_cfg(cfg)
-        save_detection_result(pooled, out_dir / "detection.npz")
-        (out_dir / "README_POOLED.txt").write_text(
-            "Pooled detection results, not an MD run.\n\nMembers:\n"
-            + "".join(f"  {d.name} (seed {seed})\n" for d, seed in zip(run_dirs, seeds))
-            + "\ncfg.json is the first member's with num_molecules summed. Per-ion arrays\n"
-            "are [all fragment-1 blocks | all fragment-2 blocks], so (i, i + num_molecules)\n"
-            "is a fragment pair.\n",
-            encoding="utf-8",
-        )
+        with _removed_on_failure(out_dir, POOL_ARTIFACTS):
+            RunDirectory(out_dir).save_cfg(cfg)
+            save_detection_result(pooled, out_dir / "detection.npz")
+            _write_merged(run_dirs, seeds, out_dir)
     print(f"[{out_dir.name}] pooled {len(run_dirs)} members", flush=True)
+    if not keep_members:
+        for run_dir in run_dirs:
+            shutil.rmtree(run_dir)
+            print(f"[{out_dir.name}] removed member {run_dir.name}", flush=True)
     return out_dir
+
+
+@contextmanager
+def _removed_on_failure(out_dir: Path, names: Sequence[str]) -> Iterator[None]:
+    """Remove the files ``names`` from ``out_dir`` if the block raises.
+
+    Used only where none of ``names`` existed before the block (the claim
+    checked it), so a failed write leaves the directory as it was: empty for
+    a new pool, a valid detection-only pool for an upgrade. A killed process
+    cannot run this; its lock file makes the next call refuse.
+    """
+    try:
+        yield
+    except BaseException:
+        for name in names:
+            (out_dir / name).unlink(missing_ok=True)
+        raise
+
+
+def is_detection_only_pool(out_dir: Path, cfg: SimConfig) -> bool:
+    """A complete pool of the stored layout before merged pools: every file of
+    ``DETECTION_ONLY_POOL_ARTIFACTS`` and none of the merged MD artifacts."""
+    if any((out_dir / name).exists() for name in _POOL_MD_ARTIFACTS):
+        return False
+    if not all((out_dir / name).is_file() for name in DETECTION_ONLY_POOL_ARTIFACTS):
+        return False
+    return is_finished(out_dir, cfg, DETECTION_ONLY_POOL_ARTIFACTS)
+
+
+def _require_same_detection(out_dir: Path, pooled: DetectionResult) -> None:
+    stored = load_detection_result(out_dir / "detection.npz")
+    diff = [f.name for f in dataclasses.fields(DetectionResult)
+            if not np.array_equal(getattr(pooled, f.name), getattr(stored, f.name))]
+    if diff:
+        raise RunDirectoryMismatch(f"{out_dir}: holds a different pool; differs in {diff}")
+
+
+def _write_merged(run_dirs: list[Path], seeds: list, out_dir: Path) -> None:
+    """Merge and write neutral.npz, ion.npz and stage1_events.npz, verify the
+    pool against the members, then write the manifest (last: a pool without
+    it is incomplete). One artifact's members in memory at a time."""
+    run = RunDirectory(out_dir)
+    run.save_neutral(merge_neutral([RunDirectory(d).load_neutral() for d in run_dirs]))
+    ions = [RunDirectory(d).load_ion() for d in run_dirs]
+    n = int(ions[0].num_molecules)
+    merged = merge_ion(ions)
+    del ions
+    run.save_ion(merged)
+    del merged
+    save_stage1_events(
+        merge_stage1_events([load_stage1_events(d / STAGE1_EVENTS_FILENAME) for d in run_dirs], n),
+        out_dir / STAGE1_EVENTS_FILENAME)
+    verify_pool(out_dir, run_dirs)
+    manifest = {"format": 1, "ion_order": _ION_ORDER_TEXT,
+                "members": [{"name": d.name, "seed": seed, "num_molecules": n}
+                            for d, seed in zip(run_dirs, seeds)]}
+    (out_dir / POOL_MANIFEST).write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
