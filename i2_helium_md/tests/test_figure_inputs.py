@@ -55,13 +55,15 @@ def expand(name):
 
 
 def made_by_a_driver():
-    from scripts import gen_thesis_laws
+    from scripts import gen_custom_run, gen_thesis_laws
 
     names = {pool_dir(law).name for law in THESIS_PRESETS}
     names |= {member_dir(law, m).name for law in THESIS_PRESETS for m in THESIS_MEMBER_SEEDS}
     # gen_thesis_laws also writes the score table, the members' work folder
     # and, at RUN_SIZE = "smoke", the smoke folder.
     names |= {gen_thesis_laws.scores_csv().name, ".members", "smoke"}
+    # gen_custom_run writes every run of its own under this folder.
+    names.add(gen_custom_run.run_dir_for("x", smoke=False).parent.name)
     return names | set(LEGACY_THESIS_RUNS) | set(calibration_runs()) | {TABLES_ROOT.name}
 
 

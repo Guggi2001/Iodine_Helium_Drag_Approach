@@ -45,6 +45,7 @@ KEPT_DOCS: tuple[str, ...] = (
     "docs/config_and_presets.md",
     "docs/calibration.md",
     "docs/reproduce.md",
+    "docs/custom_run.md",
     "docs/limits_and_open_questions.md",
     "docs/reference_data.md",
     "docs/physics/How the potentials work.md",

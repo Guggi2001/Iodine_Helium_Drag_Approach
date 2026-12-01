@@ -1,0 +1,173 @@
+"""``scripts/gen_custom_run.py``: the settings block builds the intended ``SimConfig``.
+
+Only config building is tested (no MD runs). Comparisons are exact: every value is
+copied from a preset or a setting, nothing is integrated.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+
+import pytest
+
+from i2_helium_md.config import CUSTOM_DRAG_BUNDLE, SimConfig
+from i2_helium_md.presets import RUNS_ROOT, drag_CC, drag_LQ
+from scripts import gen_custom_run as gcr
+
+_FIELDS = {f.name for f in dataclasses.fields(SimConfig)}
+
+
+def _build(**kw):
+    """``build_custom_cfg`` with the committed settings, then ``kw``."""
+    return gcr.build_custom_cfg(**{**gcr.settings_from_module(), **kw})
+
+
+def test_every_named_setting_is_a_module_constant_and_a_simconfig_field():
+    for name, field in gcr.SETTING_FIELDS.items():
+        assert hasattr(gcr, name), name
+        assert field in _FIELDS, (name, field)
+
+
+def test_committed_defaults_are_lq_s1_at_n500():
+    assert gcr.build_custom_cfg(**gcr.settings_from_module()) == drag_LQ(
+        "s1", num_molecules=500)
+
+
+def test_smoke_size_is_20_molecules_over_1_ps():
+    values = gcr.settings_from_module(run_size="smoke")["field_values"]
+    assert (values["num_molecules"], values["ion_simulation_time"]) == (20, 1.0)
+
+
+def test_unknown_run_size_is_refused():
+    with pytest.raises(ValueError, match="RUN_SIZE"):
+        gcr.settings_from_module(run_size="huge")
+
+
+def test_other_base_law():
+    assert _build(base_law="CC") == drag_CC("s1", num_molecules=500)
+
+
+class TestCustomLaw:
+    def test_hand_made_law_is_labelled_custom_and_unstamped(self):
+        cfg = _build(law_source="custom", drag_form="linear_cubic",
+                     drag_coeffs={"a": 5.0, "b": 1.0})
+        c = cfg.drag_coefficients
+        assert (cfg.drag_form, c.form, dict(c.coefficients)) == (
+            "linear_cubic", "linear_cubic", {"a": 5.0, "b": 1.0})
+        assert cfg.drag_bundle == CUSTOM_DRAG_BUNDLE
+        assert c.bundle_id is None
+        assert c.effective_binding_energy_I_ion_eV is None
+        assert c.extraction_gate_steepness_angstrom is None
+        assert cfg.allow_unvalidated_binding_pairing
+        assert cfg.allow_inconsistent_gate_pairing
+        with pytest.warns(RuntimeWarning):
+            cfg.validate()
+
+    def test_rest_of_the_model_is_the_base_law(self):
+        cfg = _build(law_source="custom", drag_form="linear_cubic",
+                     drag_coeffs={"a": 5.0, "b": 1.0})
+        base = drag_LQ("s1", num_molecules=500)
+        changed = {name for name, _, _ in gcr.changed_fields(base, cfg)}
+        assert changed == {"drag_form", "drag_coefficients", "drag_bundle",
+                           "allow_unvalidated_binding_pairing",
+                           "allow_inconsistent_gate_pairing"}
+
+    def test_coefficient_overrides_make_a_custom_law_of_the_base_form(self):
+        lq = drag_LQ("s1").drag_coefficients
+        cfg = _build(coeff_overrides={"c": 2.0})
+        assert cfg.drag_form == "linear_quadratic"
+        assert dict(cfg.drag_coefficients.coefficients) == {
+            "a": lq.coefficients["a"], "c": 2.0}
+        assert cfg.drag_bundle == CUSTOM_DRAG_BUNDLE
+
+    def test_unknown_coefficient_key_is_refused(self):
+        with pytest.raises(ValueError, match="'b'"):
+            _build(coeff_overrides={"b": 1.0})
+
+    def test_missing_coefficient_is_refused(self):
+        with pytest.raises(ValueError):
+            _build(law_source="custom", drag_form="linear_cubic", drag_coeffs={"a": 5.0})
+
+    def test_unknown_form_is_refused(self):
+        with pytest.raises(ValueError, match="DRAG_FORM"):
+            _build(law_source="custom", drag_form="quartic", drag_coeffs={"a": 1.0})
+
+    def test_unknown_law_source_and_base_law_are_refused(self):
+        with pytest.raises(ValueError, match="LAW_SOURCE"):
+            _build(law_source="bundle")
+        with pytest.raises(ValueError, match="BASE_LAW"):
+            _build(base_law="B2")
+
+
+class TestNamedSettings:
+    def test_birth_energy_sets_the_partition_fraction(self):
+        cfg = _build(birth_energy_eV=0.5)
+        assert cfg.internal_energy_partition_fraction == 0.5 / cfg.coulomb_available_eV
+
+    def test_fixed_mass_runs_at_the_initial_mass_without_detection(self):
+        cfg = _build(field_values={**gcr.settings_from_module()["field_values"],
+                                   "mass_scenario": "fixed", "mass_initial_amu": 300.0})
+        assert cfg.m_eff_amu == cfg.mass_initial_amu == 300.0
+        defaults = SimConfig()
+        for field in ("initial_shell_model", "internal_energy_partition_law",
+                      "self_bound_gate_release", "detection_stage_enabled",
+                      "detection_coulomb_closure"):
+            assert getattr(cfg, field) == getattr(defaults, field), field
+        with pytest.warns(RuntimeWarning, match="mass"):
+            cfg.validate()
+
+    def test_detection_off_resets_the_coulomb_closure(self):
+        cfg = _build(field_values={**gcr.settings_from_module()["field_values"],
+                                   "detection_stage_enabled": False})
+        assert cfg.detection_coulomb_closure == SimConfig().detection_coulomb_closure
+        assert cfg.mass_scenario == "biphasic"
+        with pytest.warns(RuntimeWarning, match="mass"):
+            cfg.validate()
+
+    def test_an_explicit_contradiction_still_fails(self):
+        cfg = _build(field_values={**gcr.settings_from_module()["field_values"],
+                                   "mass_scenario": "fixed", "detection_stage_enabled": True})
+        with pytest.raises(ValueError, match="detection_stage_enabled"):
+            cfg.validate()
+
+    def test_changed_gate_on_a_thesis_law_warns_instead_of_refusing(self):
+        cfg = _build(field_values={**gcr.settings_from_module()["field_values"],
+                                   "drag_gate_steepness": 5.0})
+        assert cfg.drag_bundle == "LQ"
+        assert cfg.allow_inconsistent_gate_pairing
+        assert not cfg.allow_unvalidated_binding_pairing
+        with pytest.warns(RuntimeWarning, match="drag-gate"):
+            cfg.validate()
+
+    def test_changed_binding_on_a_thesis_law_warns_instead_of_refusing(self):
+        cfg = _build(field_values={**gcr.settings_from_module()["field_values"],
+                                   "binding_energy_I_ion_eV": 0.2})
+        assert cfg.allow_unvalidated_binding_pairing
+        assert not cfg.allow_inconsistent_gate_pairing
+        with pytest.warns(RuntimeWarning, match="binding"):
+            cfg.validate()
+
+
+class TestOverrides:
+    def test_any_other_field(self):
+        assert _build(overrides={"E_coulomb_scale": 0.9}).E_coulomb_scale == 0.9
+
+    def test_unknown_field_is_refused(self):
+        with pytest.raises(ValueError, match="not_a_field"):
+            _build(overrides={"not_a_field": 1})
+
+    def test_a_named_setting_is_refused_in_overrides(self):
+        with pytest.raises(ValueError, match="NUM_MOLECULES"):
+            _build(overrides={"num_molecules": 7})
+
+
+class TestRunDir:
+    def test_custom_and_smoke_roots(self):
+        assert gcr.run_dir_for("my_run", smoke=False) == RUNS_ROOT / "custom" / "my_run"
+        assert gcr.run_dir_for("my_run", smoke=True) == (
+            RUNS_ROOT / "smoke" / "custom" / "my_run")
+
+    @pytest.mark.parametrize("name", ["", "a/b", "a\\b", ".."])
+    def test_bad_names_are_refused(self, name):
+        with pytest.raises(ValueError, match="RUN_NAME"):
+            gcr.run_dir_for(name, smoke=False)

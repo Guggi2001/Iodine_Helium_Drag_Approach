@@ -116,6 +116,36 @@ differs. A figure that only differs is not a failure.
 The figure table in `data/figures/README.md` is read by the driver and by the
 tests: one row per figure file, with its script and its inputs.
 
+## Your own run: `scripts/gen_custom_run.py`
+
+Not part of the regeneration: one run of your own, for trying out what the
+model lets you vary. The full guide, every setting and examples:
+[custom_run.md](custom_run.md).
+
+**Settings.**
+- `BASE_LAW`: `"LQ"`, `"LQ_eff"` or `"CC"`, the thesis model the run starts
+  from.
+- `LAW_SOURCE`:
+  - `"thesis"` keeps the base law's drag (single coefficients through
+    `COEFF_OVERRIDES`);
+  - `"custom"` uses `DRAG_FORM` and `DRAG_COEFFS`.
+- About 30 named settings in groups: drag gate, ion binding and birth
+  energy, mass model, ion internal energy, detection stage, source and
+  geometry. `None` keeps the base law's value. `OVERRIDES` sets any other
+  `SimConfig` field.
+- `RUN_NAME`; `RUN_SIZE`: `"quick"` (N = `NUM_MOLECULES`, default 500), or
+  `"smoke"` for N = 20 and 1 ps.
+
+**What it does.**
+1. It prints every field that differs from the base law.
+2. It runs member-style into `data/runs/custom/<RUN_NAME>`.
+3. It writes the detection summary to `<run dir>/figures/`, including the
+   calibration page of the run's own law.
+
+A law with changed coefficients is stored as `drag_bundle = "custom"`, without
+calibration stamps, and the binding and gate pairing checks warn rather than
+refuse. A fixed-mass run has no detection stage, so it has no summary.
+
 ## Run directories
 
 A run directory describes itself:

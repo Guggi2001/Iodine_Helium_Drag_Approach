@@ -49,13 +49,16 @@ Step 3 writes `calibration_ridge_m21_laws.png`, `production_LQ_LQ_eff.png` and
 `git status` then shows no change.
 
 To regenerate every thesis run and figure, follow [docs/reproduce.md](docs/reproduce.md).
+To try a drag law or parameters of your own, edit and run
+`scripts/gen_custom_run.py`: one run plus its detection summary, explained in
+[docs/custom_run.md](docs/custom_run.md).
 
 ## Where things are
 
 | folder | content |
 |---|---|
 | `i2_helium_md/` | the package: `config/` (`SimConfig`), `physics/`, `sampling/`, `simulation/` (drivers, checkpoints, battery), `postprocess/` (references, scoring, diagnostics, legacy MATLAB ports; see [docs/postprocess/README.md](docs/postprocess/README.md)), `extraction/`, `presets.py` |
-| `scripts/` | the four regeneration scripts, `scripts/post_processing/` (thesis figures and tables, run diagnostics, legacy MATLAB ports; see its [README](scripts/post_processing/README.md)), `scripts/extraction/` (the calibration ridge fit) |
+| `scripts/` | the four regeneration scripts, `gen_custom_run.py` (one run of your own), `scripts/post_processing/` (thesis figures and tables, run diagnostics, legacy MATLAB ports; see its [README](scripts/post_processing/README.md)), `scripts/extraction/` (the calibration ridge fit) |
 | `tests/` | the test suite, `python -m pytest -q` |
 | `data/reference/` | TDDFT traces, experimental references, drag bundles; see [docs/reference_data.md](docs/reference_data.md) |
 | `data/figures/` | the submitted thesis figures and the table of their scripts ([data/figures/README.md](data/figures/README.md)) |
