@@ -23,14 +23,14 @@ Figures marked *committed data* need only files in this repo.
 
 | File | Script | Inputs |
 |---|---|---|
-| [`18A_Stuck_Velocity_R.png`](thesis_microscopic_calibration/18A_Stuck_Velocity_R.png) | [`calibration_figures.py`](../../scripts/post_processing/thesis/calibration_figures.py) | `data/runs/calibration/LQ_stuck/18A` |
-| [`18A_Stuck_Force_Energy.png`](thesis_microscopic_calibration/18A_Stuck_Force_Energy.png) | [`calibration_figures.py`](../../scripts/post_processing/thesis/calibration_figures.py) | `data/runs/calibration/LQ_stuck/18A` |
-| [`18A_LQ.png`](thesis_microscopic_calibration/18A_LQ.png) | [`calibration_figures.py`](../../scripts/post_processing/thesis/calibration_figures.py) | `data/runs/calibration/LQ/18A` |
-| [`18A_LQ_Force_Energy.png`](thesis_microscopic_calibration/18A_LQ_Force_Energy.png) | [`calibration_figures.py`](../../scripts/post_processing/thesis/calibration_figures.py) | `data/runs/calibration/LQ/18A` |
-| [`9A_LQ.png`](thesis_microscopic_calibration/9A_LQ.png) | [`calibration_figures.py`](../../scripts/post_processing/thesis/calibration_figures.py) | `data/runs/calibration/LQ/9A` |
-| [`calibration_LQ_LQ_eff_CC_series.csv`](thesis_microscopic_calibration/calibration_LQ_LQ_eff_CC_series.csv) | [`calibration_thesis_figure.py`](../../scripts/post_processing/thesis/calibration_thesis_figure.py) | `data/runs/calibration/{LQ,LQ_eff,CC}/9A` (18 Å is integrated in memory) |
-| [`calibration_LQ_LQ_eff_CC_scores.csv`](thesis_microscopic_calibration/calibration_LQ_LQ_eff_CC_scores.csv) | [`calibration_thesis_figure.py`](../../scripts/post_processing/thesis/calibration_thesis_figure.py) | `data/runs/calibration/{LQ,LQ_eff,CC}/9A` (18 Å is integrated in memory) |
-| [`calibration_ridge_m21_laws.png`](thesis_microscopic_calibration/calibration_ridge_m21_laws.png) | [`calibration_law_figure.py`](../../scripts/post_processing/thesis/calibration_law_figure.py) | Committed data |
+| [`18A_Stuck_Velocity_R.png`](thesis_microscopic_calibration/18A_Stuck_Velocity_R.png) | [`calibration_run_figures.py`](../../scripts/post_processing/thesis/calibration_run_figures.py) | `data/runs/calibration/LQ_stuck/18A` |
+| [`18A_Stuck_Force_Energy.png`](thesis_microscopic_calibration/18A_Stuck_Force_Energy.png) | [`calibration_run_figures.py`](../../scripts/post_processing/thesis/calibration_run_figures.py) | `data/runs/calibration/LQ_stuck/18A` |
+| [`18A_LQ.png`](thesis_microscopic_calibration/18A_LQ.png) | [`calibration_run_figures.py`](../../scripts/post_processing/thesis/calibration_run_figures.py) | `data/runs/calibration/LQ/18A` |
+| [`18A_LQ_Force_Energy.png`](thesis_microscopic_calibration/18A_LQ_Force_Energy.png) | [`calibration_run_figures.py`](../../scripts/post_processing/thesis/calibration_run_figures.py) | `data/runs/calibration/LQ/18A` |
+| [`9A_LQ.png`](thesis_microscopic_calibration/9A_LQ.png) | [`calibration_run_figures.py`](../../scripts/post_processing/thesis/calibration_run_figures.py) | `data/runs/calibration/LQ/9A` |
+| [`calibration_LQ_LQ_eff_CC_series.csv`](thesis_microscopic_calibration/calibration_LQ_LQ_eff_CC_series.csv) | [`calibration_scores.py`](../../scripts/post_processing/thesis/calibration_scores.py) | `data/runs/calibration/{LQ,LQ_eff,CC}/9A` (18 Å is integrated in memory) |
+| [`calibration_LQ_LQ_eff_CC_scores.csv`](thesis_microscopic_calibration/calibration_LQ_LQ_eff_CC_scores.csv) | [`calibration_scores.py`](../../scripts/post_processing/thesis/calibration_scores.py) | `data/runs/calibration/{LQ,LQ_eff,CC}/9A` (18 Å is integrated in memory) |
+| [`calibration_ridge_m21_laws.png`](thesis_microscopic_calibration/calibration_ridge_m21_laws.png) | [`calibration_ridge_figure.py`](../../scripts/post_processing/thesis/calibration_ridge_figure.py) | Committed data |
 
 ## `thesis_results_discussion/`
 
@@ -54,8 +54,8 @@ Figures marked *committed data* need only files in this repo.
 | [`exit_vs_detection.png`](thesis_results_discussion/exit_vs_detection.png) | [`production_shed_timing.py`](../../scripts/post_processing/thesis/production_shed_timing.py) | `data/runs/{LQ,LQ_eff,CC}_N6000` |
 | [`chord_map_lq_only.jpg`](thesis_results_discussion/chord_map_lq_only.jpg) | [`production_chord_map.py`](../../scripts/post_processing/thesis/production_chord_map.py) | `data/runs/LQ_N6000` |
 | [`chord_map_with_cc.jpg`](thesis_results_discussion/chord_map_with_cc.jpg) | [`production_chord_map.py`](../../scripts/post_processing/thesis/production_chord_map.py) | `data/runs/{LQ,CC}_N6000` |
-| [`production_LQ_LQ_eff.png`](thesis_results_discussion/production_LQ_LQ_eff.png) | [`calibration_law_figure.py`](../../scripts/post_processing/thesis/calibration_law_figure.py) | Committed data |
-| [`production_LQ_CC.png`](thesis_results_discussion/production_LQ_CC.png) | [`calibration_law_figure.py`](../../scripts/post_processing/thesis/calibration_law_figure.py) | Committed data |
+| [`calibration_LQ_LQ_eff.png`](thesis_results_discussion/calibration_LQ_LQ_eff.png) | [`calibration_law_comparison_figure.py`](../../scripts/post_processing/thesis/calibration_law_comparison_figure.py) | Committed data |
+| [`calibration_LQ_CC.png`](thesis_results_discussion/calibration_LQ_CC.png) | [`calibration_law_comparison_figure.py`](../../scripts/post_processing/thesis/calibration_law_comparison_figure.py) | Committed data |
 
 ## `thesis_rest/`
 

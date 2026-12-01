@@ -31,8 +31,8 @@ against the committed thesis tables; those belong to the thesis scripts):
   check skips both pages with its message.
 * ``section_anisotropy`` -- ``lq_5_anisotropy``
   (``thesis/production_anisotropy_figure``): beta per fragment vs experiment.
-* ``section_calibration_law`` -- ``production_LQ_CC`` with the run's own drag
-  law alone (``thesis/calibration_law_figure``), calibrated on the spot from
+* ``section_calibration_law`` -- ``calibration_LQ_CC`` with the run's own drag
+  law alone (``thesis/calibration_law_comparison_figure``), calibrated on the spot from
   the run's ``cfg.json``, so it works for a custom law too.
 
 The chord map and the shed pages need the MD artifacts (``neutral.npz``,
@@ -188,13 +188,13 @@ CALIBRATION_NOTE: str = ("Calibration of this run's drag law, computed now: sing
 
 
 def section_calibration_law(run_dir: Path) -> plt.Figure:
-    """``production_LQ_CC`` with this run's drag law alone, calibrated on the spot.
+    """``calibration_LQ_CC`` with this run's drag law alone, calibrated on the spot.
 
     The run's law (``cfg.json``: drag form, coefficients, binding, gate and its
     width) goes through the thesis calibration recipe
     (``scripts/common/calibration_runs.calibrate_drag_law``, about a second; the 9 A run
     lands in a temporary directory), so a custom law needs no calibration run.
-    Drawn by ``calibration_law_figure.build_calibration``: (a) 18 Å trace vs TDDFT
+    Drawn by ``calibration_law_comparison_figure.build_calibration``: (a) 18 Å trace vs TDDFT
     with its RMSE, (b) 9 Å trace with the exit bound and margin, (c) the bulk F(v).
 
     Raises ``_SectionSkipped`` for a run without ``cfg.json`` or without a drag
@@ -202,7 +202,7 @@ def section_calibration_law(run_dir: Path) -> plt.Figure:
     """
     import tempfile
 
-    from scripts.post_processing.thesis import calibration_law_figure as calib_fig
+    from scripts.post_processing.thesis import calibration_law_comparison_figure as calib_fig
     from scripts.common.calibration_runs import calibrate_drag_law
 
     run = RunDirectory(run_dir)

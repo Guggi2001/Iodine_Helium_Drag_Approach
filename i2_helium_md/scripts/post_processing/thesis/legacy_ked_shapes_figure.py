@@ -63,12 +63,8 @@ FIG_LEGACY_KED: dict = {
 }
 
 # =============================================================================
-# Imports (after the settings so SHOW_FIGURE picks the backend)
+# Imports
 # =============================================================================
-import matplotlib  # noqa: E402
-
-if not SHOW_FIGURE:
-    matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 from i2_helium_md.postprocess import load_ihe_ked_reference  # noqa: E402

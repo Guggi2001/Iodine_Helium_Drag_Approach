@@ -72,10 +72,6 @@ HIST_BIN_A = 1.0                    # panel (c) chord bin width [A]
 SCATTER_MAX = 6000                  # per-ion points drawn in (a)/(b) (random subset)
 SCATTER_SEED = 0
 
-import matplotlib  # noqa: E402
-
-if not SHOW_FIGURE:
-    matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib.ticker import MaxNLocator  # noqa: E402
 

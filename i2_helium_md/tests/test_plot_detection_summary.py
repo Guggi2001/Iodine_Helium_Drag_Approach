@@ -490,7 +490,7 @@ class TestCalibrationPage:
         """Exact: the LQ cfg goes through the thesis recipe (same seed, same
         runs), so it gives the committed series and scores to the last bit."""
         from i2_helium_md.simulation.run_directory import RunDirectory
-        from scripts.post_processing.thesis import calibration_law_figure as calib_fig
+        from scripts.post_processing.thesis import calibration_law_comparison_figure as calib_fig
         from scripts.common.calibration_runs import calibrate_drag_law
 
         cfg = RunDirectory(LQ_FIXTURE).load_cfg()

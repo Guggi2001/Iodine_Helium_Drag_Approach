@@ -176,8 +176,8 @@ def render(rows: list[FigureRow], root: Path, *, out_root: Path | None = None,
     """Run each script once; classify what it wrote and put tracked ``data/`` back.
 
     A table is put back after every script, so each one compares with the committed
-    numbers; figure data stay until the end (``calibration_law_figure`` draws from the CSVs
-    of ``calibration_thesis_figure``). After a failed script everything is put back.
+    numbers; figure data stay until the end (``calibration_law_comparison_figure`` draws from the CSVs
+    of ``calibration_scores``). After a failed script everything is put back.
 
     Parameters
     ----------

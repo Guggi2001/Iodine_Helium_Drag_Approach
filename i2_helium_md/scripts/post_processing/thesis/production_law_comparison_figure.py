@@ -206,12 +206,8 @@ FIG_L_5: dict = {
 BENCHMARK_DOC_EV: dict[str, float] = {"symmetric": 2.70}
 
 # =============================================================================
-# Imports (after the settings so SHOW_FIGURE picks the backend)
+# Imports
 # =============================================================================
-import matplotlib  # noqa: E402
-
-if not SHOW_FIGURE:
-    matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib.colors import to_rgba  # noqa: E402
 from matplotlib.lines import Line2D  # noqa: E402

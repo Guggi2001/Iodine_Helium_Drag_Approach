@@ -14,8 +14,8 @@ import pytest
 from i2_helium_md.presets import RUNS_ROOT, TABLES_ROOT, pool_dir
 from scripts.post_processing.thesis import (
     anchors,
-    calibration_law_figure,
-    calibration_thesis_figure,
+    calibration_law_comparison_figure,
+    calibration_scores,
     production_anisotropy_figure,
     production_lq_thesis_figure,
     production_shed_timing,
@@ -150,9 +150,9 @@ def test_calibration_thesis_reports_law_and_quantity():
     def runs(rmse, margin):
         return {"LQ": {"rmse": rmse}}, {"LQ": {"row": {"margin_Aps": margin}}}
 
-    rmse, margin = calibration_thesis_figure.committed_lq()
-    assert calibration_thesis_figure.anchor_differences(*runs(rmse, margin)) == []
-    bad = calibration_thesis_figure.anchor_differences(*runs(rmse * (1 + 1e-15), margin + 1.0))
+    rmse, margin = calibration_scores.committed_lq()
+    assert calibration_scores.anchor_differences(*runs(rmse, margin)) == []
+    bad = calibration_scores.anchor_differences(*runs(rmse * (1 + 1e-15), margin + 1.0))
     assert len(bad) == 2 and all("LQ" in text for text in bad)
     assert "RMSE" in bad[0] and "margin" in bad[1]
 
@@ -240,13 +240,13 @@ def test_shed_timing(law):
                             for name in calibration_runs()),
                     reason="calibration runs not on disk")
 def test_calibration_thesis():
-    runs18, _ = calibration_thesis_figure.run_18a()
-    runs9, _ = calibration_thesis_figure.run_9a()
-    assert calibration_thesis_figure.anchor_differences(runs18, runs9) == []
+    runs18, _ = calibration_scores.run_18a()
+    runs9, _ = calibration_scores.run_9a()
+    assert calibration_scores.anchor_differences(runs18, runs9) == []
 
 
-def test_calibration_law_figure():
-    fig = calibration_law_figure
+def test_calibration_law_comparison_figure():
+    fig = calibration_law_comparison_figure
     assert fig.anchor_differences(fig.read_scores(), fig.read_series()) == []
 
 

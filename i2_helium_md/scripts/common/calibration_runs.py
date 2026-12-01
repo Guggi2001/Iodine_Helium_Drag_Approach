@@ -533,7 +533,7 @@ def calibrate_drag_law(coeffs, e_bind_eV: float, *, drag_bundle: str | None,
                        key: str = "law") -> tuple[dict, dict[str, str]]:
     """Calibrate one drag law the way the thesis laws are calibrated.
 
-    The recipe of ``calibration_thesis_figure`` (18 A) and of the 9 A exit-bound
+    The recipe of ``calibration_scores`` (18 A) and of the 9 A exit-bound
     runs, for any law: fixed mass m = I+ + 21 He, the given gate, N = 50, seeded;
     18 A integrated in memory and scored against the smoothed TDDFT trace, 9 A run
     radially into ``work_dir`` and scored against the HeDFT exit bound. About a
@@ -561,7 +561,7 @@ def calibrate_drag_law(coeffs, e_bind_eV: float, *, drag_bundle: str | None,
     -------
     series : dict
         ``{("18A", key): (t_ps, v_Aps), ("9A", key): (t_ps, v_Aps)}``, as
-        ``calibration_law_figure.read_series`` returns them.
+        ``calibration_law_comparison_figure.read_series`` returns them.
     scores : dict[str, str]
         One row of the scores CSV, values as written (``rmse_18A_Aps``,
         ``v_exit_atom1_Aps``, ``margin_9A_Aps``, ``pass_9A``, ...).

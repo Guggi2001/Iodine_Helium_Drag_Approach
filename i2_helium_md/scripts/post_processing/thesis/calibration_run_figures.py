@@ -1,4 +1,4 @@
-"""The five calibration microscopic-calibration figures of the thesis.
+"""The five single-run figures of the thesis microscopic calibration.
 
 Three LQ runs at m = I+ + 21 He, each drawn with the builders of
 ``plot_hedft_comparison.py``:
@@ -17,7 +17,7 @@ alone at the full text width.
 
 Usage::
 
-    python scripts/post_processing/thesis/calibration_figures.py
+    python scripts/post_processing/thesis/calibration_run_figures.py
 """
 
 from __future__ import annotations
@@ -101,7 +101,7 @@ def draw(run: Run, directory: RunDirectory, out_dir: Path) -> None:
         for name, fig in figures.items():
             fig.savefig(out_dir / name, dpi=DPI)
             plt.close(fig)
-            print(f"[calibration_figures] wrote {out_dir / name}", flush=True)
+            print(f"[calibration_run_figures] wrote {out_dir / name}", flush=True)
 
 
 def main(out_dir: Path = OUT_DIR) -> int:

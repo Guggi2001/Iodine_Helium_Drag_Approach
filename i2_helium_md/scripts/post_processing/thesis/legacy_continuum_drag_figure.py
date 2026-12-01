@@ -56,8 +56,6 @@ scaling_factor = 0.9
 
 import matplotlib  # noqa: E402
 
-if not SHOW_FIGURE:
-    matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib.lines import Line2D  # noqa: E402
 from matplotlib.patches import Patch  # noqa: E402

@@ -43,7 +43,7 @@ The one MD-window section is the ion energy budget: the 5-term ledger over
 the MD window (from the run's ``ion.npz``: a member or a merged pool) and
 the same five terms at detection (every run), with the stage-boundary
 and total residuals. Right after it, the calibration page shows the run's
-own drag law as ``production_LQ_CC`` shows the thesis laws: 18 Å trace vs
+own drag law as ``calibration_LQ_CC`` shows the thesis laws: 18 Å trace vs
 TDDFT, 9 Å exit bound, bulk F(v). It is calibrated on the spot from
 ``cfg.json`` (about a second, the run's own gate width), so a custom law needs
 no calibration run; a run without a drag law skips the page. The other

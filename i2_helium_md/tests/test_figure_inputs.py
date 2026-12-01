@@ -98,7 +98,7 @@ def test_run_tables_built_in_code_name_runs_a_driver_makes():
     from scripts import gen_thesis_laws
     from scripts.post_processing.thesis import (
         legacy_continuum_drag_figure,
-        calibration_figures,
+        calibration_run_figures,
         production_shed_timing,
         production_law_comparison_figure,
         production_thesis_observable_table,
@@ -110,7 +110,7 @@ def test_run_tables_built_in_code_name_runs_a_driver_makes():
         assert pool == pool_dir(law).name
     for _, name, _, _ in legacy_continuum_drag_figure.CASES.values():
         assert name in LEGACY_THESIS_RUNS
-    for run in calibration_figures.RUNS:
+    for run in calibration_run_figures.RUNS:
         assert run.sim.name in calibration_runs()
 
 

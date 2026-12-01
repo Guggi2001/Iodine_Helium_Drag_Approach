@@ -37,15 +37,16 @@ pip install numpy==2.4.2 scipy==1.16.3 matplotlib==3.10.7 pillow==12.0.0
 2. Run it. This makes an N = 20, 1 ps run of every member of LQ, LQ_eff and CC
    under `data/runs/smoke/`. It checks the whole pipeline; no pool and no
    scores are made.
-3. Draw a figure that needs only committed data.
+3. Draw figures that need only committed data.
 
 ```sh
 python scripts/gen_thesis_laws.py
-python scripts/post_processing/thesis/calibration_law_figure.py
+python scripts/post_processing/thesis/calibration_law_comparison_figure.py
+python scripts/post_processing/thesis/calibration_ridge_figure.py
 ```
 
-Step 3 writes `calibration_ridge_m21_laws.png`, `production_LQ_LQ_eff.png` and
-`production_LQ_CC.png` in place under `data/figures/`. With the exact versions,
+Step 3 writes `calibration_LQ_LQ_eff.png`, `calibration_LQ_CC.png` and
+`calibration_ridge_m21_laws.png` in place under `data/figures/`. With the exact versions,
 `git status` then shows no change.
 
 To regenerate every thesis run and figure, follow [docs/reproduce.md](docs/reproduce.md).

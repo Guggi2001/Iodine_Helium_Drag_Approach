@@ -12,7 +12,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import pytest  # noqa: E402
 
 from scripts.post_processing.common.thesis_style import TEXTWIDTH_IN  # noqa: E402
-from scripts.post_processing.thesis.calibration_figures import (  # noqa: E402
+from scripts.post_processing.thesis.calibration_run_figures import (  # noqa: E402
     DPI,
     OUT_DIR,
     RUNS,

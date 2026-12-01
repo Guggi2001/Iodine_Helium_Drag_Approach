@@ -28,7 +28,7 @@ the committed ones.
 
 | Script | Thesis part |
 |---|---|
-| `calibration_thesis_figure`, `calibration_law_figure`, `calibration_figures` | microscopic calibration (Calibration, the drag law against TDDFT) |
+| `calibration_run_figures`, `calibration_scores`, `calibration_law_comparison_figure`, `calibration_ridge_figure` | microscopic calibration (Calibration, the drag law against TDDFT): the single-run figures; the series and scores of LQ / LQ_eff / CC; the law comparison drawn from them; the ridge of linear + quadratic laws |
 | `production_lq_thesis_figure`, `production_anisotropy_figure`, `production_shed_timing`, `production_chord_map` | results for the production law LQ |
 | `production_law_comparison_figure` | LQ against the contrast laws LQ_eff and CC |
 | `production_thesis_observable_table` | the final observable tables (CSV) |
@@ -36,7 +36,7 @@ the committed ones.
 | `plot_ihe_ked_reference_mean_energy` | the experimental KE reference on its own |
 | `anchors` | helper: prints the quoted thesis numbers that differ from the committed ones |
 
-`calibration_thesis_figure` and `calibration_figures` import their builders
+`calibration_scores` and `calibration_run_figures` import their builders
 from `diagnostics/plot_hedft_comparison`.
 
 ## `diagnostics/`: looking at one run
@@ -72,7 +72,7 @@ than `co_moving` and when an identity check of `read_run_arrays` fails. The VMI,
 polar and cov pages stay as diagnostics for further work.
 
 Right after the ion energy budget, the calibration page (`calibration_law`) shows
-the run's own drag law as `production_LQ_CC` shows the thesis laws: the 18 Å
+the run's own drag law as `calibration_LQ_CC` shows the thesis laws: the 18 Å
 trace against TDDFT, the 9 Å exit bound and the bulk F(v). It is calibrated on
 the spot from `cfg.json` (fixed m = I⁺ + 21 He, the run's own gate width, about
 a second), so a custom law needs no calibration run; a run without a drag law

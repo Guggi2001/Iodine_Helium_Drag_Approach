@@ -157,7 +157,7 @@ def test_stored_runs_are_the_ones_the_figures_expect():
         calibration_runs.finished_calibration_run(name)
 
 
-@pytest.mark.parametrize("script", ["calibration_figures", "calibration_thesis_figure"])
+@pytest.mark.parametrize("script", ["calibration_run_figures", "calibration_scores"])
 def test_figure_scripts_import_no_run_writer(script):
     path = ROOT / "scripts" / "post_processing" / "thesis" / f"{script}.py"
     names = {a.name for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))

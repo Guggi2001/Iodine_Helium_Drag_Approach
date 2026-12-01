@@ -1,4 +1,4 @@
-"""``calibration_law_figure.py`` — the thesis-style calibration law figure (plot-only).
+"""``calibration_law_comparison_figure.py`` — the thesis-style calibration law comparison (plot-only).
 
 Runs no MD: it reads the committed calibration series / scores CSVs
 (``data/figures/thesis_microscopic_calibration/``), the TDDFT references and the drag bundles.
@@ -22,12 +22,12 @@ import numpy as np  # noqa: E402
 import pytest  # noqa: E402
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = PROJECT_ROOT / "scripts" / "post_processing" / "thesis" / "calibration_law_figure.py"
+SCRIPT = PROJECT_ROOT / "scripts" / "post_processing" / "thesis" / "calibration_law_comparison_figure.py"
 
 
 @pytest.fixture(scope="module")
 def mod():
-    spec = importlib.util.spec_from_file_location("calibration_law_figure_under_test", SCRIPT)
+    spec = importlib.util.spec_from_file_location("calibration_law_comparison_figure_under_test", SCRIPT)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = module
@@ -51,8 +51,8 @@ def data(mod):
 
 class TestData:
     def test_variants(self, mod):
-        assert mod.VARIANTS == {"production_LQ_CC": ("LQ", "CC"),
-                                "production_LQ_LQ_eff": ("LQ", "LQ_eff")}
+        assert mod.VARIANTS == {"calibration_LQ_CC": ("LQ", "CC"),
+                                "calibration_LQ_LQ_eff": ("LQ", "LQ_eff")}
 
     def test_exit_bound_is_the_committed_atom1_exit_speed(self, mod, data):
         bound = mod.exit_bound_Aps(data["scores"], ("LQ", "LQ_eff", "CC"))
@@ -115,34 +115,4 @@ class TestBuilder:
             plt.close(fig)
 
     def test_figure_spans_the_text_width(self, mod):
-        for fig_style in (mod.FIG_T0, mod.FIG_RIDGE):
-            assert fig_style["figsize"][0] == pytest.approx(mod.TEXTWIDTH_IN)
-
-
-class TestRidge:
-    def test_grid_rows_and_lq_check(self, mod, data):
-        ridge = mod.read_ridge(data["coeffs"]["LQ"])
-        cs = [c for c, _, _ in ridge]
-        assert cs == sorted(cs) and 1.6 in cs
-        # the 9 Å bound cuts the steepest point only (c 7.224, THESIS_DISCUSSION.md §0 (tag thesis-final))
-        assert [c for c, _, ok in ridge if not ok] == [7.224]
-
-    def test_rejects_a_lq_that_is_not_the_ridge_lq(self, mod, data):
-        from dataclasses import replace
-        lq = data["coeffs"]["LQ"]
-        off = replace(lq, coefficients={**lq.coefficients, "a": lq.coefficients["a"] + 1e-9})
-        with pytest.raises(ValueError, match="LQ row"):
-            mod.read_ridge(off)
-
-    def test_draws_every_ridge_point_once_per_panel(self, mod, data):
-        lq = data["coeffs"]["LQ"]
-        ridge = mod.read_ridge(lq)
-        fig = mod.build_ridge(ridge, lq, data["ref18"])
-        try:
-            ax, axz, cbar = fig.axes
-            for a in (ax, axz):
-                assert len(a.lines) == len(ridge)        # c = 1.6 drawn as LQ, not twice
-            labels = [t.get_text() for t in ax.get_legend().get_texts()]
-            assert labels == ["18 Å trace speeds", "Fails 9 Å bound", "LQ ($c$ = 1.6)"]
-        finally:
-            plt.close(fig)
+        assert mod.FIG_T0["figsize"][0] == pytest.approx(mod.TEXTWIDTH_IN)

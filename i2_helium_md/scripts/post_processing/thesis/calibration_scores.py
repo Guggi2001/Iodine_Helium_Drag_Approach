@@ -1,9 +1,10 @@
-"""calibration thesis runs (docs/calibration.md): LQ / LQ_eff / CC vs TDDFT.
+"""Calibration series and scores of the thesis laws (docs/calibration.md): LQ / LQ_eff / CC vs TDDFT.
 
 Integrates 18 A in memory, reads the finished 9 A runs (made by
 ``scripts/gen_calibration_runs.py``) and writes their series + scores; the thesis
-figure is drawn from those CSVs by ``calibration_law_figure`` (plot-only, called at
-the end) as ``data/figures/thesis_results_discussion/production_LQ*.png``. The three panels:
+figure is drawn from those CSVs by ``calibration_law_comparison_figure`` (plot-only,
+called at the end) as ``data/figures/thesis_results_discussion/calibration_LQ*.png``.
+Its three panels:
 
 (a) 18 A: ensemble-mean |v| of I2 (the Method-B scored atom) vs the smoothed
     TDDFT reference (raw TDDFT |v1|, |v2| in the background), scoring window
@@ -32,12 +33,11 @@ Anchors (exact; a difference is reported): the LQ 18 A RMSE against the committe
 calibration value (new numbers, reported as measured).
 
 Writes the series ``data/figures/thesis_microscopic_calibration/calibration_LQ_LQ_eff_CC_series.csv`` +
-``calibration_LQ_LQ_eff_CC_scores.csv`` (the inputs of ``calibration_law_figure``, which
-also draws ``calibration_ridge_m21_laws.png`` from the committed ``ridge_m21.csv``).
+``calibration_LQ_LQ_eff_CC_scores.csv`` (the inputs of ``calibration_law_comparison_figure``).
 
 Usage::
 
-    python scripts/post_processing/thesis/calibration_thesis_figure.py
+    python scripts/post_processing/thesis/calibration_scores.py
 """
 
 from __future__ import annotations
@@ -164,10 +164,10 @@ def main() -> int:
             w.writerow((label, d["law"], d["e_bind"], d["m_amu"], d["gate_A"], d["rmse"],
                         d["escape"], row["v_exit_md_Aps"], row["v_exit_atom1_Aps"],
                         row["margin_Aps"], row["pass"]))
-    # the thesis figures (law + ridge), from the CSVs just written (lazy:
-    # calibration_law_figure imports this module)
-    from scripts.post_processing.thesis import calibration_law_figure
-    return calibration_law_figure.main()
+    # the thesis figure drawn from the CSVs just written (lazy:
+    # calibration_law_comparison_figure imports this module)
+    from scripts.post_processing.thesis import calibration_law_comparison_figure
+    return calibration_law_comparison_figure.main()
 
 
 if __name__ == "__main__":

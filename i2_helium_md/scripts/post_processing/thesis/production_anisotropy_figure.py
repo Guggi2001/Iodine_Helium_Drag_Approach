@@ -72,10 +72,6 @@ from scripts.post_processing.common.thesis_style import (  # noqa: E402  (shared
     EXP_COLOR, FIG_RC, FONT, LIT_COLOR, SIM_COLOR, TEXTWIDTH_IN, THESIS_NAMES, style_axis,
 )
 
-import matplotlib  # noqa: E402
-
-if not SHOW_FIGURE:
-    matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib.ticker import MultipleLocator  # noqa: E402
 
