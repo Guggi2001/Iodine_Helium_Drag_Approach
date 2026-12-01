@@ -68,7 +68,12 @@ HISTORICAL_DRAG_BUNDLE_IDS: dict[str, str] = {
     "LQ": "srho3p5A18A_linear_quadratic",
     "CC": "shared_pure_cubic",
 }
-_KNOWN_DRAG_BUNDLES = _DRAG_BUNDLES + tuple(HISTORICAL_DRAG_BUNDLE_IDS.values())
+#: ``drag_bundle`` of a hand-made law (``scripts/gen_custom_run.py``): known to the
+#: guard but not a catalog id (no bundle directory). Its coefficients carry no
+#: ``bundle_id`` stamp.
+CUSTOM_DRAG_BUNDLE = "custom"
+_KNOWN_DRAG_BUNDLES = (_DRAG_BUNDLES + tuple(HISTORICAL_DRAG_BUNDLE_IDS.values())
+                       + (CUSTOM_DRAG_BUNDLE,))
 
 # CC is the unstamped bundle: it carries neither a ``bundle_id`` nor a gate stamp.
 _UNSTAMPED_LEGACY_DRAG_BUNDLES = ("CC", HISTORICAL_DRAG_BUNDLE_IDS["CC"])
@@ -206,7 +211,8 @@ def check_drag_config(cfg: "SimConfig") -> None:
        ``RuntimeWarning`` under ``allow_inconsistent_gate_pairing``. Then the
        **bundle id** (no hatch -- pure wiring): a stamped ``bundle_id`` must
        equal ``cfg.drag_bundle``; an unstamped bundle requires
-       ``cfg.drag_bundle`` to be an unstamped legacy id.
+       ``cfg.drag_bundle`` to be an unstamped legacy id or
+       :data:`CUSTOM_DRAG_BUNDLE` (a hand-made law).
 
     ``cfg.drag_bundle`` must always be a known catalog id (typo arm).
 
@@ -393,7 +399,17 @@ def check_drag_config(cfg: "SimConfig") -> None:
     if stamped_gate is None:
         stamped_gate = _LEGACY_EXTRACTION_GATE_STEEPNESS_ANGSTROM
     run_gate = drag_gate_steepness(cfg)
-    if abs(run_gate - stamped_gate) > 1e-9:
+    if abs(run_gate - stamped_gate) > 1e-9 and cfg.drag_bundle == CUSTOM_DRAG_BUNDLE:
+        # Same condition as for any unstamped law; only the text differs, since
+        # a hand-made law was never extracted under any gate.
+        gate_msg = (
+            "drag-gate <-> law pairing not calibrated (§6.5.2): drag_bundle="
+            f"{CUSTOM_DRAG_BUNDLE!r} is a hand-made law with no extraction gate "
+            f"width, so the run's drag_gate_steepness={run_gate} A "
+            f"(drag_spatial_gate={cfg.drag_spatial_gate!r}) was never calibrated "
+            "with these coefficients"
+        )
+    elif abs(run_gate - stamped_gate) > 1e-9:
         gate_msg = (
             "drag-gate <-> bundle pairing mismatch (§6.5.2): the run's resolved "
             f"drag_gate_steepness={run_gate} A (drag_spatial_gate="
@@ -403,6 +419,9 @@ def check_drag_config(cfg: "SimConfig") -> None:
                coeffs.extraction_gate_steepness_angstrom is None else "")
             + ")"
         )
+    else:
+        gate_msg = None
+    if gate_msg is not None:
         if cfg.allow_inconsistent_gate_pairing:
             warnings.warn(gate_msg, RuntimeWarning)
         else:
@@ -416,7 +435,7 @@ def check_drag_config(cfg: "SimConfig") -> None:
                 f"drag_bundle={cfg.drag_bundle!r} does not match the coefficient "
                 f"bundle's stamped bundle_id={coeffs.bundle_id!r}"
             )
-    elif cfg.drag_bundle not in _UNSTAMPED_LEGACY_DRAG_BUNDLES:
+    elif cfg.drag_bundle not in _UNSTAMPED_LEGACY_DRAG_BUNDLES + (CUSTOM_DRAG_BUNDLE,):
         raise ValueError(
             f"drag_bundle={cfg.drag_bundle!r} names a stamped bundle, "
             "but drag_coefficients carries no bundle_id stamp -- the "

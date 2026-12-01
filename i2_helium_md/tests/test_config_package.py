@@ -21,6 +21,7 @@ HOMES = {
     "sim_config": ("SimConfig",),
     "drag": (
         "DragForm", "DragSpatialGate", "MassScenario", "HISTORICAL_DRAG_BUNDLE_IDS",
+        "CUSTOM_DRAG_BUNDLE",
         "current_drag_bundle_id", "DRAG_SURFACE_FIELDS", "drag_gate_steepness",
         "check_drag_config", "with_current_bundle_ids",
     ),

@@ -44,6 +44,7 @@ from .drag import (
     _DRAG_BUNDLES,
     _MASS_COEFFICIENT_CONSISTENCY_TOL_AMU,
     _UNSTAMPED_LEGACY_DRAG_BUNDLES,
+    CUSTOM_DRAG_BUNDLE,
     DRAG_SURFACE_FIELDS,
     HISTORICAL_DRAG_BUNDLE_IDS,
     DragForm,
@@ -69,6 +70,7 @@ __all__ = [
     "SimConfig",
     # drag
     "DragForm", "DragSpatialGate", "MassScenario", "HISTORICAL_DRAG_BUNDLE_IDS",
+    "CUSTOM_DRAG_BUNDLE",
     "current_drag_bundle_id", "DRAG_SURFACE_FIELDS", "drag_gate_steepness",
     "check_drag_config", "with_current_bundle_ids",
     # biphasic

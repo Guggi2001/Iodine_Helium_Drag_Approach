@@ -45,6 +45,10 @@ A plain (not frozen) dataclass with 72 fields. Change a copy with
 | internal energy | `coulomb_available_eV`, `internal_energy_partition_fraction`, `internal_energy_cooling_tau_ps`, `cooling_spatial_gate` |
 | detection stage | `detection_stage_enabled`, `detection_time_ps`, `detection_droplet_retained_policy`, `detection_coulomb_closure`, `self_bound_gate_release` |
 
+`drag_bundle` names the catalog bundle the law comes from (`LQ`, `LQ_eff`,
+`CC`), or is `"custom"` (`config.CUSTOM_DRAG_BUNDLE`) for a hand-made law,
+whose coefficients carry no bundle stamp (`scripts/gen_custom_run.py`).
+
 Every enum field is a named `Literal` type (`DragForm`, `MassScenario`,
 `SelfBoundGateRelease`, …), exported from `i2_helium_md.config`. Derived
 quantities are read-only properties, never set by hand:
