@@ -2,7 +2,8 @@
 
 Reads ``data/reference/integrated_i_he_abundance.csv`` -- the production arbiter:
 the measured I+He_n integer-n size distribution the generative mechanism is
-falsified against (scored by the E4 Wasserstein comparison).
+falsified against (scored by the Wasserstein comparison,
+``postprocess/scoring/distribution_compare.py``).
 
 The contract mirrors :func:`~i2_helium_md.postprocess.references.hedft_loader.load_hedft_trajectory`:
 a frozen-dataclass return, an **order-independent membership** header match
@@ -73,7 +74,7 @@ class HeAbundanceReference:
         normalization is part of the open provenance item.
     ion_fraction : np.ndarray, shape (Nn,), float
         ``ionPercent`` normalized by its own sum; sums to exactly 1.0. This is
-        the distribution the E4 Wasserstein comparison scores against.
+        the distribution the Wasserstein comparison scores against.
     source_path : Path
         Absolute path of the file that was loaded.
     """

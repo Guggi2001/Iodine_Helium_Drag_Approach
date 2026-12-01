@@ -79,7 +79,7 @@ class TestAnchors:
 
 
 class TestTableOnDisk:
-    """M1: the observable table compares what it is about to write with the file."""
+    """The observable table compares what it is about to write with the file."""
 
     @staticmethod
     def committed_rows():
@@ -263,7 +263,7 @@ def test_missing_run_names_the_driver(tmp_path, monkeypatch):
 
 
 def _diagnostics():
-    """(module, main arguments, driver) of every kept diagnostic plot (M8)."""
+    """(module, main arguments, driver) of every kept diagnostic plot."""
     from scripts.post_processing.diagnostics import plot_detection_summary
     from scripts.post_processing.legacy_diagnostics import (
         plot_experimental_comparison,
@@ -285,7 +285,7 @@ def _diagnostics():
 
 @pytest.mark.parametrize("state", ["missing", "empty"])
 def test_diagnostics_name_the_driver_of_their_run(tmp_path, monkeypatch, state):
-    """M8: same message on a fresh clone; nothing is created in the run directory."""
+    """Same message on a fresh clone; nothing is created in the run directory."""
     run = tmp_path / "run"
     if state == "empty":
         run.mkdir()

@@ -201,7 +201,7 @@ def test_unstaged_deletion_still_blocks(project, monkeypatch):
 
 
 def test_stale_table_copy_is_removed_before_a_run(project, monkeypatch):
-    """M4: a copy of a table the driver writes is removed; other files are left alone."""
+    """A copy of a table the driver writes is removed; other files are left alone."""
     copies = project / "data/figures_regenerated/tables"
     copies.mkdir(parents=True)
     (copies / "t.csv").write_text("from an earlier run")
@@ -212,7 +212,7 @@ def test_stale_table_copy_is_removed_before_a_run(project, monkeypatch):
 
 
 def test_new_untracked_file_under_data_is_reported_and_kept(project, monkeypatch, capsys):
-    """M5: the driver cannot know whose file it is, so it names it and leaves it."""
+    """The driver cannot know whose file it is, so it names it and leaves it."""
     (project / ".gitignore").write_text("data/figures_regenerated/\ndata/scratch/\n")
     (project / "scripts/good.py").write_text(
         SOURCES["good"] + "\nopen('data/figures/ch/new.csv', 'w').write('x')"
@@ -232,7 +232,7 @@ def test_untracked_file_from_before_the_run_is_not_reported(project, monkeypatch
 
 
 def test_bare_string_selects_one_script(project, monkeypatch):
-    """M6: ``SCRIPTS = "good"`` means the one script ``good``."""
+    """``SCRIPTS = "good"`` means the one script ``good``."""
     monkeypatch.setattr(driver, "SCRIPTS", "good")
     assert driver.main() == 0
     assert (project / "data/figures_regenerated/ch/a.csv").exists()

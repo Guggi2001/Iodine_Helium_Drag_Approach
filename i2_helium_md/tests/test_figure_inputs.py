@@ -90,7 +90,7 @@ def test_named_runs_are_made_by_a_driver(item):
 
 
 def test_run_tables_built_in_code_name_runs_a_driver_makes():
-    """M7: names a script builds from its own LAWS / CASES / RUNS table, which the
+    """Names a script builds from its own LAWS / CASES / RUNS table, which the
     text scan above cannot see."""
     from scripts import gen_thesis_laws
     from scripts.post_processing.thesis import (
