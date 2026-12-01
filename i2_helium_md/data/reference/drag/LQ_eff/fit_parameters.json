@@ -14,11 +14,11 @@
   "t_end": 14.768,
   "reference_file": "data/reference/TDDFT/18A/cleaned_data_long.csv",
   "calibration_case": "18A",
-  "stage": "thesis_effective_law_B3",
+  "stage": "thesis_effective_law_LQ_eff",
   "variant": "lq effective law (B1w a 19.8 cell, shallow escape well)",
   "drag_spatial_gate": "erf_independent",
   "drag_gate_steepness_angstrom": 3.5,
   "potential_steepness_angstrom": 14.2,
   "bundle_id": "LQ_eff",
-  "provenance": "Not a fit: thesis law B3, placed by hand on the B2 cell (gen_tier2_detfix_postpickup.py B3_A, B1W_C, B1W_E_BIND_EV; user 2026-10-09). Not Tier-0-consistent (G10.5). t_start, t_end and meff_amu are the LQ bundle's values, kept because the loader requires them."
+  "provenance": "Not a fit: thesis law LQ_eff, placed by hand on the LQ cell (gen_tier2_detfix_postpickup.py B3_A, B1W_C, B1W_E_BIND_EV; user 2026-10-09). Not calibration-consistent (G10.5). t_start, t_end and meff_amu are the LQ bundle's values, kept because the loader requires them."
 }

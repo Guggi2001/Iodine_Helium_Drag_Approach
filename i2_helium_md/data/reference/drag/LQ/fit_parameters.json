@@ -14,7 +14,7 @@
   "t_end": 14.768,
   "reference_file": "data/reference/drag/18A/velocity_smoothed/cleaned_data_long.csv",
   "calibration_case": "18A",
-  "stage": "thesis_production_law_B2",
+  "stage": "thesis_production_law_LQ",
   "variant": "lq_fixed_c (G4.12 ridge point c = 1.6)",
   "anchors": {
     "a0": 14.5556,
@@ -78,5 +78,5 @@
   "drag_gate_steepness_angstrom": 3.5,
   "potential_steepness_angstrom": 14.2,
   "bundle_id": "LQ",
-  "supersedes": "B2 written into the lq bundle (user, 2026-10-10). The G4.11 free lq fit (a 0.00384, c 7.2206, E_bind 0.11911, RMSE 0.11677) stays in fit_summary.json and git history (bundle as of commit abe477c)."
+  "supersedes": "LQ written into the lq bundle (user, 2026-10-10). The G4.11 free lq fit (a 0.00384, c 7.2206, E_bind 0.11911, RMSE 0.11677) stays in fit_summary.json and git history (bundle as of commit abe477c)."
 }

@@ -3,7 +3,7 @@
   "form": "linear_cubic",
   "a": 0.0,
   "b": 2.5153508541760052,
-  "cap": {"v_c": 5.4, "p_tail": -1.0, "note": "thesis law CC (re-landed h405, gen_tier2_h405_pp35.py SCAN_POOL_CELL); applied by presets.load_capped_cc, the plain bundle load stays uncapped; thesis runs use the 3.5 A gate with allow_inconsistent_gate_pairing"},
+  "cap": {"v_c": 5.4, "p_tail": -1.0, "note": "thesis law CC (re-landed CC, gen_tier2_h405_pp35.py SCAN_POOL_CELL); applied by presets.load_capped_cc, the plain bundle load stays uncapped; thesis runs use the 3.5 A gate with allow_inconsistent_gate_pairing"},
   "a_err": 0.0,
   "b_err": 0.12277307740620991,
   "uncertainty_model": "rmse_sensitivity_only_seed_sweep_omitted_per_s8",

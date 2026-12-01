@@ -6,7 +6,7 @@ n = 0 included, in percent of all ions, logarithmic axis.
 
 Drawn with the shared ``thesis_style`` at half the thesis text width, so the font
 sizes are the printed sizes in a half-width subfigure; bars as the experiment
-bars of the results histograms (``tier2_b2_thesis_figure``).
+bars of the results histograms (``production_lq_thesis_figure``).
 
 Reads ``data/reference/integrated_i_he_abundance.csv``.
 
