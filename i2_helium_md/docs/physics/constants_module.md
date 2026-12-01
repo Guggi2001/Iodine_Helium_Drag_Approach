@@ -144,7 +144,7 @@ Combined:
                  ≈ F[eV/A] / m[kg] * 1.602176634e-23
 ```
 
-### 6. Mass-model constants (Tier 2)
+### 6. Mass-model constants (Production)
 
 ```python
 MASS_HE_AMU: float = 4.0026        # u, helium

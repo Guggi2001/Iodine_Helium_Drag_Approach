@@ -36,7 +36,7 @@ presets.same_model                                                        "same 
 simulation/battery.py      ← THIS MODULE
    ↓
 scripts/gen_thesis_laws.py      run_battery + pool_battery (the thesis laws)
-scripts/gen_legacy_runs.py, scripts/gen_tier0_runs.py   run_neutral_and_ion (two-stage runs)
+scripts/gen_legacy_runs.py, scripts/gen_calibration_runs.py   run_neutral_and_ion (two-stage runs)
 postprocess/scoring/battery_score.py    scores of finished members and pools
 ```
 
@@ -45,7 +45,7 @@ postprocess/scoring/battery_score.py    scores of finished members and pools
 | kind | files (`ARTIFACTS` constants) |
 |---|---|
 | member | `cfg.json`, `neutral.npz`, `ion.npz`, `stage1_events.npz`, `detection.npz` (`ARTIFACTS`) |
-| two-stage run (legacy, Tier 0) | `cfg.json`, `neutral.npz`, `ion.npz` (`TWO_STAGE_ARTIFACTS`) |
+| two-stage run (legacy, calibration) | `cfg.json`, `neutral.npz`, `ion.npz` (`TWO_STAGE_ARTIFACTS`) |
 | pool | `cfg.json`, `neutral.npz`, `ion.npz`, `stage1_events.npz`, `detection.npz`, `pool.json` (`POOL_ARTIFACTS`) |
 | detection-only pool (the layout before 2026-12-01; read only, never written or upgraded) | `cfg.json`, `detection.npz`, `README_POOLED.txt` |
 

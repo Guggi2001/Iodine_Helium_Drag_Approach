@@ -10,7 +10,7 @@ TDDFT. The I⁺Heₙ complex gains helium by pickup and loses it by energy-gated
 evaporation. The output is the detected size distribution and the kinetic
 energies, compared with the experiment.
 
-The three thesis laws are B2 (production; "LQ" in the thesis), B3 and h405.
+The three thesis laws are LQ (production), LQ_eff and CC.
 Each runs by name from the package presets.
 
 ## Install
@@ -34,18 +34,18 @@ pip install numpy==2.4.2 scipy==1.16.3 matplotlib==3.10.7 pillow==12.0.0
 
 1. Open `scripts/gen_thesis_laws.py` and set `RUN_SIZE = "smoke"` in its
    USER SETTINGS.
-2. Run it. This makes an N = 20, 1 ps run of every member of B2, B3 and h405
+2. Run it. This makes an N = 20, 1 ps run of every member of LQ, LQ_eff and CC
    under `data/runs/smoke/`. It checks the whole pipeline; no pool and no
    scores are made.
 3. Draw a figure that needs only committed data.
 
 ```sh
 python scripts/gen_thesis_laws.py
-python scripts/post_processing/thesis/tier0_law_figure.py
+python scripts/post_processing/thesis/calibration_law_figure.py
 ```
 
-Step 3 writes `tier0_ridge_m21_laws.png`, `tier2_B2_B3.png` and
-`tier2_B2_h405.png` in place under `data/figures/`. With the exact versions,
+Step 3 writes `calibration_ridge_m21_laws.png`, `production_LQ_LQ_eff.png` and
+`production_LQ_CC.png` in place under `data/figures/`. With the exact versions,
 `git status` then shows no change.
 
 To regenerate every thesis run and figure, follow [docs/reproduce.md](docs/reproduce.md).
@@ -55,7 +55,7 @@ To regenerate every thesis run and figure, follow [docs/reproduce.md](docs/repro
 | folder | content |
 |---|---|
 | `i2_helium_md/` | the package: `config/` (`SimConfig`), `physics/`, `sampling/`, `simulation/` (drivers, checkpoints, battery), `postprocess/` (references, scoring, diagnostics, legacy MATLAB ports; see [docs/postprocess/README.md](docs/postprocess/README.md)), `extraction/`, `presets.py` |
-| `scripts/` | the four regeneration scripts, `scripts/post_processing/` (thesis figures and tables, run diagnostics, legacy MATLAB ports; see its [README](scripts/post_processing/README.md)), `scripts/extraction/` (the Tier-0 ridge fit) |
+| `scripts/` | the four regeneration scripts, `scripts/post_processing/` (thesis figures and tables, run diagnostics, legacy MATLAB ports; see its [README](scripts/post_processing/README.md)), `scripts/extraction/` (the calibration ridge fit) |
 | `tests/` | the test suite, `python -m pytest -q` |
 | `data/reference/` | TDDFT traces, experimental references, drag bundles; see [docs/reference_data.md](docs/reference_data.md) |
 | `data/figures/` | the submitted thesis figures and the table of their scripts ([data/figures/README.md](data/figures/README.md)) |
@@ -67,7 +67,7 @@ Documentation:
 - [PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md): the project as one story, from the hard-sphere predecessor to the thesis laws. Start here.
 - [docs/physics.md](docs/physics.md): equations, units, stages, mass model, detection, options.
 - [docs/config_and_presets.md](docs/config_and_presets.md): `SimConfig`, its guards and stored cfgs, and the presets.
-- [docs/calibration.md](docs/calibration.md): the Tier-0 ridge, parameter provenance, the three laws and their scores.
+- [docs/calibration.md](docs/calibration.md): the calibration ridge, parameter provenance, the three laws and their scores.
 - [docs/reproduce.md](docs/reproduce.md): the scripts, run order, run directories, figures.
 - [docs/limits_and_open_questions.md](docs/limits_and_open_questions.md): known misfits and open questions.
 - [docs/reference_data.md](docs/reference_data.md): what is in `data/reference/` and where it came from.

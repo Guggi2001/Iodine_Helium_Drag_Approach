@@ -10,8 +10,8 @@ shell and the mass of the complex at a given n. It is the **one definition**
 of that mass; a test refuses a hand-written `MASS_I_ION_AMU + n·MASS_HE_AMU`
 anywhere else in the package or the scripts.
 
-The name is historical. The module once held the Tier-1a anchored shell
-schedule (a read-in n(t)); that schedule was removed with Tier 1a in handover
+The name is historical. The module once held the anchored shell
+schedule (a read-in n(t)); that schedule was removed with anchored-schedule in handover
 P5.
 
 ## Position in the dependency chain
@@ -25,7 +25,7 @@ simulation/ion_initial_state.py     birth mass m(n₀)
 simulation/ion_propagation_step.py  m ↔ n lockstep guard
 simulation/detection_stage.py       m ↔ n lockstep guard
 postprocess/                        masses of detected fragments
-scripts/extraction/method_b_g412_ridge.py   the Tier-0 fit mass m(21)
+scripts/extraction/method_b_g412_ridge.py   the calibration fit mass m(21)
 ```
 
 ## Governing equation
@@ -41,7 +41,7 @@ distinct from the MD atom mass `MASS_I_AMU` = 127.0 amu
 
 Reference values: m(1) = 130.90 amu, m(19) = 202.95 amu (the drag bundles
 carry a 202.954 amu stamp from an earlier mass convention), m(21) = 210.95 amu
-(the birth mass and the Tier-0 extraction mass).
+(the birth mass and the calibration extraction mass).
 
 ## Public API
 
@@ -65,5 +65,5 @@ of the same shape out.
 | `complex_mass_amu(n)` equals `m_I⁺ + n·m_He` | match | approx | `tests/test_shell_schedule.py` |
 | Masses against the tabulated pre-shed values | match | atol 5·10⁻³ amu (table rounding) | `tests/test_shell_schedule.py` |
 | Scalar in, float out; array keeps its shape | as stated | exact | `tests/test_shell_schedule.py` |
-| Tier-0 mass and B2 birth mass equal `complex_mass_amu(21)` | identical | exact | `tests/test_shell_mass.py` |
+| Calibration mass and LQ birth mass equal `complex_mass_amu(21)` | identical | exact | `tests/test_shell_mass.py` |
 | No hand-written m(n) outside this module | none found | exact | `tests/test_shell_mass.py` |

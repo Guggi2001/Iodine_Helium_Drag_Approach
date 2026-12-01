@@ -8,10 +8,10 @@ Laws and scores: [calibration.md](calibration.md).
 
 ## Known misfits
 
-All three laws (B2, B3, h405) share the same shape misfits. The scored mean
+All three laws (LQ, LQ_eff, CC) share the same shape misfits. The scored mean
 size n̄ ≈ 3.9 holds by construction, because E₀ was placed on it.
 
-| misfit | experiment | B2 | B3 | h405 |
+| misfit | experiment | LQ | LQ_eff | CC |
 |---|---|---|---|---|
 | n = 1 share of n ≥ 1 (`n1_solv`) | 0.3103 | 0.2110 | 0.2111 | 0.1888 |
 | mean KE at n = 1, eV (`KE1_mean`) | 1.1975 | 0.6088 | 0.5898 | 0.6356 |
@@ -35,20 +35,20 @@ size n̄ ≈ 3.9 holds by construction, because E₀ was placed on it.
   - **What the experiment needs.** A continuum of exit exposures
     (X/τ ≈ 2–3.5), and so a blurred escape threshold.
   - **What raises the ceiling.** Faster cooling, a shallower well or a colder
-    start each reach n ≈ 19 at best, at a cost in KE₁ or Tier-0 consistency.
-    None gives the shape. Measured at an earlier law (A5 / h405); source:
+    start each reach n ≈ 19 at best, at a cost in KE₁ or calibration consistency.
+    None gives the shape. Measured at an earlier law (A5 / CC); source:
     `THESIS_DISCUSSION.md §7` (tag thesis-final).
 - **KE width at fixed n.** The model is 5–8× too narrow, as IQR / median from
-  `data/runs/h2b_forward_model/g7_ke_width.csv`, B2 pool:
+  `data/runs/h2b_forward_model/g7_ke_width.csv`, LQ pool:
 
   | n | 1 | 2 | 3 | 4 | 5 | 6 |
   |---|---|---|---|---|---|---|
-  | model (B2) | 0.101 | 0.086 | 0.092 | 0.090 | 0.116 | 0.152 |
+  | model (LQ) | 0.101 | 0.086 | 0.092 | 0.090 | 0.116 | 0.152 |
   | experiment (v2) | 0.847 | 0.730 | 0.733 | 0.733 | 0.773 | 0.789 |
 
   The model has no fluctuation channel, so the map from birth geometry to
   (n, KE) is near-deterministic. The experimental width needs scatter in the
-  map itself (Tier 3 below).
+  map itself (Ensemble widths below).
 - **Bare I⁺.** The experimental n = 0 bin (0.4352 of all ions) holds a bare
   peak from outside the modelled channel, which the model does not produce
   (RQ8). Every size score therefore uses the solvated distribution, n ≥ 1.
@@ -57,7 +57,7 @@ size n̄ ≈ 3.9 holds by construction, because E₀ was placed on it.
   (`THESIS_DISCUSSION.md §13`, tag thesis-final). The question is open, and
   the scores do not use the angular distribution.
 
-## The chord map (B2)
+## The chord map (LQ)
 
 The detected (n, KE) of an ion is a near-deterministic function of one length:
 its **emission-axis chord**. This is the straight path from the birth point,
@@ -65,7 +65,7 @@ along the explosion axis (from partner to fragment), to the droplet surface.
 Geometry (droplet size, sampler, birth depth) only reweights the chord
 distribution. Drag, τ, E₀ and the ladder set the map.
 
-B2, per chord bin. Six pooled members under the earlier release `never`, so a
+LQ, per chord bin. Six pooled members under the earlier release `never`, so a
 then-suppressed ion counts at its raw n = 21; under `decoupled` it ends as
 bare I⁺. Source: `THESIS_DISCUSSION.md §1 (tag thesis-final)`, from the
 deleted `g5_postpickup_chord.csv`.
@@ -110,7 +110,7 @@ These are registered in `RESEARCH_QUESTIONS.md` (tag thesis-final).
 
 - **RQ1. Provenance and size of the birth internal energy E_int(0).**
   - **Status.** Closed at the convention level: the physical variable is the
-    absolute E_int(0) in eV, with a sourced band of 0.2–0.5 eV. B2's
+    absolute E_int(0) in eV, with a sourced band of 0.2–0.5 eV. LQ's
     0.3297 eV lies inside it.
   - **Open.** The mechanism that deposits it. The model books it at t = 0 and
     subtracts nothing from the fragment mechanics.
@@ -138,7 +138,7 @@ These are registered in `RESEARCH_QUESTIONS.md` (tag thesis-final).
   - **Status.** Open; it needs literature on µs-scale cooling of small ionic
     clusters.
 - **RQ6. Effective RRK mode count s_eff.**
-  - **Model.** The classical s = 3n − 3 is falsified. B2 uses s = 8.
+  - **Model.** The classical s = 3n − 3 is falsified. LQ uses s = 8.
   - **Status.** s was explored at 5, 8, 12, 20 and 30: values of 20 and above
     are excluded by the size distribution, and 5–8 is consistent. A literature
     cross-check for cold He clusters is still open.
@@ -162,7 +162,7 @@ deficit. All its results are probes of a reduced 1-D model (the twin, since
 removed) with no new MD.
 
 **Scope.** The claim "the KE₁ deficit is the flight mass" holds under the
-capped law (h405) only. Under the uncapped `linear_quadratic` law (B2) a
+capped law (CC) only. Under the uncapped `linear_quadratic` law (LQ) a
 lighter flight loses more energy: a bare start gave KE₁ 0.491 eV against
 0.621 eV intact (G8, measured 2026-10-06).
 
@@ -177,11 +177,11 @@ lighter flight loses more energy: a bare start gave KE₁ 0.491 eV against
 | M7 | Where E_int(0) lives if the shell is stripped. | with M1 |
 | M8 | The drag of the pickup channel itself, `λ₀·ρ̂·m_He` ≈ 3.6 amu/ps, never booked. | zero MD |
 
-## Tier 3: noise
+## Ensemble widths: noise
 
 The thesis model has no fluctuations. The hard-sphere model's collisions
 were replaced by their mean, the drag, which removed the Langevin channel. The
-Tier-3 stub fields (`noise_*`) were removed in handover P5. A noise model
+ensemble-width stub fields (`noise_*`) were removed in handover P5. A noise model
 would need:
 
 - **The kick.** A velocity kick in the BAOAB O-step:

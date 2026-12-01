@@ -49,7 +49,7 @@ Use these for every porting decision, code review, and cleanup:
   Functions that need parameters receive `cfg: SimConfig` explicitly.
   Overview of both config and presets: [docs/config_and_presets.md](docs/config_and_presets.md).
 - **Presets.** Use preset functions instead of scripts. The thesis laws are
-  `drag_production_B2`, `drag_effective_B3` and `drag_contrast_h405`, and the
+  `drag_LQ`, `drag_LQ_eff` and `drag_CC`, and the
   legacy MATLAB inputs are `single_pulse_N2000`, `single_pulse_N2000_18Angst`
   and `single_pulse_droplet_distribution`, all in `i2_helium_md/presets.py`.
 - **Run directories.** Use `RunDirectory` for simulation artifacts. A run

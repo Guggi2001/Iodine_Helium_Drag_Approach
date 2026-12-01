@@ -31,7 +31,7 @@ physics/helium_density.py                    ρ̂ for the handover guard
 simulation/detection_stage.py   ← THIS MODULE
    ↓
 simulation/battery.py           run_member writes <run_dir>/detection.npz
-postprocess/                    detected_view, size_distribution, battery_score, tier2_confirmation
+postprocess/                    detected_view, size_distribution, battery_score, production_scores
 scripts/post_processing/thesis/ the detection-based thesis figures and tables
 ```
 

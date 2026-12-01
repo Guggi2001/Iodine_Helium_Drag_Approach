@@ -4,7 +4,7 @@ Every figure in this folder and the script that writes it. Run scripts from the
 `i2_helium_md` project root, for example:
 
 ```powershell
-python scripts/post_processing/thesis/tier2_b2_thesis_figure.py
+python scripts/post_processing/thesis/production_lq_thesis_figure.py
 python data/reference/scripts/plotting_histogram.py
 ```
 
@@ -13,7 +13,7 @@ Shared style (fonts, colours, text width, printed law names):
 
 Inputs under `data/runs/` are not in git. Make them first: the laws with
 `scripts/gen_thesis_laws.py`, the legacy hard-sphere runs with
-`scripts/gen_legacy_runs.py`, the Tier-0 runs with `scripts/gen_tier0_runs.py`.
+`scripts/gen_legacy_runs.py`, the calibration runs with `scripts/gen_calibration_runs.py`.
 `scripts/run_thesis_figures.py` then draws every
 figure into `data/figures_regenerated/` and compares it with the one here. The legacy
 runs behind `thesis_legacy/` were unseeded, so those figures agree statistically only.
@@ -23,39 +23,39 @@ Figures marked *committed data* need only files in this repo.
 
 | File | Script | Inputs |
 |---|---|---|
-| [`18A_Stuck_Velocity_R.png`](thesis_microscopic_calibration/18A_Stuck_Velocity_R.png) | [`tier0_calibration_figures.py`](../../scripts/post_processing/thesis/tier0_calibration_figures.py) | `data/runs/tier0_18A_B2_stuck` |
-| [`18A_Stuck_Force_Energy.png`](thesis_microscopic_calibration/18A_Stuck_Force_Energy.png) | [`tier0_calibration_figures.py`](../../scripts/post_processing/thesis/tier0_calibration_figures.py) | `data/runs/tier0_18A_B2_stuck` |
-| [`18A_B2.png`](thesis_microscopic_calibration/18A_B2.png) | [`tier0_calibration_figures.py`](../../scripts/post_processing/thesis/tier0_calibration_figures.py) | `data/runs/tier0_18A_B2` |
-| [`18A_B2_Force_Energy.png`](thesis_microscopic_calibration/18A_B2_Force_Energy.png) | [`tier0_calibration_figures.py`](../../scripts/post_processing/thesis/tier0_calibration_figures.py) | `data/runs/tier0_18A_B2` |
-| [`9A_B2.png`](thesis_microscopic_calibration/9A_B2.png) | [`tier0_calibration_figures.py`](../../scripts/post_processing/thesis/tier0_calibration_figures.py) | `data/runs/tier0_9A_B2` |
-| [`tier0_B2_B3_h405_series.csv`](thesis_microscopic_calibration/tier0_B2_B3_h405_series.csv) | [`tier0_thesis_figure.py`](../../scripts/post_processing/thesis/tier0_thesis_figure.py) | `data/runs/{tier0_9A_B2,tier0_9A_B3,tier0_9A_h405}` (18 Å is integrated in memory) |
-| [`tier0_B2_B3_h405_scores.csv`](thesis_microscopic_calibration/tier0_B2_B3_h405_scores.csv) | [`tier0_thesis_figure.py`](../../scripts/post_processing/thesis/tier0_thesis_figure.py) | `data/runs/{tier0_9A_B2,tier0_9A_B3,tier0_9A_h405}` (18 Å is integrated in memory) |
-| [`tier0_ridge_m21_laws.png`](thesis_microscopic_calibration/tier0_ridge_m21_laws.png) | [`tier0_law_figure.py`](../../scripts/post_processing/thesis/tier0_law_figure.py) | Committed data |
+| [`18A_Stuck_Velocity_R.png`](thesis_microscopic_calibration/18A_Stuck_Velocity_R.png) | [`calibration_figures.py`](../../scripts/post_processing/thesis/calibration_figures.py) | `data/runs/calibration_18A_LQ_stuck` |
+| [`18A_Stuck_Force_Energy.png`](thesis_microscopic_calibration/18A_Stuck_Force_Energy.png) | [`calibration_figures.py`](../../scripts/post_processing/thesis/calibration_figures.py) | `data/runs/calibration_18A_LQ_stuck` |
+| [`18A_LQ.png`](thesis_microscopic_calibration/18A_LQ.png) | [`calibration_figures.py`](../../scripts/post_processing/thesis/calibration_figures.py) | `data/runs/calibration_18A_LQ` |
+| [`18A_LQ_Force_Energy.png`](thesis_microscopic_calibration/18A_LQ_Force_Energy.png) | [`calibration_figures.py`](../../scripts/post_processing/thesis/calibration_figures.py) | `data/runs/calibration_18A_LQ` |
+| [`9A_LQ.png`](thesis_microscopic_calibration/9A_LQ.png) | [`calibration_figures.py`](../../scripts/post_processing/thesis/calibration_figures.py) | `data/runs/calibration_9A_LQ` |
+| [`calibration_LQ_LQ_eff_CC_series.csv`](thesis_microscopic_calibration/calibration_LQ_LQ_eff_CC_series.csv) | [`calibration_thesis_figure.py`](../../scripts/post_processing/thesis/calibration_thesis_figure.py) | `data/runs/{calibration_9A_LQ,calibration_9A_LQ_eff,calibration_9A_CC}` (18 Å is integrated in memory) |
+| [`calibration_LQ_LQ_eff_CC_scores.csv`](thesis_microscopic_calibration/calibration_LQ_LQ_eff_CC_scores.csv) | [`calibration_thesis_figure.py`](../../scripts/post_processing/thesis/calibration_thesis_figure.py) | `data/runs/{calibration_9A_LQ,calibration_9A_LQ_eff,calibration_9A_CC}` (18 Å is integrated in memory) |
+| [`calibration_ridge_m21_laws.png`](thesis_microscopic_calibration/calibration_ridge_m21_laws.png) | [`calibration_law_figure.py`](../../scripts/post_processing/thesis/calibration_law_figure.py) | Committed data |
 
 ## `thesis_results_discussion/`
 
 | File | Script | Inputs |
 |---|---|---|
-| [`b2_1_size_distribution.png`](thesis_results_discussion/b2_1_size_distribution.png) | [`tier2_b2_thesis_figure.py`](../../scripts/post_processing/thesis/tier2_b2_thesis_figure.py) | `data/runs/B2_N6000` |
-| [`b2_2_mean_ke.png`](thesis_results_discussion/b2_2_mean_ke.png) | [`tier2_b2_thesis_figure.py`](../../scripts/post_processing/thesis/tier2_b2_thesis_figure.py) | `data/runs/B2_N6000` |
-| [`b2_2_mean_ke_split.png`](thesis_results_discussion/b2_2_mean_ke_split.png) | [`tier2_b2_thesis_figure.py`](../../scripts/post_processing/thesis/tier2_b2_thesis_figure.py) | `data/runs/B2_N6000` |
-| [`b2_3_ked_shapes.png`](thesis_results_discussion/b2_3_ked_shapes.png) | [`tier2_b2_thesis_figure.py`](../../scripts/post_processing/thesis/tier2_b2_thesis_figure.py) | `data/runs/B2_N6000` |
-| [`b2_4_ked_shapes_2d.png`](thesis_results_discussion/b2_4_ked_shapes_2d.png) | [`tier2_b2_thesis_figure.py`](../../scripts/post_processing/thesis/tier2_b2_thesis_figure.py) | `data/runs/B2_N6000` |
-| [`b2_5_anisotropy.png`](thesis_results_discussion/b2_5_anisotropy.png) | [`tier2_anisotropy_figure.py`](../../scripts/post_processing/thesis/tier2_anisotropy_figure.py) | `data/runs/B2_N6000`, `data/reference/ihe_ked/IHe_KED_beta.csv` |
-| [`laws_1_size_distribution_b3.png`](thesis_results_discussion/laws_1_size_distribution_b3.png) | [`tier2_law_comparison_figure.py`](../../scripts/post_processing/thesis/tier2_law_comparison_figure.py) | `data/runs/{B2,B3}_N6000` |
-| [`laws_1_size_distribution_h405.png`](thesis_results_discussion/laws_1_size_distribution_h405.png) | [`tier2_law_comparison_figure.py`](../../scripts/post_processing/thesis/tier2_law_comparison_figure.py) | `data/runs/{B2,h405}_N6000` |
-| [`laws_2_mean_ke_b3.png`](thesis_results_discussion/laws_2_mean_ke_b3.png) | [`tier2_law_comparison_figure.py`](../../scripts/post_processing/thesis/tier2_law_comparison_figure.py) | `data/runs/{B2,B3}_N6000` |
-| [`laws_2_mean_ke_h405.png`](thesis_results_discussion/laws_2_mean_ke_h405.png) | [`tier2_law_comparison_figure.py`](../../scripts/post_processing/thesis/tier2_law_comparison_figure.py) | `data/runs/{B2,h405}_N6000` |
-| [`laws_3_ked_shapes_b3.png`](thesis_results_discussion/laws_3_ked_shapes_b3.png) | [`tier2_law_comparison_figure.py`](../../scripts/post_processing/thesis/tier2_law_comparison_figure.py) | `data/runs/{B2,B3}_N6000` |
-| [`laws_3_ked_shapes_h405.png`](thesis_results_discussion/laws_3_ked_shapes_h405.png) | [`tier2_law_comparison_figure.py`](../../scripts/post_processing/thesis/tier2_law_comparison_figure.py) | `data/runs/{B2,h405}_N6000` |
-| [`laws_4_size_with_bare_lq.png`](thesis_results_discussion/laws_4_size_with_bare_lq.png) | [`tier2_law_comparison_figure.py`](../../scripts/post_processing/thesis/tier2_law_comparison_figure.py) | `data/runs/B2_N6000` |
-| [`laws_5_ked_n012_lq.png`](thesis_results_discussion/laws_5_ked_n012_lq.png) | [`tier2_law_comparison_figure.py`](../../scripts/post_processing/thesis/tier2_law_comparison_figure.py) | `data/runs/B2_N6000` |
-| [`g13_shed_timing.png`](thesis_results_discussion/g13_shed_timing.png) | [`tier2_g13_shed_timing.py`](../../scripts/post_processing/thesis/tier2_g13_shed_timing.py) | `data/runs/{B2,B3,h405}_N6000` |
-| [`g13_exit_vs_detection.png`](thesis_results_discussion/g13_exit_vs_detection.png) | [`tier2_g13_shed_timing.py`](../../scripts/post_processing/thesis/tier2_g13_shed_timing.py) | `data/runs/{B2,B3,h405}_N6000` |
-| [`g6_chord_map_b2_only.jpg`](thesis_results_discussion/g6_chord_map_b2_only.jpg) | [`tier2_g6_chord_map.py`](../../scripts/post_processing/thesis/tier2_g6_chord_map.py) | `data/runs/B2_N6000` |
-| [`g6_chord_map_with_h405.jpg`](thesis_results_discussion/g6_chord_map_with_h405.jpg) | [`tier2_g6_chord_map.py`](../../scripts/post_processing/thesis/tier2_g6_chord_map.py) | `data/runs/{B2,h405}_N6000` |
-| [`tier2_B2_B3.png`](thesis_results_discussion/tier2_B2_B3.png) | [`tier0_law_figure.py`](../../scripts/post_processing/thesis/tier0_law_figure.py) | Committed data |
-| [`tier2_B2_h405.png`](thesis_results_discussion/tier2_B2_h405.png) | [`tier0_law_figure.py`](../../scripts/post_processing/thesis/tier0_law_figure.py) | Committed data |
+| [`lq_1_size_distribution.png`](thesis_results_discussion/lq_1_size_distribution.png) | [`production_lq_thesis_figure.py`](../../scripts/post_processing/thesis/production_lq_thesis_figure.py) | `data/runs/LQ_N6000` |
+| [`lq_2_mean_ke.png`](thesis_results_discussion/lq_2_mean_ke.png) | [`production_lq_thesis_figure.py`](../../scripts/post_processing/thesis/production_lq_thesis_figure.py) | `data/runs/LQ_N6000` |
+| [`lq_2_mean_ke_split.png`](thesis_results_discussion/lq_2_mean_ke_split.png) | [`production_lq_thesis_figure.py`](../../scripts/post_processing/thesis/production_lq_thesis_figure.py) | `data/runs/LQ_N6000` |
+| [`lq_3_ked_shapes.png`](thesis_results_discussion/lq_3_ked_shapes.png) | [`production_lq_thesis_figure.py`](../../scripts/post_processing/thesis/production_lq_thesis_figure.py) | `data/runs/LQ_N6000` |
+| [`lq_4_ked_shapes_2d.png`](thesis_results_discussion/lq_4_ked_shapes_2d.png) | [`production_lq_thesis_figure.py`](../../scripts/post_processing/thesis/production_lq_thesis_figure.py) | `data/runs/LQ_N6000` |
+| [`lq_5_anisotropy.png`](thesis_results_discussion/lq_5_anisotropy.png) | [`production_anisotropy_figure.py`](../../scripts/post_processing/thesis/production_anisotropy_figure.py) | `data/runs/LQ_N6000`, `data/reference/ihe_ked/IHe_KED_beta.csv` |
+| [`laws_1_size_distribution_lq_eff.png`](thesis_results_discussion/laws_1_size_distribution_lq_eff.png) | [`production_law_comparison_figure.py`](../../scripts/post_processing/thesis/production_law_comparison_figure.py) | `data/runs/{LQ,LQ_eff}_N6000` |
+| [`laws_1_size_distribution_cc.png`](thesis_results_discussion/laws_1_size_distribution_cc.png) | [`production_law_comparison_figure.py`](../../scripts/post_processing/thesis/production_law_comparison_figure.py) | `data/runs/{LQ,CC}_N6000` |
+| [`laws_2_mean_ke_lq_eff.png`](thesis_results_discussion/laws_2_mean_ke_lq_eff.png) | [`production_law_comparison_figure.py`](../../scripts/post_processing/thesis/production_law_comparison_figure.py) | `data/runs/{LQ,LQ_eff}_N6000` |
+| [`laws_2_mean_ke_cc.png`](thesis_results_discussion/laws_2_mean_ke_cc.png) | [`production_law_comparison_figure.py`](../../scripts/post_processing/thesis/production_law_comparison_figure.py) | `data/runs/{LQ,CC}_N6000` |
+| [`laws_3_ked_shapes_lq_eff.png`](thesis_results_discussion/laws_3_ked_shapes_lq_eff.png) | [`production_law_comparison_figure.py`](../../scripts/post_processing/thesis/production_law_comparison_figure.py) | `data/runs/{LQ,LQ_eff}_N6000` |
+| [`laws_3_ked_shapes_cc.png`](thesis_results_discussion/laws_3_ked_shapes_cc.png) | [`production_law_comparison_figure.py`](../../scripts/post_processing/thesis/production_law_comparison_figure.py) | `data/runs/{LQ,CC}_N6000` |
+| [`laws_4_size_with_bare_lq.png`](thesis_results_discussion/laws_4_size_with_bare_lq.png) | [`production_law_comparison_figure.py`](../../scripts/post_processing/thesis/production_law_comparison_figure.py) | `data/runs/LQ_N6000` |
+| [`laws_5_ked_n012_lq.png`](thesis_results_discussion/laws_5_ked_n012_lq.png) | [`production_law_comparison_figure.py`](../../scripts/post_processing/thesis/production_law_comparison_figure.py) | `data/runs/LQ_N6000` |
+| [`g13_shed_timing.png`](thesis_results_discussion/g13_shed_timing.png) | [`production_g13_shed_timing.py`](../../scripts/post_processing/thesis/production_g13_shed_timing.py) | `data/runs/{LQ,LQ_eff,CC}_N6000` |
+| [`g13_exit_vs_detection.png`](thesis_results_discussion/g13_exit_vs_detection.png) | [`production_g13_shed_timing.py`](../../scripts/post_processing/thesis/production_g13_shed_timing.py) | `data/runs/{LQ,LQ_eff,CC}_N6000` |
+| [`g6_chord_map_lq_only.jpg`](thesis_results_discussion/g6_chord_map_lq_only.jpg) | [`production_g6_chord_map.py`](../../scripts/post_processing/thesis/production_g6_chord_map.py) | `data/runs/LQ_N6000` |
+| [`g6_chord_map_with_cc.jpg`](thesis_results_discussion/g6_chord_map_with_cc.jpg) | [`production_g6_chord_map.py`](../../scripts/post_processing/thesis/production_g6_chord_map.py) | `data/runs/{LQ,CC}_N6000` |
+| [`production_LQ_LQ_eff.png`](thesis_results_discussion/production_LQ_LQ_eff.png) | [`calibration_law_figure.py`](../../scripts/post_processing/thesis/calibration_law_figure.py) | Committed data |
+| [`production_LQ_CC.png`](thesis_results_discussion/production_LQ_CC.png) | [`calibration_law_figure.py`](../../scripts/post_processing/thesis/calibration_law_figure.py) | Committed data |
 
 ## `thesis_rest/`
 

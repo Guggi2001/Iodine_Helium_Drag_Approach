@@ -197,7 +197,7 @@ noise model you would need four things:
 - an enum that selects it.
 
 The gate `g(depth)` sits inside `γ`, so it would scale the damping and the
-noise amplitude together. What a Tier-3 noise model would need physically is
+noise amplitude together. What an ensemble-width noise model would need physically is
 in [../limits_and_open_questions.md](../limits_and_open_questions.md).
 
 ## Regression tests

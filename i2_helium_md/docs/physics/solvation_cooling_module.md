@@ -58,7 +58,7 @@ E(t + dt) = E_∞ + (E(t) − E_∞) · exp(−dt·ρ̂/τ)
 - **Density gate.** Under `cooling_spatial_gate = "density_scaled"` (thesis),
   ρ̂ is the local helium density of [helium_density_module.md](helium_density_module.md):
   the bath switches off outside the droplet. `"none"` passes ρ̂ = 1.
-- **Thesis value.** τ = 6.4 ps for B2 and B3, 4.4 ps for h405.
+- **Thesis value.** τ = 6.4 ps for LQ and LQ_eff, 4.4 ps for CC.
 - **Sign check.** |S| = 0.308 eV exceeds Σ(n*) (0.206 eV for the thesis
   ladder), so `E_elec ≤ 0` everywhere and `|S(n*)| = |S|` exactly.
 

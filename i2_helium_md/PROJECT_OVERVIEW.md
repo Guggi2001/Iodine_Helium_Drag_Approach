@@ -14,8 +14,8 @@ questions are in [docs/limits_and_open_questions.md](docs/limits_and_open_questi
 Where this page and those disagree, they win.
 
 **State.** This is the submitted thesis (tag `thesis-final`), cleaned up for
-handover. The production law is **B2**, a linear + quadratic drag on the
-Tier-0 ridge. **B3** is an effective high-tail variant, and **h405** a
+handover. The production law is **LQ**, a linear + quadratic drag on the
+calibration ridge. **LQ_eff** is an effective high-tail variant, and **CC** a
 differently shaped contrast law. Nothing is under adjustment. The documents
 of the working history that this page cites are in tag `thesis-final`; see
 README §History.
@@ -132,8 +132,8 @@ its own DFT width of 14.2 Å.
 
 | form | F_drag | used by |
 |---|---|---|
-| `linear_quadratic` | g·(a·v + c·v²) | B2, B3 |
-| `capped_cubic` | g·b·v³ below v_c, g·b·v_c²·v·(v/v_c)^p above | h405 |
+| `linear_quadratic` | g·(a·v + c·v²) | LQ, LQ_eff |
+| `capped_cubic` | g·b·v³ below v_c, g·b·v_c²·v·(v/v_c)^p above | CC |
 | `linear_cubic` | g·(a·v + b·v³) | the uncapped `CC` bundle |
 
 Dimensional check: `[a] = amu/ps`, `[c] = amu/Å`, `[b] = amu·ps/Å²`, so
@@ -149,18 +149,19 @@ booked exactly, at any timestep.
 ## 5. Calibration: TDDFT constrains, the experiment selects
 
 The parameters are entangled (drag strength, binding, mass dynamics all push
-the same trajectory), so the program validates one tier at a time:
+the same trajectory), so the program validates one stage at a time:
 
-- **Tier 0**: the drag against TDDFT trajectories, at fixed mass;
-- **Tier 2**: the mass mechanism and the drag point against the experimental
+- **Calibration** (microscopic calibration): the drag against TDDFT
+  trajectories, at fixed mass;
+- **Production**: the mass mechanism and the drag point against the experimental
   size distribution and kinetic energies;
-- **Tier 3**: the ensemble widths (noise), measured but not built.
+- **Ensemble widths** (noise): measured but not built.
 
-Tier 1a (an anchored, read-in shell schedule) was a controlled A/B test of
+An anchored, read-in shell schedule was a controlled A/B test of
 the variable-mass integrator. It was retired from the thesis argument, and
 its code removed in handover P5.
 
-### Tier 0
+### Calibration
 
 **Method B** fits the drag by **trajectory matching**: the coefficients
 minimise the in-window RMSE of a forward-integrated ion-stage trajectory
@@ -178,25 +179,25 @@ The verdict changed once, and the change is the result:
 
 - **First (14.2 Å gate, both TDDFT cases).** A shared pure cubic won, with a
   free exponent recovering n̂ ≈ 2.9 (`TIER0_FINDINGS.md`, tag thesis-final). This
-  is the `CC` bundle that h405 still uses.
+  is the `CC` bundle that CC still uses.
 - **Final (3.5 Å gate, 18 Å only, m = I⁺ + 21 He).** The 9 Å trace is
   non-radial: the ion stalls and exits sideways, which a radial model can
   only fake through the drag. Without it the 18 Å trace fixes **one number**,
   the drag near 3 Å/ps, and leaves a **one-parameter ridge**
   `F = a·v + c·v²`: every c from 0 to 7.2 amu/Å passes. The 9 Å case becomes
   a one-sided exit bound and cuts c > 5. Details and files:
-  [docs/calibration.md](docs/calibration.md) §Tier-0 ridge.
+  [docs/calibration.md](docs/calibration.md) §calibration ridge.
 
-### Tier 2
+### Production
 
 On the ridge the experiment selects two knobs, the ridge point c and the
 birth internal energy E₀, under the physical droplet ensemble (`post_pickup`
-sizes, the legacy production sampler). B2 is c = 1.6 amu/Å with
+sizes, the legacy production sampler). LQ is c = 1.6 amu/Å with
 E₀ = 0.3297 eV ([docs/calibration.md](docs/calibration.md) §The three laws).
 
 **Identifiability is a result.** The c the experiment picks depends on the
 droplet description (`raw` sizes gave 2.0, `post_pickup` gives 1.6). And
-h405, a capped cubic of a different shape, lands comparably at the same
+CC, a capped cubic of a different shape, lands comparably at the same
 settings while failing the 9 Å bound. Neither TDDFT nor the detected
 I⁺Heₙ data identify a unique drag function
 (`THESIS_DISCUSSION.md` §0 and §11, tag thesis-final).
@@ -255,7 +256,7 @@ the ladder set the map ([docs/limits_and_open_questions.md](docs/limits_and_open
 
 ## 7. The thesis result
 
-The scores of B2, B3 and h405 against the experiment, and their provenance,
+The scores of LQ, LQ_eff and CC against the experiment, and their provenance,
 are in [docs/calibration.md](docs/calibration.md) §Scores. In short:
 
 - The scored mean size n̄ ≈ 3.9 holds for all three by construction (E₀ was
@@ -269,12 +270,12 @@ are in [docs/calibration.md](docs/calibration.md) §Scores. In short:
 What could move the misfits, and what each would need, is in
 [docs/limits_and_open_questions.md](docs/limits_and_open_questions.md):
 the flight mass and a sourced I⁺–He binding (M1), a drag law for small n,
-collision noise (Tier 3), and the registered research questions RQ1–RQ13.
+collision noise (ensemble widths), and the registered research questions RQ1–RQ13.
 
 **Two rules hold for any write-up.** The solvated-histogram distance W₁
 cannot see the drag form, so it must never be used to pick a form, and the
 experimental landing is no evidence for any drag form. Form authority lives
-only in the Tier-0 traces.
+only in the calibration traces.
 
 ---
 
@@ -285,8 +286,8 @@ only in the Tier-0 traces.
 | equations, units, stages, options | [docs/physics.md](docs/physics.md) |
 | how a run is configured: `SimConfig`, guards, presets | [docs/config_and_presets.md](docs/config_and_presets.md) |
 | one module in depth | the walkthroughs under `docs/physics/`, `docs/simulation/`, `docs/sampling/`; the post-processing package in [docs/postprocess/README.md](docs/postprocess/README.md) |
-| the Tier-0 ridge, the laws, parameter provenance, scores | [docs/calibration.md](docs/calibration.md) |
-| misfits, research questions, mass scenarios, Tier 3 | [docs/limits_and_open_questions.md](docs/limits_and_open_questions.md) |
+| the calibration ridge, the laws, parameter provenance, scores | [docs/calibration.md](docs/calibration.md) |
+| misfits, research questions, mass scenarios, ensemble widths | [docs/limits_and_open_questions.md](docs/limits_and_open_questions.md) |
 | regenerating every run and figure | [docs/reproduce.md](docs/reproduce.md) |
 | the reference data and their sources | [docs/reference_data.md](docs/reference_data.md) |
 | the full history, every verdict | tag `thesis-final`: `THESIS_DISCUSSION.md`, `THESIS_FINAL_GOALS.md` (tag thesis-final) |

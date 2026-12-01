@@ -129,7 +129,7 @@ the one place the initial ion mass is set.
 Notes:
 
 - It reads `mass_initial_amu` (the field whose purpose is "ion-stage initial
-  mass"), which equals `m_eff_amu` for `fixed` runs. The Tier-0 thesis runs
+  mass"), which equals `m_eff_amu` for `fixed` runs. The calibration thesis runs
   set both to I⁺ + 21 He. Do **not** "restore" the inherited mass — the
   override is the fix, not a bug.
 - Everything downstream (`E_kin_t0`, `mass_final_kg`, `mass_history_kg[:, 0]`)

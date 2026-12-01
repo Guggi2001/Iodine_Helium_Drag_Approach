@@ -8,7 +8,7 @@ file and takes no command-line arguments. Run them from the project folder
 ```sh
 python scripts/gen_thesis_laws.py
 python scripts/gen_legacy_runs.py
-python scripts/gen_tier0_runs.py
+python scripts/gen_calibration_runs.py
 python scripts/run_thesis_figures.py
 ```
 
@@ -22,7 +22,7 @@ recorded here then.
 
 ## The scripts
 
-### `scripts/gen_thesis_laws.py`: B2, B3, h405
+### `scripts/gen_thesis_laws.py`: LQ, LQ_eff, CC
 
 **Settings.**
 - `LAWS` (default all three).
@@ -76,16 +76,16 @@ before any member runs; move it away to build the pool again.
 - `legacy_18A_N2000`: the 18 Å HeDFT comparison;
 - `legacy_droplet_N20000`: the droplet size distribution, as in the experiment.
 
-### `scripts/gen_tier0_runs.py`: Tier-0 drag runs
+### `scripts/gen_calibration_runs.py`: Calibration drag runs
 
 **Settings.**
-- `RUN_SET = "thesis"` (default) makes the five runs of the Tier-0 figures.
+- `RUN_SET = "thesis"` (default) makes the five runs of the calibration figures.
 - `RUN_SET = "custom"` makes one run of your own: `CASE` `"9A"` or `"18A"`,
   `LAW` `"LQ"`, `"LQ_eff"` or `"CC"`, or a ridge point via `RIDGE_C`.
 
-**Thesis runs** (`scripts/tier0_runs.py`): fixed mass m = I⁺ + 21 He, no noise.
-- `tier0_18A_B2`, `tier0_18A_B2_stuck`;
-- `tier0_9A_B2`, `tier0_9A_B3`, `tier0_9A_h405`.
+**Thesis runs** (`scripts/calibration_runs.py`): fixed mass m = I⁺ + 21 He, no noise.
+- `calibration_18A_LQ`, `calibration_18A_LQ_stuck`;
+- `calibration_9A_LQ`, `calibration_9A_LQ_eff`, `calibration_9A_CC`.
 
 Score a custom run with `scripts/post_processing/diagnostics/plot_hedft_comparison.py`.
 
@@ -97,7 +97,7 @@ Score a custom run with `scripts/post_processing/diagnostics/plot_hedft_comparis
 
 **What it does.** It runs every script of the figure table in
 [data/figures/README.md](../data/figures/README.md), then the table script
-`scripts/post_processing/thesis/tier2_thesis_observable_table.py`.
+`scripts/post_processing/thesis/production_thesis_observable_table.py`.
 
 - The scripts write in place under `data/figures/` and
   `data/runs/h2b_forward_model/`, so `data/` must be clean before you start.
@@ -146,7 +146,7 @@ which holds the committed tables that the figures and the docs quote.
 The thesis has 43 figure files. On the exact versions of
 [README §Install](../README.md#install), rerunning the four scripts gives:
 
-- **35 identical.** Every drag and Tier-0 run is seeded, the integrator draws
+- **35 identical.** Every drag and calibration run is seeded, the integrator draws
   in a frozen order, and the figure scripts are deterministic. These files are
   byte-identical, and every quoted number in the tables is equal.
 - **8 differ: the files under `data/figures/thesis_legacy/`.** The hard-sphere

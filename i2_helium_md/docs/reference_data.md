@@ -18,8 +18,8 @@ are below.
 | folder | content | source | units | loader | exporter | detail |
 |---|---|---|---|---|---|---|
 | `data/reference/TDDFT/` | HeDFT/TDDFT trajectories of I⁺ pairs in a droplet, one folder per case (`data/reference/TDDFT/9A/`, `data/reference/TDDFT/18A/`). Each folder holds `<case>_All_Data.csv` and two smoothed speed traces, `cleaned_data.csv` and `cleaned_data_long.csv`. | the HeDFT calculations of the legacy project (18 Å normalised) | Å, ps, Å/ps | `presets.tddft_reference_path`, `postprocess.references.hedft_loader.load_hedft_trajectory`, `load_smoothed_speed_reference` | none in this repo | [Data contracts](#data-contracts) below; figure script `data/reference/scripts/visualize_trajectory_velocity.py` |
-| `data/reference/drag/` | the drag bundles `LQ` (B2), `LQ_eff` (B3), `CC` (h405) and the Tier-0 ridge `data/reference/drag/calibration_ridge/` | Method-B fits (`scripts/extraction/method_b_g412_ridge.py`); `LQ_eff` placed by hand | amu, Å, ps, eV | `presets.load_drag_bundle`, `presets.load_capped_cc` | the extraction driver | [calibration.md](calibration.md); [Drag bundle files](#drag-bundle-files) below |
-| `data/reference/integrated_i_he_abundance.csv` | experimental I⁺Heₙ size distribution, n = 0–20, the Tier-2 arbiter | measurement; producer not documented (open item) | normalised intensity, % | `postprocess.references.abundance_loader.load_he_abundance_reference` | none | [The abundance reference](#the-abundance-reference) below |
+| `data/reference/drag/` | the drag bundles `LQ` (LQ), `LQ_eff` (LQ_eff), `CC` (CC) and the calibration ridge `data/reference/drag/calibration_ridge/` | Method-B fits (`scripts/extraction/method_b_g412_ridge.py`); `LQ_eff` placed by hand | amu, Å, ps, eV | `presets.load_drag_bundle`, `presets.load_capped_cc` | the extraction driver | [calibration.md](calibration.md); [Drag bundle files](#drag-bundle-files) below |
+| `data/reference/integrated_i_he_abundance.csv` | experimental I⁺Heₙ size distribution, n = 0–20, the production arbiter | measurement; producer not documented (open item) | normalised intensity, % | `postprocess.references.abundance_loader.load_he_abundance_reference` | none | [The abundance reference](#the-abundance-reference) below |
 | `data/reference/ihe_ked/` | per-fragment kinetic energies of I⁺Heₙ (n = 0–17), reference release v2 (2026-10-23), with curves, β and the error budget | fragment scan 17.10.24, FLIR camera | eV (energy space) | `postprocess.references.ihe_ked.load_ihe_ked_reference`, `load_ihe_ked_curve` | `export_IHe_KED_withoutZaccess.m` in the MATLAB analysis repository | [README](../data/reference/ihe_ked/README.md), [COLUMNS.md](../data/reference/ihe_ked/COLUMNS.md) |
 | `data/reference/vmi_summary/` | Abel-inverted I⁺He and I⁺ gas velocity distributions of the legacy summary | legacy VMI reduction | m/s | `postprocess.diagnostics.velocity_distribution.load_vmi_reference` | `data/reference/scripts/export_vmi_reference_data.m` | [README](../data/reference/vmi_summary/README.md) |
 | `data/reference/paper_v2/` | radial and angular profiles and VMI images of the I⁺He paper comparison | `post_process_single_pulse_paper_IplusHe_comparison.m` | m/s, rad | `postprocess.legacy_diagnostics.paper_v2` loaders | `data/reference/scripts/export_paper_v2_reference_data.m`, `generate_high_snr_iplus_he_mat.m` | [README](../data/reference/paper_v2/README.md) |
@@ -52,7 +52,7 @@ folder name says which.
 ## The abundance reference
 
 `data/reference/integrated_i_he_abundance.csv` is the measured I⁺Heₙ size
-distribution, the Tier-2 arbiter of the thesis. It is a single file with no
+distribution, the production arbiter of the thesis. It is a single file with no
 folder README, so its contract is here. It has 21 rows, n = 0–20; the
 contract was verified against the file on 2026-07-03.
 
@@ -88,7 +88,7 @@ the file-level details:
 - `LQ_eff` was placed by hand, not fitted.
 - `data/reference/drag/CC/fit_parameters.json` holds the cubic b plus a `cap` block (v_c 5.40,
   p_tail −1). `load_drag_bundle("CC")` returns it uncapped; `load_capped_cc()`
-  is the h405 law.
+  is the CC law.
 - `data/reference/drag/calibration_ridge/ridge/ridge_m21.csv` also carries the m = 19 He values in
   its `_m19` columns. The ridge files are frozen.
 - Everything else that once lived under `data/reference/drag/` is in git tag `pre-drag-cleanup`.

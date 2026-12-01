@@ -18,9 +18,9 @@ formula, draw order, schema or default changes.
 - Non-goal: `docs/superpowers/` (historical specs and plans) and git tags
   stay as written.
 - Non-goal: historical run directories (no current driver makes them) and
-  citations of historical documents at tags (`TIER0_FINDINGS.md`,
-  `TIER2_PARAMETER_INFLUENCE_h405_finc1v725.md`,
-  `drag_migration_log_tier2.md`, `TIER2_PHASE_A_IMPLEMENTATION_PLAN`, ...)
+  citations of historical documents at tags (`TIER0_FINDINGS` (tag thesis-final),
+  `TIER2_PARAMETER_INFLUENCE_h405_finc1v725` (tag thesis-final),
+  `drag_migration_log_tier2` (tag pre-docs-cleanup), `TIER2_PHASE_A_IMPLEMENTATION_PLAN`, ...)
   keep their names; the docs label them historical.
 - Anti-goal: any numeric change. The fingerprint, the figure gate's
   numbers and the reference JSON values must be identical before/after.

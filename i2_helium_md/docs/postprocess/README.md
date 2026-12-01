@@ -30,7 +30,7 @@ The detected ensemble of a biphasic run and its scores against experiment.
 | `detected_view` | wraps `detection.npz` in the `IonCheckpoint` shape, so the mass-gated recipes run on the detected ensemble |
 | `size_distribution` | the simulated I⁺Heₙ size distribution on integer n |
 | `distribution_compare` | integer-support Wasserstein distance between simulated and measured size distributions |
-| `tier2_confirmation` | the Tier-2 confirmation scorer: size and energy observables against the references |
+| `production_scores` | the production confirmation scorer: size and energy observables against the references |
 | `battery_score` | one score row per pooled battery (size, mean KE per n, joint score, high-n tail) |
 | `emission_chord` | path length from birth point to droplet surface along the explosion axis |
 

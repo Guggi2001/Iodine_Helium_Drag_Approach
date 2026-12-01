@@ -192,7 +192,7 @@ on read and refuses to load incompatible versions.
 - `6` -- mass dynamics. **Renames** `E_mass_attach_defect_eV`
   → `E_mass_transfer_eV` (same `(2N, T)`; the channel now also covers He
   *shedding*, so the cumulative defect can go negative; the first shedding
-  scenario was the Tier-1a anchored shell schedule, removed in handover P5).
+  scenario was the anchored shell schedule, removed in handover P5).
   **Adds** `n_shell: (2N, num_steps)` (per-atom integer He-shell count,
   constant under `fixed`, evolving under `biphasic`) and a scalar
   `mass_scenario` metadata field.

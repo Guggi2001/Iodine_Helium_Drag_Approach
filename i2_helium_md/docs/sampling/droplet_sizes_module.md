@@ -43,7 +43,7 @@ For the **`single_pulse_droplet_distribution` preset**, the simulation sets
 MATLAB input file (`p_source = 40 bar`, `T_source = 14 K`), and samples a
 post-pickup droplet-size distribution.
 
-The thesis drag runs (B2, B3, h405) also set `use_single_droplet_size = False`
+The thesis drag runs (LQ, LQ_eff, CC) also set `use_single_droplet_size = False`
 and sample their droplets here, at 40 bar and 14 K. This post-pickup
 distribution is the one the thesis adopted (⟨N⟩ ≈ 16.7k, R̄ ≈ 54 Å;
 [../calibration.md](../calibration.md)).

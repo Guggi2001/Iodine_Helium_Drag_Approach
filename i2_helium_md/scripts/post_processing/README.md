@@ -28,15 +28,15 @@ the committed ones.
 
 | Script | Thesis part |
 |---|---|
-| `tier0_thesis_figure`, `tier0_law_figure`, `tier0_calibration_figures` | microscopic calibration (Tier 0, the drag law against TDDFT) |
-| `tier2_b2_thesis_figure`, `tier2_anisotropy_figure`, `tier2_g13_shed_timing`, `tier2_g6_chord_map` | results for the production law B2 |
-| `tier2_law_comparison_figure` | B2 against the contrast laws B3 and h405 |
-| `tier2_thesis_observable_table` | the final observable tables (CSV) |
+| `calibration_thesis_figure`, `calibration_law_figure`, `calibration_figures` | microscopic calibration (Calibration, the drag law against TDDFT) |
+| `production_lq_thesis_figure`, `production_anisotropy_figure`, `production_g13_shed_timing`, `production_g6_chord_map` | results for the production law LQ |
+| `production_law_comparison_figure` | LQ against the contrast laws LQ_eff and CC |
+| `production_thesis_observable_table` | the final observable tables (CSV) |
 | `legacy_continuum_drag_figure`, `legacy_ke_size_figure`, `legacy_ked_shapes_figure` | the legacy hard-sphere collision model (these are thesis figures *about* the legacy runs, not MATLAB ports) |
 | `plot_ihe_ked_reference_mean_energy` | the experimental KE reference on its own |
 | `anchors` | helper: prints the quoted thesis numbers that differ from the committed ones |
 
-`tier0_thesis_figure` and `tier0_calibration_figures` import their builders
+`calibration_thesis_figure` and `calibration_figures` import their builders
 from `diagnostics/plot_hedft_comparison`.
 
 ## `diagnostics/`: looking at one run
@@ -45,27 +45,27 @@ Point `RUN_DIR` at a finished run.
 
 | Script | What it shows | Default run | Output |
 |---|---|---|---|
-| `plot_detection_summary` | every in-scope panel of the **detected** ensemble (`detection.npz`) in one PDF, plus the ion energy budget; the summary for biphasic runs, including pooled containers | `B2_N6000` | `<run>/figures/detection_summary.pdf` + PNGs |
-| `plot_hedft_comparison` | scores a deterministic, fixed-`m_eff` drag run against the HeDFT/TDDFT reference inside the extraction window (the Tier-0 step), and plots the full trajectory | `tier0_18A_B2` | printed scores, on screen |
+| `plot_detection_summary` | every in-scope panel of the **detected** ensemble (`detection.npz`) in one PDF, plus the ion energy budget; the summary for biphasic runs, including pooled containers | `LQ_N6000` | `<run>/figures/detection_summary.pdf` + PNGs |
+| `plot_hedft_comparison` | scores a deterministic, fixed-`m_eff` drag run against the HeDFT/TDDFT reference inside the extraction window (the calibration step), and plots the full trajectory | `calibration_18A_LQ` | printed scores, on screen |
 
 `plot_detection_summary` is drawn in the thesis style (`common/thesis_style`)
 at the thesis text width; colour maps are embedded as images in the PDF.
-Two of its pages are the B2 thesis figures' own panels (`common/thesis_panels`,
-the `thesis/tier2_b2_thesis_figure` data and draw layer):
-the per-bin mean-KE ratio (`detected_ke_ratio`, panel (b) of `b2_2_mean_ke`,
+Two of its pages are the LQ thesis figures' own panels (`common/thesis_panels`,
+the `thesis/production_lq_thesis_figure` data and draw layer):
+the per-bin mean-KE ratio (`detected_ke_ratio`, panel (b) of `lq_2_mean_ke`,
 right after the split mean-KE page) and the KED shapes for n = 0–7
-(`detected_ked_shapes_3d`, `b2_3_ked_shapes` as 3-D P(E); the n = 5–7 curve
+(`detected_ked_shapes_3d`, `lq_3_ked_shapes` as 3-D P(E); the n = 5–7 curve
 exports are not verified). Only the 3-D curves are shown: the distributions
 are anisotropic, so the 2-D detector projections do not compare shapes.
 
 Four whole thesis figures follow the KED shapes, drawn for the summarised run
 (its printed law name, no contrast-law overlay, no anchor checks against the
-thesis tables): the chord map (`detected_chord_map`, `g6_chord_map_b2_only`),
+thesis tables): the chord map (`detected_chord_map`, `g6_chord_map_lq_only`),
 exit vs detection and shed timing (`exit_vs_detection`, `shed_timing`, the two
 g13 figures) and the anisotropy beta per fragment (`detected_anisotropy`,
-`b2_5_anisotropy`), the last before the angular VMI pages. The chord map
+`lq_5_anisotropy`), the last before the angular VMI pages. The chord map
 needs `neutral.npz` and the g13 pages also `ion.npz` and `stage1_events.npz`,
-which every member and every merged pool holds; for `B2_N6000` these
+which every member and every merged pool holds; for `LQ_N6000` these
 pages are the thesis figures. A run without them (a detection-only pool)
 skips them. The g13 pages also skip, with the reason printed, for sheds other
 than `co_moving` and when an identity check of `read_run_arrays` fails. The VMI,
@@ -84,7 +84,7 @@ of `plot_run_summary` are left out on purpose:
 - neutral energy balance: the neutral stage of a biphasic run is 0.01 ps;
 - radial evolution, final pair distances: the ions leave the droplet within
   ~10 ps of a 500 ps window; the budget (E_pot → 0) and the detected panels
-  carry the result, and `thesis/tier2_g13_shed_timing` the exit timing;
+  carry the result, and `thesis/production_g13_shed_timing` the exit timing;
 - HeDFT comparison: one fixed-mass TDDFT trajectory does not match a sampled
   ensemble; the drag laws are compared in `plot_hedft_comparison`;
 - Boltzmann overlay: assumes one droplet radius, the members sample 27–102 Å.
@@ -104,7 +104,7 @@ of `plot_run_summary` are left out on purpose:
 The recipes of the paper ports are in `i2_helium_md/postprocess/legacy_diagnostics/`.
 All default to a legacy run and read `ion.npz`, the state at the
 end of the MD window. **They are valid for fixed-mass runs only**: the legacy
-collision runs and the Tier-0 drag runs (`mass_scenario="fixed"`). In a
+collision runs and the calibration drag runs (`mass_scenario="fixed"`). In a
 biphasic run about a third of the ions still change mass before detection, so
 the mass gates pick the wrong population; the thesis pools are biphasic runs
 too. Every script therefore stops with an error on a run whose
@@ -120,4 +120,4 @@ angular-covariance recipes on the detected ensemble
 |---|---|---|
 | `thesis_style` | one palette, font and size for every thesis figure | `thesis/`, `diagnostics/plot_hedft_comparison` |
 | `summary_sections` | the detector-facing section builders and their constants, the ledger palette, the PDF colour-map rasterizer | `legacy_diagnostics/plot_run_summary`, `diagnostics/plot_detection_summary`, several `thesis/` scripts |
-| `thesis_panels` | the B2 thesis panels as summary pages: KED shapes for n = 0–7, per-bin mean-KE ratio; the chord map, the two g13 figures and the anisotropy for the summarised run | `legacy_diagnostics/plot_run_summary`, `diagnostics/plot_detection_summary` |
+| `thesis_panels` | the LQ thesis panels as summary pages: KED shapes for n = 0–7, per-bin mean-KE ratio; the chord map, the two g13 figures and the anisotropy for the summarised run | `legacy_diagnostics/plot_run_summary`, `diagnostics/plot_detection_summary` |

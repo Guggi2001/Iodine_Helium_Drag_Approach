@@ -12,7 +12,7 @@ each thesis value comes from is in [calibration.md](calibration.md).
 SimConfig()            defaults: the legacy 9 Å MATLAB inputs, no drag, fixed mass
    ↓ preset(**overrides)
 single_pulse_N2000 …   legacy MATLAB inputs
-drag_production_B2 …   thesis laws (load a drag bundle, set the mass model)
+drag_LQ …   thesis laws (load a drag bundle, set the mass model)
    ↓ cfg.validate()     every guard; the battery calls it before each run
 stage drivers          read cfg, never globals
    ↓ RunDirectory.save_cfg
@@ -112,9 +112,9 @@ A preset is a function that returns a `SimConfig`; every preset takes
 | `single_pulse_N2000_18Angst` | the 18 Å HeDFT input |
 | `single_pulse_droplet_distribution` | `single_pulse_droplet_distribution.m`: source-condition droplet sizes, R₀ = 2.666 Å (the I₂ ground state), N = 8000 |
 | `single_pulse_N2000_drag`, `single_pulse_N2000_18Angst_drag` | the two HeDFT inputs with the uncapped `CC` drag at fixed mass and the 14.2 Å gate |
-| `drag_production_B2` | **B2**, the thesis production law |
-| `drag_effective_B3` | **B3**, the effective high-tail variant |
-| `drag_contrast_h405` | **h405**, the capped-cubic contrast law |
+| `drag_LQ` | **LQ**, the thesis production law |
+| `drag_LQ_eff` | **LQ_eff**, the effective high-tail variant |
+| `drag_CC` | **CC**, the capped-cubic contrast law |
 
 The three thesis presets take a `member` (`"s1"` … `"s6"`), which sets the seed.
 They share one base (`_thesis_battery_base`): N = 1000, Stage I to 500 ps,
@@ -128,7 +128,7 @@ the binding pairing holds by construction.
 
 | name | content |
 |---|---|
-| `THESIS_PRESETS` | law name → preset: `"B2"`, `"B3"`, `"h405"` |
+| `THESIS_PRESETS` | law name → preset: `"LQ"`, `"LQ_eff"`, `"CC"` |
 | `THESIS_MEMBER_SEEDS` | member → seed, shared by the three laws |
 | `LEGACY_THESIS_RUNS` | run name → seeded legacy builder (the legacy figures) |
 | `member_dir`, `pool_dir`, `RUNS_ROOT`, `TABLES_ROOT`, `PRODUCTION_N` | the thesis run-directory names under `data/runs/` |
@@ -142,13 +142,13 @@ the binding pairing holds by construction.
 ## Using them
 
 ```python
-from i2_helium_md.presets import drag_production_B2, member_dir
+from i2_helium_md.presets import drag_LQ, member_dir
 from i2_helium_md.simulation.battery import run_member
 
-cfg = drag_production_B2("s1")                       # the thesis member
-run_member(cfg, member_dir("B2", "s1"))              # skips it if already there
+cfg = drag_LQ("s1")                       # the thesis member
+run_member(cfg, member_dir("LQ", "s1"))              # skips it if already there
 
-test = drag_production_B2("s1", num_molecules=20, ion_simulation_time=1.0)
+test = drag_LQ("s1", num_molecules=20, ion_simulation_time=1.0)
 test.validate()                                      # a variant fails here, not mid-run
 ```
 

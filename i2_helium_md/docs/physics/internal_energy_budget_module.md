@@ -45,7 +45,7 @@ floor:      f_int^floor = Σ(n*) / E_avail       (advisory)
   (thesis, p = 1) scales the onset by the birth shell; `"constant"` (p = 0)
   returns exactly 1. In the thesis runs every ion is born at n₀ = 21, so the
   factor is 1 and the law is inert.
-- **Thesis values.** E_avail = 2.7 eV, E₀ = f_int·E_avail = 0.3297 eV for B2,
+- **Thesis values.** E_avail = 2.7 eV, E₀ = f_int·E_avail = 0.3297 eV for LQ,
   f_ret = 0.1 ([../calibration.md](../calibration.md) §Parameter provenance).
 - **The floor is advisory.** At `f_int^floor` the onset equals Σ(n*). Above
   it a full-shell ion is born net unbound (`E_int > Σ`), and the self-bound

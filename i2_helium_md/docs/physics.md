@@ -127,8 +127,8 @@ Detail: [simulation/ion_module.md](simulation/ion_module.md),
 
 Both fragments are I⁺; there is no ionic Morse term. The droplet well uses the
 ion binding `E_b = binding_energy_I_ion_eV`. For the thesis laws this is the
-effective binding stamped in the drag bundle: 0.1173 eV (B2), 0.0482 eV (B3)
-and 0.1168 eV (h405).
+effective binding stamped in the drag bundle: 0.1173 eV (LQ), 0.0482 eV (LQ_eff)
+and 0.1168 eV (CC).
 
 **Drag** (`physics.drag`, mass-free). With the gate `g(depth)`:
 
@@ -147,12 +147,12 @@ Dimensions, with F in amu·Å/ps² and v in Å/ps:
 
 | law | form | coefficients |
 |---|---|---|
-| B2 | `linear_quadratic` | a 18.007 amu/ps, c 1.6 amu/Å |
-| B3 | `linear_quadratic` | a 19.8, c 1.6 |
-| h405 | `capped_cubic` | b 2.515 amu·ps/Å², v_c 5.40 Å/ps, p −1 |
+| LQ | `linear_quadratic` | a 18.007 amu/ps, c 1.6 amu/Å |
+| LQ_eff | `linear_quadratic` | a 19.8, c 1.6 |
+| CC | `capped_cubic` | b 2.515 amu·ps/Å², v_c 5.40 Å/ps, p −1 |
 
 `linear_cubic` is the uncapped form stored in the `CC` bundle. The bundle loader
-`presets.load_capped_cc` caps it for h405, and the legacy presets and the
+`presets.load_capped_cc` caps it for CC, and the legacy presets and the
 hard-sphere cfgs store it without effect.
 
 **Density gate** (`physics.drag.spatial_gate`, shared with the helium density
@@ -183,7 +183,7 @@ runs) the ion stage is velocity-Verlet plus mode-3 collisions with
 attachment at `mass_attach_probability` per collision.
 
 **Mass model.** `mass_scenario = "fixed"` keeps `m = m_eff_amu`
-(202.954 amu = I⁺ + 19 He, the stamp of the drag bundles); Tier 0 and the
+(202.954 amu = I⁺ + 19 He, the stamp of the drag bundles); calibration and the
 hard-sphere runs use it. `"biphasic"` is the thesis mass model of §4.
 
 ## 4. Mass model (biphasic)
@@ -211,7 +211,7 @@ The tracked object is the complex I⁺Heₙ with mass `m(n) = m_I⁺ + n·m_He`
 
       E_int(0) = E₀ · Σ(n₀)/Σ(n*),    E₀ = f_int · E_avail
 
-  For B2, E_avail = `coulomb_available_eV` = 2.7 eV and E₀ = 0.3297 eV.
+  For LQ, E_avail = `coulomb_available_eV` = 2.7 eV and E₀ = 0.3297 eV.
 
 **Dissociation ladder.** `D₀(n)` is the cost of removing the n-th He. Its
 cumulative sum `Σ(n) = Σᵢ₌₁ⁿ D₀(i)` is the self-bound threshold. The thesis
@@ -228,7 +228,7 @@ draw order (`simulation.ion_propagation_step.biphasic_step_fired`):
 
 1. **Newton cooling.** `E_int ← E_int · exp(−dt·ρ̂/τ)`, with ρ̂ the local
    `ρ_He/ρ_bulk` (`cooling_spatial_gate = "density_scaled"`) and τ = 6.4 ps
-   for B2. The drained energy goes to `E_dissip`.
+   for LQ. The drained energy goes to `E_dissip`.
    Dimensions: `[dt/τ] = 1`.
 2. **Evaporation** (energy-gated RRK):
 
@@ -305,15 +305,15 @@ is described in [simulation/battery_module.md](simulation/battery_module.md).
 ## 6. Model options
 
 The thesis value of every surviving enum field is the one the presets
-`drag_production_B2`, `drag_effective_B3` and `drag_contrast_h405` set. The
+`drag_LQ`, `drag_LQ_eff` and `drag_CC` set. The
 `SimConfig` defaults are the inert values (see [config_and_presets.md](config_and_presets.md)); a config with the defaults does no
 drag and no mass dynamics.
 
 | field | thesis value | other implemented values |
 |---|---|---|
-| `drag_form` | `linear_quadratic` (B2, B3), `capped_cubic` (h405) | `linear_cubic`, the uncapped `CC` law that legacy cfgs store |
+| `drag_form` | `linear_quadratic` (LQ, LQ_eff), `capped_cubic` (CC) | `linear_cubic`, the uncapped `CC` law that legacy cfgs store |
 | `drag_spatial_gate` | `erf_independent` (3.5 Å) | `density_proportional`, `erf_tied` (both 14.2 Å); `sharp` is refused |
-| `mass_scenario` | `biphasic` | `fixed` (Tier 0, hard-sphere runs) |
+| `mass_scenario` | `biphasic` | `fixed` (Calibration, hard-sphere runs) |
 | `dissociation_ladder` | `tabulated` | `form_u` |
 | `cooling_spatial_gate` | `density_scaled` | `none` |
 | `evaporation_shed_convention` | `co_moving` | `cold` (momentum-conserving reset, He left at rest) |
@@ -341,11 +341,11 @@ and `RETIRED_VALUES`). The code is in tag `thesis-final`.
 - **E2 relaxation stage**: `relaxation_stage_enabled`, `relaxation_time_ps`,
   `relaxation_dt_ps`, `relaxation_forces`, `relaxation_dissipation`. Production
   skipped it from 2026-09-30.
-- **Tier-3 noise stubs**, never built: `noise_form`, `noise_calibration`,
+- **Ensemble-width (noise) stubs**, never built: `noise_form`, `noise_calibration`,
   `noise_geometry`, `noise_low_v_behavior`. Also the histogram-metric selector
   `validation_histogram_metric`.
 - **Gate-onset override**: `gate_onset_override_eV`, `allow_gate_onset_override`.
-- **Tier-1a anchored shell schedule**: `mass_scenario` value `anchored_discrete`,
+- **Anchored shell schedule**: `mass_scenario` value `anchored_discrete`,
   and `t_star_ps`, `anchor_mode`, `anchor_n_final`.
 - **Unused drag forms**: `power_law`, `pure_linear`, `capped_linear_quadratic`,
   `threshold`. Also the low-velocity floor `drag_low_v_floor`.

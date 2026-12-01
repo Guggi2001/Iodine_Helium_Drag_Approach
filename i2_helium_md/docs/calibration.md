@@ -1,23 +1,23 @@
 # Calibration
 
 This page covers where each number of the three thesis laws comes from: the
-Tier-0 drag ridge fixed by TDDFT, the bundle files, the guards that tie a
+calibration drag ridge fixed by TDDFT, the bundle files, the guards that tie a
 bundle to a run, the provenance of every model parameter and the final scores.
 The equations are in [physics.md](physics.md).
 
 The short version: **TDDFT constrains, the experiment selects.**
 
-1. Tier 0 fits the drag to the TDDFT velocity trace of the 18 Å droplet. This
+1. Calibration fits the drag to the TDDFT velocity trace of the 18 Å droplet. This
    fixes a one-parameter ridge of laws `F = a·v + c·v²`, not a single law.
-2. The detected I⁺Heₙ size distribution and kinetic energies (Tier 2) select
+2. The detected I⁺Heₙ size distribution and kinetic energies (Production) select
    the ridge point `c` and the birth internal energy `E₀`.
-3. A differently shaped law (h405) lands comparably. Neither data set
+3. A differently shaped law (CC) lands comparably. Neither data set
    identifies a unique drag function.
 
 Sources: `THESIS_FINAL_GOALS.md` G4.9–G4.12, G5 and G11 (tag thesis-final),
 and `CALIBRATION_MAP.md` (tag thesis-final).
 
-## Tier-0 ridge
+## Calibration ridge
 
 **Method B** (trajectory matching, `i2_helium_md.extraction.trajectory_matching`)
 fits `linear_quadratic` drag with `c` held fixed, jointly with the effective
@@ -39,7 +39,7 @@ m = I⁺ + 21 He = 210.955 amu, by `scripts/extraction/method_b_g412_ridge.py`
 
 - `data/reference/drag/calibration_ridge/ridge/ridge_m21.csv`: one row per ridge point `c`, with `a`, `E_bind`, the
   18 Å RMSE, the 9 Å exit margin and the pass flags, at m = 21 He and m = 19 He.
-- `ridge/c*.json`: each fixed-c fit. `data/reference/drag/calibration_ridge/ridge/check_B2.json` and
+- `ridge/c*.json`: each fixed-c fit. `data/reference/drag/calibration_ridge/ridge/check_LQ.json` and
   `data/reference/drag/calibration_ridge/ridge/check_A5.json` are the m = 19 fits re-scored at m = 21.
 - `exit_bound_9A/*.json`: the 9 Å exit check of each point.
 
@@ -49,8 +49,8 @@ Reading of `ridge_m21.csv`:
   `a` falls from 22.84 to 0 amu/ps along the ridge.
 - **9 Å exit bound.** Every point up to c = 5 passes (margin +0.20 Å/ps at
   c = 5). The pure quadratic end, c = 7.224, fails (−0.13 Å/ps).
-- **B2** (c 1.6): RMSE 0.118 Å/ps and exit margin +0.823 Å/ps at m = 21 He. It
-  passes Tier 0 unchanged at the shell mass, so its m = 19 coefficients are kept.
+- **LQ** (c 1.6): RMSE 0.118 Å/ps and exit margin +0.823 Å/ps at m = 21 He. It
+  passes calibration unchanged at the shell mass, so its m = 19 coefficients are kept.
 
 ## The three laws
 
@@ -64,19 +64,19 @@ They differ only in the drag law, the binding, E₀ and τ:
 
 | law | role | preset | bundle | drag | E_bind [eV] | E₀ [eV] | τ [ps] |
 |---|---|---|---|---|---|---|---|
-| B2 | thesis production law ("LQ" in the thesis) | `drag_production_B2` | `LQ` | `linear_quadratic`, a 18.007, c 1.6 | 0.1173 | 0.3297 | 6.4 |
-| B3 | effective high-tail variant, not Tier-0-consistent | `drag_effective_B3` | `LQ_eff` | `linear_quadratic`, a 19.8, c 1.6 | 0.0482 | 0.3389 | 6.4 |
-| h405 | contrast law for the identifiability argument | `drag_contrast_h405` | `CC` + cap | `capped_cubic`, b 2.515, v_c 5.40, p −1 | 0.1168 | 0.424 | 4.4 |
+| LQ | thesis production law | `drag_LQ` | `LQ` | `linear_quadratic`, a 18.007, c 1.6 | 0.1173 | 0.3297 | 6.4 |
+| LQ_eff | effective high-tail variant, not calibration-consistent | `drag_LQ_eff` | `LQ_eff` | `linear_quadratic`, a 19.8, c 1.6 | 0.0482 | 0.3389 | 6.4 |
+| CC | contrast law for the identifiability argument | `drag_CC` | `CC` + cap | `capped_cubic`, b 2.515, v_c 5.40, p −1 | 0.1168 | 0.424 | 4.4 |
 
 Sources: `THESIS_DISCUSSION.md §15 (tag thesis-final)` and the presets in
 `i2_helium_md/presets.py`.
 
-- **B2.** A ridge point. The experiment selected c = 1.6 on the ridge (G5),
+- **LQ.** A ridge point. The experiment selected c = 1.6 on the ridge (G5),
   with E₀ placed so that the scored mean size is n̄ ≈ 3.9.
-- **B3.** Keeps c = 1.6 but leaves the ridge: its shallow well, 0.0482 eV,
+- **LQ_eff.** Keeps c = 1.6 but leaves the ridge: its shallow well, 0.0482 eV,
   fails 18 Å (RMSE 0.580 Å/ps, G10.5). It is kept because it fills the large-n
   tail best.
-- **h405.** The Tier-0 law of an earlier era: a pure cubic fitted at the
+- **CC.** The calibration law of an earlier era: a pure cubic fitted at the
   14.2 Å gate and m = 19 He, then capped. It was re-landed at the production
   settings with v_c 5.40 Å/ps, τ 4.4 ps and E₀ 0.424 eV. It fails the 9 Å
   exit bound (`THESIS_DISCUSSION.md §0`, tag thesis-final).
@@ -84,18 +84,27 @@ Sources: `THESIS_DISCUSSION.md §15 (tag thesis-final)` and the presets in
 ## Bundles and their ids
 
 A bundle is a coefficient file under `data/reference/drag/<id>/`, loaded by
-`presets.load_drag_bundle`. `presets.load_capped_cc` gives the capped h405 law.
+`presets.load_drag_bundle`. `presets.load_capped_cc` gives the capped CC law.
+
+Each law has the name of the bundle it uses, but the two are not the same
+thing. A *law* is a preset: the bundle plus the gate, the mass model, the
+cooling and the detection. A *bundle* is only the fitted drag coefficients.
+Law CC is bundle CC with the cap at v_c = 5.40 Å/ps added.
+
+The laws were renamed on 2026-12-01 (B2 → LQ, B3 → LQ_eff, h405 → CC; the
+stages Tier 0 → calibration, Tier 2 → production). Historical run directories
+and documents at tags keep the old names.
 
 | current id | file | content | historical id |
 |---|---|---|---|
-| `LQ` | `data/reference/drag/LQ/fit_parameters.json` | B2: the ridge point c 1.6 | `srho3p5A18A_linear_quadratic` |
-| `LQ_eff` | `data/reference/drag/LQ_eff/fit_parameters.json` | B3 | — |
-| `CC` | `data/reference/drag/CC/fit_parameters.json` | the uncapped pure cubic of h405 (`linear_cubic` with a = 0) | `shared_pure_cubic` |
+| `LQ` | `data/reference/drag/LQ/fit_parameters.json` | LQ: the ridge point c 1.6 | `srho3p5A18A_linear_quadratic` |
+| `LQ_eff` | `data/reference/drag/LQ_eff/fit_parameters.json` | LQ_eff | — |
+| `CC` | `data/reference/drag/CC/fit_parameters.json` | the uncapped pure cubic of CC (`linear_cubic` with a = 0) | `shared_pure_cubic` |
 
 Finished runs keep the old ids in their `cfg.json` and in their directory
 names, and those files are never rewritten. `config.HISTORICAL_DRAG_BUNDLE_IDS`
 is the one map from the current to the historical id. `SimConfig.validate`,
-the Tier-0 run names and the cfg comparison all accept both through it, but a
+the calibration run names and the cfg comparison all accept both through it, but a
 new run can select only a current id.
 
 ## Guards that tie a bundle to a run
@@ -113,8 +122,8 @@ new run can select only a current id.
     (2 He) of the stamp.
   - **Where it trips.** The biphasic thesis runs trip this by construction and
     run with `allow_inconsistent_mass_pairing = True`.
-  - **The defence.** Every bundle keeps its stamp of 19 He (202.954 amu). B2
-    passes Tier 0 unchanged at 21 He, which is the production n₀ at birth
+  - **The defence.** Every bundle keeps its stamp of 19 He (202.954 amu). LQ
+    passes calibration unchanged at 21 He, which is the production n₀ at birth
     (G11.4). From there on the defence rests on the mass-free force law, a
     stated assumption (G11.5).
 - **Loader provenance check.** `presets.load_drag_bundle(bundle_id,
@@ -125,7 +134,7 @@ new run can select only a current id.
 - **Binding pairing (§6.5.1).** `binding_energy_I_ion_eV` must equal the
   bundle's stamped effective binding to 10⁻⁹ eV.
 - **Gate pairing (§6.5.2).** The resolved gate width must equal the width the
-  bundle was extracted at. `CC` was extracted at 14.2 Å, and h405 runs it at
+  bundle was extracted at. `CC` was extracted at 14.2 Å, and CC runs it at
   3.5 Å with `allow_inconsistent_gate_pairing = True`.
 
 ## Parameter provenance
@@ -134,8 +143,8 @@ Only the fields that the thesis laws read are listed. The classes are as
 follows:
 
 - **Sourced:** taken from literature or ab initio.
-- **Ridge:** fixed by the Tier-0 fit at the chosen c.
-- **Selected:** chosen against the Tier-2 experiment.
+- **Ridge:** fixed by the calibration fit at the chosen c.
+- **Selected:** chosen against the production experiment.
 - **Prescribed:** a stated convention.
 - **Derived:** computed from other entries.
 - **Inert:** set, but without effect at production.
@@ -143,7 +152,7 @@ follows:
 Rows are condensed from `CALIBRATION_MAP.md` (tag thesis-final); the row number
 there is given.
 
-| quantity (field) | B2 value | class | source |
+| quantity (field) | LQ value | class | source |
 |---|---|---|---|
 | ridge position c (`drag_coefficients`) | 1.6 amu/Å | Selected | experiment, G5; row 1 |
 | linear drag a | 18.007 amu/ps | Ridge | 18 Å fit at fixed c; row 2 |
@@ -156,7 +165,7 @@ there is given.
 | occupancy exponent p (`pickup_occupancy_exponent`) | 1 | Prescribed | Langmuir cap; row 7p |
 | RRK prefactor ν (`evap_rate_prefactor_per_ps`) | 2.42 ps⁻¹ | Sourced | I⁺–He stretch, ω_e 80.6 cm⁻¹ (Buchachenko / Viehland, JCP 122 (2005), EPAPS); row 9 |
 | RRK effective modes s (`evap_rrk_dof`) | 8 | Prescribed | explored at s 5–30; ≥ 20 excluded by the size distribution; row 10 |
-| cooling time τ (`internal_energy_cooling_tau_ps`) | 6.4 ps | Selected | preliminary calibration (G4.14), not re-scanned at B2; Na⁺ band 2.6–16.5 ps; row 11 |
+| cooling time τ (`internal_energy_cooling_tau_ps`) | 6.4 ps | Selected | preliminary calibration (G4.14), not re-scanned at LQ; Na⁺ band 2.6–16.5 ps; row 11 |
 | retained pickup fraction f_ret (`internal_energy_retained_fraction`) | 0.1 | Prescribed | never swept; row 13 |
 | first rung D₀(1) (`tabulated_ladder_rungs_eV`) | 163.7 cm⁻¹ | Sourced × taper | base 74.4 cm⁻¹ (IHe05 statistical mixture) × 2.2; rungs 2, 3 × 1.5, 1.3; rows 18, 21 |
 | bulk floor D_floor | 4.97 cm⁻¹ | Sourced | bulk He chemical potential; row 23 |
@@ -183,15 +192,15 @@ two against each other. Columns:
 
 | law | n1_solv | w1_solv | KE1_mean | chi2_med | S |
 |---|---|---|---|---|---|
-| B2 | 0.2110 | 0.9672 | 0.6088 | 349.69 | 2.0440 |
-| B3 | 0.2111 | 0.7952 | 0.5898 | 365.98 | 1.8445 |
-| h405 | 0.1888 | 0.9355 | 0.6356 | 422.25 | 2.0297 |
+| LQ | 0.2110 | 0.9672 | 0.6088 | 349.69 | 2.0440 |
+| LQ_eff | 0.2111 | 0.7952 | 0.5898 | 365.98 | 1.8445 |
+| CC | 0.1888 | 0.9355 | 0.6356 | 422.25 | 2.0297 |
 
 The experimental values are n₁ 0.3103 and KE₁ 1.1975 eV.
 
-- **MD gate.** It requires n₁ in 0.19–0.30 and n̄ in 3.77–4.37. B2 and B3 pass;
-  h405 fails on n₁.
-- **Ranking.** By S it is B3 < h405 ≈ B2, and by χ²_med it is B2 < B3 < h405.
+- **MD gate.** It requires n₁ in 0.19–0.30 and n̄ in 3.77–4.37. LQ and LQ_eff pass;
+  CC fails on n₁.
+- **Ranking.** By S it is LQ_eff < CC ≈ LQ, and by χ²_med it is LQ < LQ_eff < CC.
 
 The full observable table, per-n profile included, is
 `THESIS_DISCUSSION.md §15 (tag thesis-final)`. The misfits are discussed in

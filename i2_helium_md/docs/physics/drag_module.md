@@ -72,8 +72,8 @@ linear_cubic      {a, b}:
 The functions return the **positive magnitude**. The integrator applies the
 force against the velocity.
 
-- `linear_quadratic` is the form of the production laws B2 and B3.
-- `capped_cubic` is h405, with p = −1 giving a constant-force tail.
+- `linear_quadratic` is the form of the production laws LQ and LQ_eff.
+- `capped_cubic` is CC, with p = −1 giving a constant-force tail.
 - `linear_cubic` is the uncapped `CC` bundle. It stays loadable because
   `load_capped_cc` caps it and stored legacy cfgs carry it.
 
@@ -179,11 +179,11 @@ The thesis bundles are in `data/reference/drag/{LQ,LQ_eff,CC}/fit_parameters.jso
 
 | bundle | law | form | coefficients | E_bind [eV] |
 |---|---|---|---|---|
-| `LQ` | B2 | `linear_quadratic` | a 18.007 amu/ps, c 1.6 amu/Å | 0.11727 |
-| `LQ_eff` | B3 | `linear_quadratic` | a 19.8, c 1.6 | 0.0482 |
-| `CC` | h405 (base) | `linear_cubic`, a = 0 | b 2.515 amu·ps/Å² (capped by `load_capped_cc`: v_c 5.40 Å/ps, p_tail −1) | 0.1168 |
+| `LQ` | LQ | `linear_quadratic` | a 18.007 amu/ps, c 1.6 amu/Å | 0.11727 |
+| `LQ_eff` | LQ_eff | `linear_quadratic` | a 19.8, c 1.6 | 0.0482 |
+| `CC` | CC (base) | `linear_cubic`, a = 0 | b 2.515 amu·ps/Å² (capped by `load_capped_cc`: v_c 5.40 Å/ps, p_tail −1) | 0.1168 |
 
-How they were fitted, the Tier-0 ridge and the mass and gate stamps are
+How they were fitted, the calibration ridge and the mass and gate stamps are
 described in [../calibration.md](../calibration.md).
 
 The original Method-A force-balance coefficients (a direct F-versus-v
