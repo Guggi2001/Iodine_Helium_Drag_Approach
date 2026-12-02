@@ -194,7 +194,8 @@ two against each other. Columns:
 - `w1_solv`: the Wasserstein-1 distance of the n ≥ 1 size distribution to the experiment.
 - `KE1_mean`: the mean kinetic energy at n = 1, in eV.
 - `chi2_med`: the profiled χ² of the KE curve.
-- `S`: the joint score on W₁, midHot and deepKE.
+- `S` = W₁/0.571 + |ln midHot|/ln 1.15: the joint score, lower is better.
+  deepKE is reported but not part of S (`battery_score.LICENSED_AXES`).
 
 | law | n1_solv | w1_solv | KE1_mean | chi2_med | S |
 |---|---|---|---|---|---|

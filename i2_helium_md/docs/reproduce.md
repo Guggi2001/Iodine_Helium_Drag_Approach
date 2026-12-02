@@ -190,6 +190,8 @@ model lets you vary. The full guide, every setting and examples:
 2. It runs member-style into `data/runs/custom/<RUN_NAME>`.
 3. It writes the detection summary to `<run dir>/figures/`, including the
    calibration page of the run's own law.
+4. It scores the run as the thesis pools are scored, prints the main values
+   and writes the row to `<run dir>/scores.csv`.
 
 A law with changed coefficients is stored as `drag_bundle = "custom"`, without
 calibration stamps, and the binding and gate pairing checks accept it instead

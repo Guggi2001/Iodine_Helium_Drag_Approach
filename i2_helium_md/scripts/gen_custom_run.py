@@ -23,7 +23,8 @@ The run goes to ``data/runs/custom/<RUN_NAME>`` (smoke runs to
 skipped; a partial run or one with another model is refused: pick a new
 ``RUN_NAME`` or move the old directory away. After the run the detection summary
 (``scripts/post_processing/diagnostics/plot_detection_summary.py``) is written to
-``<run dir>/figures/``.
+``<run dir>/figures/``, then the run is scored like a thesis pool: the main values
+are printed and the row goes to ``<run dir>/scores.csv``.
 
 For six pooled members as in the thesis use ``scripts/gen_thesis_laws.py``
 (``OVERRIDES`` and ``TAG``).
@@ -425,7 +426,32 @@ def _run(cfg: SimConfig, run_dir: Path, *, smoke: bool) -> int:
         print(f"[custom] smoke run done: {run_dir} (no summary for smoke runs)")
         return 0
     from scripts.post_processing.diagnostics import plot_detection_summary
-    return plot_detection_summary.main(run_dir)
+    code = plot_detection_summary.main(run_dir)
+    write_scores(run_dir)
+    return code
+
+
+def write_scores(run_dir: Path) -> Path:
+    """Score the finished run like a thesis pool and write ``<run_dir>/scores.csv``.
+
+    The row has the columns of ``data/runs/thesis_scores.csv``
+    (``battery_score.score_pool``), labelled with the run's directory name; the
+    main values (``battery_score.SUMMARY_COLUMNS``) are printed. Needs
+    ``cfg.json`` and ``detection.npz``. ``KE*``, ``midHot`` and ``deepKE`` are NaN
+    when too few ions fill their bins, more likely at a small ``NUM_MOLECULES``.
+
+    Returns
+    -------
+    Path
+        The written ``scores.csv``.
+    """
+    from i2_helium_md.postprocess.scoring import battery_score
+
+    row = battery_score.score_pool(run_dir, run_dir.name)
+    print(battery_score.format_table([{c: row[c] for c in battery_score.SUMMARY_COLUMNS}]))
+    path = battery_score.write_rows_csv(run_dir / "scores.csv", [row])
+    print(f"[custom] scores -> {path}")
+    return path
 
 
 if __name__ == "__main__":

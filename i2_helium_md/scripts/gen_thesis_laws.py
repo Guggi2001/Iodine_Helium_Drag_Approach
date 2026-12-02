@@ -28,6 +28,7 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from i2_helium_md.config import SimConfig  # noqa: E402
 from i2_helium_md.postprocess.scoring.battery_score import (  # noqa: E402
+    SUMMARY_COLUMNS,
     format_table,
     score_pool,
     write_rows_csv,
@@ -57,8 +58,6 @@ SCORES_CSV: Path | None = None               # None: OUTPUT_ROOT/thesis_scores{T
 # =============================================================================
 
 SMOKE = {"num_molecules": 20, "ion_simulation_time": 1.0}    # ion time in ps
-SUMMARY_COLUMNS = ("label", "num_scored", "nbar_det", "n1_solv", "w1_solv", "midHot",
-                   "deepKE", "KE1_mean", "KE2_mean", "chi2_med", "S", "trap")
 
 
 def _root() -> Path:

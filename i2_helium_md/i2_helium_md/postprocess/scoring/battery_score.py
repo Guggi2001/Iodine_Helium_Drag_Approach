@@ -58,6 +58,10 @@ LICENSED_AXES = ("w1", "midhot")
 GATE_N1 = (0.19, 0.30)
 GATE_NBAR = (3.77, 4.37)
 
+#: The main score columns, printed by the generators (the CSV holds every column).
+SUMMARY_COLUMNS = ("label", "num_scored", "nbar_det", "n1_solv", "w1_solv", "midHot",
+                   "deepKE", "KE1_mean", "KE2_mean", "chi2_med", "S", "trap")
+
 
 def joint_score(
     w1: float,

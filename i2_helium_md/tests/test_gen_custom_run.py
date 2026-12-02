@@ -1,7 +1,9 @@
 """``scripts/gen_custom_run.py``: the settings block builds the intended ``SimConfig``.
 
-Only config building is tested (no MD runs). Comparisons are exact: every value is
-copied from a preset or a setting, nothing is integrated.
+Only config building and the order of the run step are tested (no MD runs: the
+run, the summary and the scoring are patched in :class:`TestRunStep`).
+Comparisons are exact: every value is copied from a preset or a setting, nothing
+is integrated.
 
 The tests never read the USER SETTINGS block: a user edits it to run their own
 case, and the tests must not change with that. They build from :func:`_defaults`,
@@ -281,3 +283,55 @@ def test_ensemble_size_must_be_a_whole_number(n):
 def test_any_whole_ensemble_size_is_accepted(n):
     values = {**_defaults()["field_values"], "num_molecules": n}
     assert _build(field_values=values).num_molecules == n
+
+
+class TestRunStep:
+    """After the run: the detection summary, then ``scores.csv`` in the run folder."""
+
+    @pytest.fixture
+    def patched(self, monkeypatch):
+        from i2_helium_md.postprocess.scoring import battery_score
+        from i2_helium_md.simulation import battery
+        from scripts.post_processing.diagnostics import plot_detection_summary
+
+        calls = []
+        monkeypatch.setattr(battery, "run_member",
+                            lambda cfg, run_dir, *, smoke: calls.append("run"))
+        monkeypatch.setattr(battery, "run_neutral_and_ion",
+                            lambda cfg, run_dir: calls.append("run"))
+        monkeypatch.setattr(plot_detection_summary, "main",
+                            lambda run_dir: calls.append("summary") or 0)
+
+        def score(run_dir, label):
+            calls.append("score")
+            return {**dict.fromkeys(battery_score.SUMMARY_COLUMNS, 0.5), "label": label,
+                    "container": run_dir.name, "extra": 1}
+
+        monkeypatch.setattr(battery_score, "score_pool", score)
+        return calls
+
+    def test_scores_follow_the_summary(self, patched, tmp_path, capsys):
+        import csv
+
+        run_dir = tmp_path / "my_run"
+        assert gcr._run(_build(), run_dir, smoke=False) == 0
+        assert patched == ["run", "summary", "score"]
+        with open(run_dir / "scores.csv", newline="", encoding="utf-8") as fh:
+            rows = list(csv.DictReader(fh))
+        assert [(r["label"], r["container"], r["extra"]) for r in rows] == [
+            ("my_run", "my_run", "1")]
+        out = capsys.readouterr().out
+        assert "midHot" in out and "KE1_mean" in out and "scores.csv" in out
+        assert "extra" not in out   # only the main values are printed
+
+    def test_a_smoke_run_is_not_scored(self, patched, tmp_path):
+        assert gcr._run(_build(), tmp_path / "s", smoke=True) == 0
+        assert patched == ["run"]
+        assert not (tmp_path / "s" / "scores.csv").exists()
+
+    def test_a_run_without_detection_is_not_scored(self, patched, tmp_path):
+        cfg = _build(field_values={**_defaults()["field_values"],
+                                   "detection_stage_enabled": False})
+        assert gcr._run(cfg, tmp_path / "d", smoke=False) == 0
+        assert patched == ["run"]
+        assert not (tmp_path / "d" / "scores.csv").exists()

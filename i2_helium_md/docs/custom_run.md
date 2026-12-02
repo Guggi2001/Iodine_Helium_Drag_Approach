@@ -21,9 +21,10 @@ For six pooled members as in the thesis use `scripts/gen_thesis_laws.py`
    This is a 20-molecule, 1 ps check that your settings are accepted. It takes
    seconds and makes no summary.
 2. Set `RUN_SIZE = "quick"` and a new `RUN_NAME`, then run it again. This makes
-   N = 500 over the full 500 ps window plus the detection stage, and then the
-   summary.
-3. Open `data/runs/custom/<RUN_NAME>/figures/detection_summary.pdf`.
+   N = 500 over the full 500 ps window plus the detection stage, then the
+   summary and the scores.
+3. Open `data/runs/custom/<RUN_NAME>/figures/detection_summary.pdf`; the
+   scores are printed and stored in `data/runs/custom/<RUN_NAME>/scores.csv`.
 
 With every setting at its default the run is the thesis law LQ (member s1) at
 N = 500.
@@ -257,6 +258,34 @@ plus one PNG per page. For a new law the most useful pages are:
 You can redraw the summary of any finished run with
 `scripts/post_processing/diagnostics/plot_detection_summary.py` (set its
 `RUN_DIR`).
+
+## The scores
+
+After the summary the script scores the run as the thesis scores its pools
+(`battery_score.score_pool`): one row with the columns of
+`data/runs/thesis_scores.csv`, labelled with `RUN_NAME`, in
+`<run dir>/scores.csv`, so it can be set next to the thesis rows. The main
+values are printed:
+
+- `num_scored`: ions scored (the retained ones are left out); `trap`: the
+  share the droplet keeps.
+- `nbar_det`, `n1_solv`, `w1_solv`: mean He number at the detector, the n = 1
+  share of n ≥ 1, and the Wasserstein-1 distance of the size distribution to
+  the experiment.
+- `midHot`, `deepKE`: the simulated mean kinetic energy over the experiment's,
+  per bin, averaged over n = 2–8 (geometric mean) and n = 10–17 (arithmetic
+  mean); 1 = the experiment.
+- `KE1_mean`, `KE2_mean`: mean kinetic energy at n = 1 and n = 2 [eV];
+  `chi2_med`: the profiled χ² of the KE curve.
+- `S` = W₁/0.571 + |ln midHot|/ln 1.15: the joint score, lower is better and
+  0 is the experiment. deepKE is reported but not part of S.
+
+The columns are explained with the thesis values in
+[calibration.md](calibration.md), "Scores". With the default N = 500 the
+values scatter more than those of the N = 6000 thesis pools, and `KE*`,
+`midHot` and `deepKE` are empty (NaN) when too few ions fill their bins; use
+N = 1000 or more to compare with the thesis. Smoke runs and runs without the
+detection stage are not scored.
 
 ## Examples
 
