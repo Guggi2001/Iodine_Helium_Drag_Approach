@@ -27,8 +27,13 @@ out pixel-identical only with the exact versions of the thesis environment
 (handover P0 baseline): Python 3.13.0 and
 
 ```sh
-pip install numpy==2.4.2 scipy==1.16.3 matplotlib==3.10.7 pillow==12.0.0
+pip install numpy==2.4.2 scipy==1.16.3 matplotlib==3.10.7 pillow==12.0.0 pandas==2.3.3
 ```
+
+The thesis figures are set in Palatino Linotype (a Windows font). Without it they
+use the first installed Palatino clone (Palatino, TeX Gyre Pagella, URW Palladio L,
+P052), else matplotlib's serif font; the figures then differ from `data/figures/`
+in their lettering only.
 
 ## Quick start
 

@@ -8,13 +8,16 @@ One palette, font and size for every thesis figure script
   accent outside viridis, so measurement and model never share a hue; time
   and literature reference marks are black / grey;
 * text and math in Palatino (the thesis font) via ``FIG_RC``, applied with
-  ``plt.rc_context(FIG_RC)`` around figure creation and saving only;
+  ``plt.rc_context(FIG_RC)`` around figure creation and saving only; on a
+  system without Palatino Linotype, the first installed clone, else serif;
 * figures are drawn at the thesis text width, so the font sizes below are
   the printed sizes;
 * axis labels: capitalised quantity, ``quantity / unit``; symbols in math.
 """
 
 from __future__ import annotations
+
+from matplotlib import font_manager
 
 TEXTWIDTH_CM: float = 16.6                # thesis \textwidth
 TEXTWIDTH_IN: float = TEXTWIDTH_CM / 2.54
@@ -49,10 +52,29 @@ FONT: dict[str, float] = {
     "legend_fontsize": 8.5, "annot_fontsize": 8.5,
 }
 
+#: The thesis font first, then Palatino clones of other systems.
+PALATINO_FAMILIES: tuple[str, ...] = (
+    "Palatino Linotype", "Palatino", "TeX Gyre Pagella", "URW Palladio L", "P052")
+
+
+def installed_palatino() -> str | None:
+    """The first of :data:`PALATINO_FAMILIES` matplotlib has, or ``None``."""
+    names = {f.name for f in font_manager.fontManager.ttflist}
+    return next((family for family in PALATINO_FAMILIES if family in names), None)
+
+
+def _font_rc(family: str | None) -> dict:
+    """Text and math in ``family``; matplotlib's serif and STIX math without one
+    (no findfont warning for a missing font)."""
+    if family is None:
+        return {"font.family": "serif", "mathtext.fontset": "stix"}
+    return {"font.family": family, "mathtext.fontset": "custom",
+            "mathtext.rm": family, "mathtext.it": f"{family}:italic",
+            "mathtext.bf": f"{family}:bold", "mathtext.fallback": "stix"}
+
+
 FIG_RC: dict = {                          # Palatino text + math (thesis font)
-    "font.family": "Palatino Linotype", "mathtext.fontset": "custom",
-    "mathtext.rm": "Palatino Linotype", "mathtext.it": "Palatino Linotype:italic",
-    "mathtext.bf": "Palatino Linotype:bold", "mathtext.fallback": "stix",
+    **_font_rc(installed_palatino()),
     "axes.linewidth": 0.8, "xtick.direction": "in", "ytick.direction": "in",
     "xtick.top": True, "ytick.right": True,
 }
