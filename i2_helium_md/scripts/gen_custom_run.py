@@ -7,9 +7,11 @@ Edit USER SETTINGS, then run the file from your editor or with::
 The run starts from a thesis law (``LQ``, ``LQ_eff`` or ``CC``: source, mass model,
 cooling and detection as in the thesis, ``presets.drag_LQ`` and its siblings) and
 applies your settings on top of it. A setting left at ``None`` keeps the base law's
-value; with every setting at its default the run is ``drag_LQ("s1")`` at
-``NUM_MOLECULES = 500``. Before the run starts, a table lists every field that
-differs from the base law.
+value. The block ships with an example set, smaller droplets (``RUN_NAME =
+"smaller_droplets"``, ``T_SOURCE_K = 20``; docs/custom_run.md, Examples); with
+``T_SOURCE_K = None`` and every other setting at its default the run is
+``drag_LQ("s1")`` at ``NUM_MOLECULES = 500``. Before the run starts, a table lists
+every field that differs from the base law.
 
 The drag law is the base law, optionally with single coefficients replaced
 (``COEFF_OVERRIDES``), or, with ``DRAG_FORM`` set, one of your own (``DRAG_FORM`` and
@@ -57,7 +59,7 @@ from scripts.common.custom_law import (  # noqa: E402
 # None = the base law's value. Units are in the names or comments.
 
 # --- Run ---------------------------------------------------------------------
-RUN_NAME = "my_run"          # directory name under data/runs/custom/
+RUN_NAME = "smaller_droplets"          # directory name under data/runs/custom/
 RUN_SIZE = "quick"           # "quick": the settings below; "smoke": N = 20, 1 ps, no summary
 NUM_MOLECULES = 500          # ensemble size N (the thesis members have 1000, pools 6000)
 SEED = None                  # RNG seed; None = the seed of thesis member s1
@@ -112,7 +114,7 @@ R0_GS_ANGSTROM = None        # I2 ground-state distance [A]; thesis 2.666
 SINGLE_INITIAL_POSITION = None  # True: all molecules at the droplet centre; thesis False
 USE_SINGLE_DROPLET_SIZE = None  # True: SINGLE_DROPLET_SIZE for all; thesis False (size distribution)
 SINGLE_DROPLET_SIZE = None   # He atoms per droplet when USE_SINGLE_DROPLET_SIZE
-T_SOURCE_K = None            # nozzle temperature [K] of the size distribution; thesis 14
+T_SOURCE_K = 20            # nozzle temperature [K] of the size distribution; thesis 14
 P_SOURCE_BAR = None          # nozzle pressure [bar] of the size distribution; thesis 40
 MOLECULE_BINDING_K = None    # I2 droplet binding [K]; thesis 313.2
 

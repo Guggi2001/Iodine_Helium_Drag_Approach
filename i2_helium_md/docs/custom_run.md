@@ -26,8 +26,10 @@ For six pooled members as in the thesis use `scripts/gen_thesis_laws.py`
 3. Open `data/runs/custom/<RUN_NAME>/figures/detection_summary.pdf`; the
    scores are printed and stored in `data/runs/custom/<RUN_NAME>/scores.csv`.
 
-With every setting at its default the run is the thesis law LQ (member s1) at
-N = 500.
+The script ships with an example set: smaller droplets, `RUN_NAME =
+"smaller_droplets"` and `T_SOURCE_K = 20` (see [Examples](#examples)). With
+`T_SOURCE_K = None` and every other setting at its default the run is the
+thesis law LQ (member s1) at N = 500.
 
 ## How the settings work
 
@@ -319,11 +321,12 @@ RUN_NAME = "lq_gate5"
 DRAG_GATE_STEEPNESS_A = 5.0
 ```
 
-LQ with smaller droplets: a warmer nozzle at the same pressure.
+LQ with smaller droplets: a warmer nozzle at the same pressure. The script
+ships with these settings; raise `NUM_MOLECULES` to 1000 or more to read the
+scores.
 
 ```python
-RUN_NAME = "smaller_droplet_size"
-NUM_MOLECULES = 1000
+RUN_NAME = "smaller_droplets"
 T_SOURCE_K = 20
 ```
 
