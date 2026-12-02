@@ -179,7 +179,9 @@ the drag gate type (`drag_spatial_gate = "erf_independent"`), the birth-energy
 partition (`internal_energy_partition_law = "sigma_proportional"`) and the
 cooling gate (`cooling_spatial_gate = "density_scaled"`, cooling only where
 helium is). Their other values are explained in [physics.md](physics.md) §6;
-`OVERRIDES` can still set them.
+`OVERRIDES` can still set them. The script refuses `cooling_spatial_gate = "none"`
+while the detection stage is on, because ions cooled outside the helium never
+hand over to it.
 
 **Detection stage** (from the end of the MD window to the detector)
 

@@ -410,7 +410,7 @@ def continuous_velocity_shed_components(
     at exactly ``v_i``).
 
     ``m_minus_amu`` may be a **uniform scalar** or a **per-ion array** (the production generative evaporation channel under the
-    ``co_moving`` OQ-J arm — fires diverge, so masses differ across ions), the
+    ``co_moving`` shed convention — fires diverge, so masses differ across ions), the
     same contract as :func:`cold_shed_velocity_components`. The scalar path is
     byte-identical to the pre-generalization behaviour (the arithmetic
     broadcasts; only the mass check widened).
@@ -496,7 +496,7 @@ def _check_masses_shed(m_minus_amu, m_he_amu: float) -> None:
 def _check_removed_count(n_removed: int, m_minus_amu, m_he_amu: float) -> int:
     """Return validated integer removed-He count.
 
-    ``m_minus_amu`` may be a scalar or a per-ion array (the OQ-J co-moving
+    ``m_minus_amu`` may be a scalar or a per-ion array (the co-moving
     generalization); every element must survive the removal. The scalar path
     is behaviour-identical to the original scalar-only check.
     """

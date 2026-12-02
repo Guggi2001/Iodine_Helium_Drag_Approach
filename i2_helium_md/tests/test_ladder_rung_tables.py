@@ -13,7 +13,7 @@ def test_form_u_rungs_match_d0_of_n_and_pin_sigma21():
     """The base table is the mixture kappa=1 Form-U ladder read through
     d0_of_n(1..N_STAR+11) -- the Form-U cache-height convention (ladder config surface).
     Numerical anchor: Sigma(21) = 0.18783720 eV (the probe-program wiring
-    oracle, findings §4j)."""
+    oracle)."""
     rungs = ladder.form_u_rungs_eV()
     assert len(rungs) == N_STAR + 11 == 32
     for i, rung in enumerate(rungs, start=1):
@@ -28,7 +28,7 @@ def test_form_u_rungs_match_d0_of_n_and_pin_sigma21():
 
 def test_rq4graded_table_tapers_first_three_rungs():
     """rq4graded = the RQ4-graded diagnostic taper 2.2 : 1.5 : 1.3 on rungs
-    1-3 of the flat mixture bottom, rest = Form-U verbatim (findings I51)."""
+    1-3 of the flat mixture bottom, rest = Form-U verbatim."""
     base = ladder.form_u_rungs_eV()
     graded = ladder.rq4graded_rungs_eV()
     assert len(graded) == len(base)

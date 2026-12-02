@@ -185,7 +185,7 @@ OUT_DIR: Path | None = None
 def _section_detection_metadata(run_dir, cfg, det, read) -> plt.Figure:
     """Stage-identity cover page: times, per-reason census, scored
     totals, and the physics knobs from the authoritative cfg.json
-    (the F3 convention — knobs are never parsed from the dir tag)."""
+    (knobs are never parsed from the dir tag)."""
     # Fixed placement, no layout engine: the text block is the whole page.
     fig = plt.figure(figsize=(TEXTWIDTH_IN, 5.0))
     fig.text(0.5, 0.97, f"Detection summary — {Path(run_dir).name}",

@@ -1,4 +1,4 @@
-"""Detection-time continuation stage (Production detection stage -- the I11 resolution).
+"""Detection-time continuation stage (production detection stage).
 
 Continues the post-ejection evaporation cascade from the seed checkpoint's
 final state to the detector arrival time ``cfg.detection_time_ps`` (Sourced:
@@ -54,7 +54,7 @@ fire: ``n -> n-1``, the **shed velocity/mass/ledger reset** per
 ``cfg.evaporation_shed_convention`` (``"cold"`` default:
 :func:`~i2_helium_md.physics.mass_jump.cold_shed`, ``v -> m/(m-m_He) * v``;
 ``"co_moving"``: :func:`~i2_helium_md.physics.mass_jump.continuous_velocity_shed`,
-``v`` unchanged -- NB the design doc's early phrasing predates the OQ-J arm;
+``v`` unchanged;
 the kick never feeds back into the (E_int, n) jump chain, which reads neither
 ``v`` nor positions), the K1 drain ``E_int -= D_0(n_pre)``
 (:func:`~i2_helium_md.physics.internal_energy_budget.dE_int_shed_eV`), and
@@ -83,7 +83,7 @@ Under ``cfg.detection_coulomb_closure == "partner_aware"`` every free
 (non-retained) ion is mapped to its exact Coulomb asymptote before the event
 loop (:mod:`~i2_helium_md.physics.coulomb_closure`, handover masses and
 positions): both fragments free -> two-body asymptote; partner retained ->
-fixed-centre limit; both retained -> untouched. Ledger (D2): each closed ion
+fixed-centre limit; both retained -> untouched. Ledger: each closed ion
 books ``dE_pot = -dE_kin`` (the Coulomb work it received), so the per-ion
 5-term invariant stays exact and the pair sum drops by exactly the pair
 energy ``E_c`` (the ½/½ per-ion split of ``E_pot`` was a convention for a pair
@@ -93,11 +93,11 @@ retained partner's state stays verbatim. A closed ion must sit on the flat
 well plateau (``|U(depth) - E_bind| <= CLOSURE_WELL_TOL_EV``), else the stage
 raises -- the closure omits the well term by assertion, not by model.
 
-Marginal-partner safeguard (§5.4 D4)
-------------------------------------
+Marginal-partner safeguard
+--------------------------
 Unconditionally, a ``droplet_retained_marginal`` ion whose partner is free is
 refused: two-fragment trapping is the only mechanism seen for the marginal
-class (§2f), so a marginal ion with an escaped partner signals an unbound
+class, so a marginal ion with an escaped partner signals an unbound
 escaper cut off by too early a handover. Blind spot: both fragments of one
 molecule being slow escapers at ``t_h``.
 
@@ -177,19 +177,19 @@ EPS_DRAIN: float = 1e-6
 CLOSURE_WELL_TOL_EV: float = 1e-6
 
 #: Legal per-ion permanent/terminal state reasons (design §2.3; the fourth
-#: member is the dressed confirmation re-run leg-A' V0-2 exclude-policy class -- review fix 2026-07-18:
+#: member is the ``exclude``-policy retained class -- review fix 2026-07-18:
 #: it was emitted by the event loop but missing here, so the stage's own
 #: ``detection.npz`` failed its load-time reason check and
 #: ``reason_fractions`` silently dropped the retained class; the fifth is the
-#: ``exclude_all_coupled`` marginal class, atlas plan §3.5b 2026-07-27).
+#: ``exclude_all_coupled`` marginal class).
 STATE_REASONS: tuple[str, ...] = (
     "frozen", "suppressed", "time_exhausted",
     "droplet_retained", "droplet_retained_marginal",
 )
 
 #: The retained (non-arrival) classes, kept **decomposed** but read through
-#: **one** shared constant so no consumer can drift on the vocabulary (atlas
-#: plan §3.5b item 2). Semantics differ and the decomposition is the point:
+#: **one** shared constant so no consumer can drift on the vocabulary.
+#: Semantics differ and the decomposition is the point:
 #:
 #: * ``droplet_retained`` -- **physics.** The exact conservative verdict of
 #:   :func:`_conservatively_bound`: total energy below the effective-potential
@@ -265,7 +265,7 @@ class DetectionResult:
     state_reason : np.ndarray, shape (2N,), unicode
         Per-ion terminal reason: ``"frozen"`` (energetic floor -- converged
         terminal), ``"suppressed"`` (ejected net-self-unbound complex, rides
-        to the detector at its handover ``n``; OQ-B untouched; only under
+        to the detector at its handover ``n``; only under
         ``self_bound_gate_release="never"`` -- ``"decoupled"`` continues it
         to ``frozen`` / ``time_exhausted``, decoupled release),
         ``"time_exhausted"`` (cascade live at the detector -- the physical
@@ -475,7 +475,7 @@ def run_detection_stage(
     kappa = float(cfg.ladder_steepness)
     nu = float(cfg.evap_rate_prefactor_per_ps)
     s_override = cfg.evap_rrk_dof
-    # OQ-J shed-convention arm (2026-07-17): the event loop composes the same
+    # Shed convention: the event loop composes the same
     # operator family the in-window channel does -- "cold" (default,
     # byte-inert) vs "co_moving" (velocity unchanged, positive carried-KE
     # ledger). Guarded at config-load; the jump chain is convention-invariant.
@@ -531,7 +531,7 @@ def run_detection_stage(
     cooling_violation = (~frozen_h) & (cooling_fraction > EPS_DRAIN)
     exposure_violation = exposure_fraction > EPS_DRAIN
     violators = cooling_violation | exposure_violation
-    # The dressed confirmation re-run leg A' (V0-2 convention, 2026-07-16): under the "exclude" policy an
+    # The droplet-retained convention: under the "exclude" policy an
     # energetically *bound* violator (KE + U < E_bind: turned around by the
     # droplet well -- it can never decouple at any relaxation length) is
     # classified `droplet_retained` and excluded from the free-flight event
@@ -547,7 +547,7 @@ def run_detection_stage(
         droplet_retained = violators & bound
         violators = violators & ~bound
         if policy == "exclude_all_coupled":
-            # Atlas §3.5b: the still-coupled *unbound* remainder is counted,
+            # exclude_all_coupled: the still-coupled *unbound* remainder is counted,
             # not integrated, and never raises. It keeps its own reason so the
             # modelling exclusion is never read as the physics verdict.
             droplet_retained_marginal = violators.copy()
@@ -574,7 +574,7 @@ def run_detection_stage(
             "(cooling_spatial_gate='none') run can never hand over. "
             "A genuinely well-trapped (energetically bound) ion never "
             "decouples: select detection_droplet_retained_policy='exclude' "
-            "to classify it droplet_retained per the V0-2 convention. If the "
+            "to classify it droplet_retained. If the "
             "remaining violators are unbound but still helium-coupled (the "
             "large-droplet case, where drag over a long path leaves their "
             "fate undecided inside the window), 'exclude_all_coupled' counts "
@@ -587,7 +587,7 @@ def run_detection_stage(
                               np.arange(num_molecules)])
 
     # ---- Marginal-partner safeguard (docs/physics.md §5) --
-    # Marginal = both fragments of a molecule trapped (§2f, 0 exceptions in
+    # Marginal = both fragments of a molecule trapped (0 exceptions in
     # 88 finished runs). A marginal ion whose partner escaped is an unbound
     # escaper the handover cut off -> refuse, whatever the path or closure.
     cut_off = droplet_retained_marginal & free[partner]
@@ -603,7 +603,7 @@ def run_detection_stage(
             "these ions decouple."
         )
 
-    # ---- Residual pair-Coulomb closure (§2e / §5.4 D1-D3) ---------------
+    # ---- Residual pair-Coulomb closure ----------------------------------
     vx_h = np.asarray(seed.vx, dtype=float)
     vy_h = np.asarray(seed.vy, dtype=float)
     vz_h = np.asarray(seed.vz, dtype=float)
@@ -624,7 +624,7 @@ def run_detection_stage(
     vx_out = vx_h.copy()
     vy_out = vy_h.copy()
     vz_out = vz_h.copy()
-    # D2 ledger: the closure's KE gain is booked as an equal E_pot drop on the
+    # Ledger: the closure's KE gain is booked as an equal E_pot drop on the
     # same ion (zero for unclosed ions -> bit-identical under "none").
     E_pot_out = np.asarray(seed.E_pot_eV, dtype=float) - dE_kin_closure
     E_mt_out = np.asarray(seed.E_mass_transfer_eV, dtype=float).copy()
@@ -640,7 +640,7 @@ def run_detection_stage(
 
     for i in range(two_n):
         if droplet_retained[i] or droplet_retained_marginal[i]:
-            # V0-2 convention: retained ions of either class carry their
+            # Retained ions of either class carry their
             # handover state verbatim (no events) and are excluded from the
             # IHe_n read by their state reason.
             reasons.append(
@@ -757,8 +757,8 @@ class EscapeEnergetics:
     """Per-ion escape bookkeeping at handover (all arrays shape ``(2N,)``).
 
     The single evaluation of the conservative escape criterion. Both the
-    ``exclude`` policies (through :func:`_conservatively_bound`) and the atlas
-    §3.5b bracket diagnostic read it, so the physics exists once.
+    ``exclude`` policies (through :func:`_conservatively_bound`) and the
+    bracket diagnostic read it, so the physics exists once.
 
     Attributes
     ----------
@@ -805,8 +805,8 @@ def _conservatively_bound(seed, seed_ckpt, cfg: SimConfig) -> np.ndarray:
     Thin wrapper over :func:`escape_energetics` (``.bound``), kept as the
     guard's call site and its published name.
 
-    The droplet-retained criterion for the ``exclude`` policy (V0-2
-    convention, barrier-corrected 2026-07-16). Evaluated on the conservative
+    The droplet-retained criterion for the ``exclude`` policy
+    (barrier-corrected 2026-07-16). Evaluated on the conservative
     part of the post-handover dynamics (droplet well + residual Coulomb):
     without friction an ion escapes iff its total energy clears the
     **effective potential** along the outward path, and any drag only makes
@@ -957,7 +957,7 @@ def _pair_coulomb_eV(seed, cfg: SimConfig):
 
 
 def _coulomb_closure(seed, cfg: SimConfig, *, free, depth):
-    """Map every free ion to its exact residual-Coulomb asymptote (§5.4 D1-D3).
+    """Map every free ion to its exact residual-Coulomb asymptote.
 
     Parameters
     ----------

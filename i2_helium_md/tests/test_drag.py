@@ -336,7 +336,7 @@ class TestCappedCubic:
             )
 
     def test_tail_pm2_explicit_values(self):
-        # p_tail = -2 (§3.5h softening tail): F = g*b*v_c^4/v falls off as
+        # p_tail = -2 (softening tail): F = g*b*v_c^4/v falls off as
         # 1/v above the cap — an explicit exponent-law check the generic
         # identities cannot catch (an off-by-one in p_tail would survive
         # F = gamma*v and continuity-at-the-cap).

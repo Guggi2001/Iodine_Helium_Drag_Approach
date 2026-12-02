@@ -419,7 +419,7 @@ LADDER_KAPPA_PIN = 1.0
 # Table height = the Form-U cache height; occupancy above it fails at the lookup.
 LADDER_TABLE_HEIGHT = _SIGMA_TABLE_N_TOP
 
-# Taper on rungs 1-3 of the thesis ladder (RQ4, findings I51).
+# Taper on rungs 1-3 of the thesis ladder (RQ4).
 RQ4GRADED_TAPER_MULTIPLIERS = (2.2, 1.5, 1.3)
 
 

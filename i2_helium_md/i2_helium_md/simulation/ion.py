@@ -206,7 +206,7 @@ def run_ion_propagation(
     droplet_radii = ckpt.droplet_radii_angstrom
     dt = cfg.dt_ion   # ps; the internal step
 
-    # Dispatch once per run (D3): a validated drag-coefficient bundle routes the
+    # Dispatch once per run: a validated drag-coefficient bundle routes the
     # ion stage onto the BAOAB drag path; otherwise the hard-sphere collision
     # path runs unchanged. The predicate is both *necessary* (BAOAB cannot run
     # without coefficients) and *already validated* (a non-None bundle passed the

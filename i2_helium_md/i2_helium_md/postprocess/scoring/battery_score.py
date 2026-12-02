@@ -43,7 +43,7 @@ MIN_KE_BIN_COUNT = 2
 INCLUDE_SIM_SE = True
 N1_ANCHOR = "median"
 
-# The design's provisional normalizers (plan §3.5e). Every S is printed under
+# The design's provisional normalizers. Every S is printed under
 # these AND under the measured set until the §1.2 deep-bin item is settled.
 PROVISIONAL_NORM = {
     "w1_ref": 0.571,
@@ -70,7 +70,7 @@ def joint_score(
     norm: dict[str, float],
     axes: Sequence[str] = ("w1", "midhot", "deepke"),
 ) -> float:
-    """The plan §3.5e joint score. Lower is better; 0 is a perfect cell.
+    """The joint score. Lower is better; 0 is a perfect cell.
 
     ``S = W1/w1_ref + |ln midHot|/midhot_ln + |ln deepKE|/deepke_ln``
 
@@ -102,7 +102,7 @@ def joint_score(
 
 
 def licensed_score(row: dict[str, Any]) -> float:
-    """Joint score on the licensed axes, provisional norms (plan §3.5e/§3.5f)."""
+    """Joint score on the licensed axes, provisional norms."""
     return joint_score(float(row["w1_solv"]), float(row["midHot"]),
                        float(row["deepKE"]), PROVISIONAL_NORM,
                        axes=LICENSED_AXES)
@@ -137,7 +137,7 @@ def observable_columns(read, abundance_ref, ked_ref) -> dict[str, Any]:
     return {
         "num_scored": read.num_scored,
         "trap": read.trapped_frac,
-        # Decomposed on purpose (plan §3.5b item 2): trap_bound is the exact
+        # Decomposed on purpose: trap_bound is the exact
         # conservative verdict (physics — the ion cannot escape at any
         # relaxation length), trap_marginal is a MODELLING exclusion under
         # `exclude_all_coupled`, conditional on the drag law and the window.

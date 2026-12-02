@@ -5,7 +5,7 @@ fragments of a molecule still repel each other (docs/physics.md
 §5). Outside helium the remaining flight is conservative (flat droplet well,
 no drag), so the residual pair energy ends up as kinetic energy at infinity in
 a way fixed entirely by the handover state. This module maps a handover state
-to that asymptotic velocity in closed form (§2e):
+to that asymptotic velocity in closed form:
 
 * **two-body** (both fragments free): the centre of mass moves uniformly; the
   relative coordinate follows the repulsive Kepler hyperbola of the reduced

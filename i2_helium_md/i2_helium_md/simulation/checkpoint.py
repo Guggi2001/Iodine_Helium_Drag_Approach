@@ -96,8 +96,8 @@ from ..physics.constants import MASS_HE_AMU, MASS_I_ION_AMU, U
 #        Back-compat: the migration shim is a stepwise cascade (v5->v6->v7);
 #        the v6->v7 arm synthesizes an all-zero E_int_eV and emits a
 #        UserWarning that the file predates the reservoir.
-#   8 -- production atlas (C) design (OQ-E: granted-scoped to exactly THREE
-#        per-ion static fields; scope creep re-opens the OQ):
+#   8 -- production atlas (C) design (exactly THREE
+#        per-ion static fields):
 #          * ADD ce_channel     (2N,) int   -- CE channel code (-1 none /
 #            0 single / 1 Q2 / 2 Q3 / 3 q3_partner; sampling/ce_channels.py)
 #          * ADD ce_E_m_eV      (2N,) float -- sampled per-I+ channel KER
@@ -219,7 +219,7 @@ class IonCheckpoint:
     ``mass_scenario`` tag, and drops the non-decreasing-mass assumption.
     Schema v7 adds the production ``E_int_eV`` internal-energy reservoir.
     Schema v8 (the current version) adds the three (C)-design per-ion static
-    fields granted under OQ-E:
+    fields:
 
     * ``ce_channel``      : (2 * num_molecules,) int   -- CE channel code;
       always -1 (no sampling) since the CE mixture was removed (handover P5)
@@ -427,7 +427,7 @@ def _migrate_ion_checkpoint(
         raw["schema_version"] = np.asarray(7)
         version = 7
     if version == 7:
-        # v7 -> v8: the three (C)-design per-ion fields (OQ-E). The
+        # v7 -> v8: the three (C)-design per-ion fields. The
         # synthesized sentinels are EXACT for a pre-v8 file (no channel was
         # sampled, no strip ran), so this arm is silent -- the v5->v6
         # precedent, not the approximate v6->v7 warning arm.

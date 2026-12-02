@@ -26,7 +26,7 @@ What it does per case
      * mean(I1, I2) velocity-magnitude RMSE (angstrom/ps).
    and reports, as diagnostics (not gates): ``mean_ratio`` and the I1-I2
    velocity split (symmetry sanity, spec §4).
-5. Plots the **full** trajectory (plotted-but-not-scored, spec §3 D2) with the
+5. Plots the **full** trajectory (plotted-but-not-scored) with the
    scored window shaded.
 6. Exports the ensemble-mean trajectories
    ``{time_ps, mean_distance_A, mean_speed_I1_Aps, mean_speed_I2_Aps}`` to a

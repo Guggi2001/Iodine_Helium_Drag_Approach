@@ -3,7 +3,7 @@
 The 13 thesis runs (3 pools, 3 legacy runs, 7 calibration runs) are skipped when
 not on disk; the three committed fixtures (copies of the pools' cfg.json) always
 load. A cfg.json written before handover P5 holds fields that no longer exist and
-is refused as a version skew: the code keeps no migration for it (P7 F2).
+is refused as a version skew: the code keeps no migration for it (handover P7).
 """
 
 from __future__ import annotations

@@ -38,9 +38,15 @@ OLD_NAME = re.compile(
 GOAL = re.compile(r"(?<![A-Za-z0-9])[Gg](1[0-3]|[1-9])(\.[0-9]+)?(?![A-Za-z0-9])")
 
 #: A work-item id of a historical plan: slice, phase, plan step, cleanup item,
-#: plan section or addendum.
+#: plan section or addendum; design decision (D2), findings entry (I77, §4j),
+#: lettered plan section (§3.5b), open question (OQ-J), wave, plan item (H.3b,
+#: F3, SI.11, V0-2). RQn is not one: it names the live register of
+#: docs/limits_and_open_questions.md.
 PLAN_ID = re.compile(r"\bSlices?\b|\bPhase[- ][A-F]\b|\bT[1-9]\b|\bC[56]\.[0-9]\b"
-                     r"|§I\.[0-9]+|\bAddendum [A-I]\b")
+                     r"|§I\.[0-9]+|\bAddendum [A-I]\b"
+                     r"|\bD[1-9]\b|\bS2-D[0-9]+|\bWave[- ][0-9]+|§[0-9]+(?:\.[0-9]+)*[a-z]+\b"
+                     r"|\bOQ-[A-Z][0-9]*\b|\bH\.[0-9]+[a-z]?\b|\bF[1-9]\b|\bI[0-9]{2}\b"
+                     r"|\bSI\.[0-9]+|\bV0-[0-9]\b")
 
 #: Whole tokens that are historical names and keep the old wording.
 HISTORICAL = re.compile(
@@ -138,3 +144,11 @@ def test_the_check_finds_plan_ids_and_spares_named_citations():
             "PLAN.md §I.11 Addendum C (tag thesis-final)\n")
     assert old_names("x.txt", text) == ["x.txt:1: Slice", "x.txt:1: Phase B", "x.txt:1: T6",
                                         "x.txt:1: C5.3", "x.txt:1: §I.10"]
+
+
+def test_the_check_finds_decision_and_findings_ids_and_spares_live_names():
+    text = ("the D2 ledger (findings §4j, I77; plan §3.5b; OQ-J, H.3b, F3, Wave-7, V0-2)\n"
+            "the RQ8 register, the E2 relaxation stage, D_0(n), docs/physics.md §5\n")
+    assert old_names("x.txt", text) == [
+        "x.txt:1: D2", "x.txt:1: §4j", "x.txt:1: I77", "x.txt:1: §3.5b", "x.txt:1: OQ-J",
+        "x.txt:1: H.3b", "x.txt:1: F3", "x.txt:1: Wave-7", "x.txt:1: V0-2"]

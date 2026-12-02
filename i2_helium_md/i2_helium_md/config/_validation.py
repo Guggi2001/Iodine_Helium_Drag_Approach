@@ -26,7 +26,7 @@ def _require_pairing(
     *, field: str, value: object, trigger: object,
     dep_field: str, dep_value: object, actual: object, reason: str,
 ) -> None:
-    """Enforce the no-silent-inert pairing convention (the shell-dressing and E0-dressing arms, E2 arm (c)).
+    """Enforce the no-silent-inert pairing convention.
 
     Several interchangeable arms are read by only one upstream configuration --
     a biphasic-seed law, or the coulomb translation's drag O-step. When the

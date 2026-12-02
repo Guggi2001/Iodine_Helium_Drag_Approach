@@ -350,7 +350,7 @@ def evaporation_step(
     :class:`~i2_helium_md.physics.dissociation_ladder.TabulatedLadder` is
     threaded to :func:`rrk_rate` / ``dE_int_shed_eV`` and ``picture``/``kappa``
     are ignored; ``None`` (default) is the byte-inert Form-U path.
-    ``shed_convention`` (OQ-J arm, 2026-07-17): ``"cold"`` (default,
+    ``shed_convention``: ``"cold"`` (default,
     byte-inert) composes :func:`mass_jump.cold_shed` -- the delivered
     momentum-conserving reset; ``"co_moving"`` composes
     :func:`mass_jump.continuous_velocity_shed` -- velocity unchanged, the
@@ -423,7 +423,7 @@ def evaporation_step_components(
     selected shed operator (**per-ion mass**, since fires diverge)
     + :func:`internal_energy_budget.dE_int_shed_eV`. Non-fired / suppressed ions keep their
     velocity/mass/occupancy and receive zero energy increments.
-    ``shed_convention`` (OQ-J arm): ``"cold"`` (default, byte-inert) composes
+    ``shed_convention``: ``"cold"`` (default, byte-inert) composes
     :func:`mass_jump.cold_shed_velocity_components`; ``"co_moving"`` composes
     :func:`mass_jump.continuous_velocity_shed_components` (velocity unchanged,
     positive carried-KE ledger). The draw stream and the ``(E_int, n)`` chain

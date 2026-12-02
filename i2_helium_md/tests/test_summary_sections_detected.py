@@ -145,7 +145,7 @@ def test_stage_note_is_stamped_below_the_axes():
 class TestMedianAnchorConvention:
     def test_ked_section_uses_median_anchor_at_n1(self):
         """The annotated chi2_med must equal the committed scorer's
-        median-anchor value (not the mean-legacy one) — the I77 operative
+        median-anchor value (not the mean-legacy one) — the operative
         convention, locked against the module the section imports from."""
         _, ked = _synthetic_refs()
         read = _synthetic_read()

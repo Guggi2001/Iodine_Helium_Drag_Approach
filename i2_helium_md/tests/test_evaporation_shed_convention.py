@@ -1,4 +1,4 @@
-"""OQ-J shed-convention enum (Production plan SI.11.2 item 1 adjudication, 2026-07-17).
+"""The shed-convention enum.
 
 ``evaporation_shed_convention`` selects the velocity/momentum convention of the
 generative evaporation channel:
@@ -8,7 +8,7 @@ generative evaporation channel:
   momentum (``v -> m/(m - m_He) * v``), and the ledger books the (negative)
   reduced-mass KE injection. Retained as the diagnostic bound arm.
 * ``"co_moving"`` -- the physical zeroth order for thermal evaporation from a
-  moving complex (findings §4n / I59): the He leaves co-moving, the velocity
+  moving complex : the He leaves co-moving, the velocity
   is unchanged, and the ledger books the (positive) ``+0.5*m_He*|v|^2`` the He
   carries away.
 

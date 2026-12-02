@@ -163,7 +163,7 @@ def build_initial_ion_state(
         # biphasic column-0 seeds (S2 onset + E_pot binding fold) live below
         # with the other column-0 physics.
         if cfg.initial_shell_model == "density_tied":
-            # The initial-shell dressing arm (H.3b revived): dress each ion's t0 shell
+            # The initial-shell dressing arm: dress each ion's t0 shell
             # by the local He availability at its birth position,
             # n_0i = round(n* * rho_hat(d_birth,i)), through the SAME
             # erf-complement surface the drag/pickup/cooling gates share --
@@ -186,7 +186,7 @@ def build_initial_ion_state(
         elif cfg.initial_shell_model == "bare":
             # THESIS_FINAL_GOALS.md G8 (tag thesis-final): born with no shell, n_0 = 0 for every
             # ion (bare I+ mass); dressed only by the live pickup channel. The
-            # guard pairs it with the E0-dressing p-law sigma_proportional law, so the onset
+            # guard pairs it with the sigma_proportional law, so the onset
             # below is Sigma(0)/Sigma(n*) = 0 -> E_int(0) = 0.
             n0_initial = np.zeros(two_N)
             mass_kg_initial = complex_mass_amu(n0_initial) * U
@@ -291,7 +291,7 @@ def build_initial_ion_state(
                 cfg.dissociation_ladder, cfg.tabulated_ladder_rungs_eV
             ),
         )
-        # S2 onset E_int(0) = f_int * E_avail, then the E0-dressing p-law dressing
+        # S2 onset E_int(0) = f_int * E_avail, then the partition-law dressing
         # coupling (Sigma(n0)/Sigma(n*))^p. Under the byte-inert "constant" arm
         # the factor is exactly 1.0 (the delivered per-ion onset, unchanged);
         # under "sigma_proportional" the onset rides the same per-ion t0 shell

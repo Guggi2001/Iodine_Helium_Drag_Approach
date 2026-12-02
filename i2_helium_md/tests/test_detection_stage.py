@@ -10,7 +10,7 @@ computed in-test from the delivered ``rrk_rate`` chain, never a production
 arm), the 5-term closure across the stage boundary, the statistical
 equivalence against a fixed-dt E2 extension over a short horizon, and a
 tiny-N driver/report smoke. Plus the detection stage additions: the skip-path
-seeding lanes (design §1 item 5) and the Wave-7 config back-compat criterion
+seeding lanes (design §1 item 5) and the config back-compat criterion
 (TIER2_STAIRCASE_PROBE_PLAN.md Addendum C.2 (tag thesis-final)). Tiny synthetic checkpoints + one tiny real
 biphasic run; no figures.
 """
@@ -361,12 +361,12 @@ class TestGuards:
 
 
 # ---------------------------------------------------------------------------
-# The dressed confirmation re-run leg A' -- the V0-2 droplet-retained policy (well-trapped ions)
+# The droplet-retained policy (well-trapped ions)
 # ---------------------------------------------------------------------------
 class TestDropletRetainedPolicy:
     """An energetically bound (well-trapped) ion at handover can never
     decouple; under ``exclude`` it is classified ``droplet_retained`` and
-    excluded from the event loop (the V0-2 scoring convention). The default
+    excluded from the event loop (the scoring convention). The default
     ``refuse`` keeps the delivered loud guard byte-identically; an *unbound*
     in-bubble ion (a decoupling error, not a trapped ion) refuses under
     either policy."""
@@ -489,7 +489,7 @@ class TestDropletRetainedPolicy:
 
 
 # ---------------------------------------------------------------------------
-# Atlas plan §3.5b -- the `exclude_all_coupled` arm (marginal class)
+# The `exclude_all_coupled` arm (marginal class)
 # ---------------------------------------------------------------------------
 class TestExcludeAllCoupledPolicy:
     """``exclude_all_coupled`` counts, rather than integrates, EVERY ion still
@@ -528,7 +528,7 @@ class TestExcludeAllCoupledPolicy:
                          inside=True, num_molecules=2)
         # Ion 2 (partner of 0) properly ejected. Ion 3 (partner of 1) stays
         # inside: a marginal ion always comes with a retained partner (the
-        # §5.4 D4 safeguard refuses an escaped one). Coincident with ion 1,
+        # marginal-partner safeguard refuses an escaped one). Coincident with ion 1,
         # the pair term blows up -> both unbound -> both marginal.
         seed.positions_z[2, 0] = 1.0e5
         # ion 0 stays slow (bound); ion 1 gets 5 A/ps (unbound but coupled)
@@ -547,7 +547,7 @@ class TestExcludeAllCoupledPolicy:
         assert res.detected_mask.tolist() == [False, False, True, False]
 
     def test_agrees_bit_for_bit_with_exclude_when_no_ion_is_marginal(self):
-        """The arm oracle in miniature (plan §3.5b item 10): where every
+        """The arm oracle in miniature: where every
         violator is provably bound, the new policy must be a no-op. This is
         the property the six R <= 34 A geometry cells were re-verified on."""
         common = dict(n_shell=21, inside=True)
@@ -589,7 +589,7 @@ class TestExcludeAllCoupledPolicy:
         cfg = self._cfg()
         seed = _far_seed(cfg, n_shell=21, E_int_eV=self._frozen_E(cfg),
                          inside=True, speed=5.0)
-        # Molecule 0 (ions 0, 2) stays inside as a trapped pair (the D4
+        # Molecule 0 (ions 0, 2) stays inside as a trapped pair (the marginal-partner
         # safeguard refuses a marginal ion with an escaped partner); molecule
         # 1 (ions 1, 3) is ejected.
         seed.positions_z[[1, 3], 0] = 1.0e5
@@ -695,7 +695,7 @@ class TestEscapeEnergetics:
 
 
 # ---------------------------------------------------------------------------
-# Config-load guard arms + the Wave-7 back-compat criterion
+# Config-load guard arms + the back-compat criterion
 # ---------------------------------------------------------------------------
 class TestConfigValidation:
     def test_disabled_is_noop(self):
@@ -738,7 +738,7 @@ class TestConfigValidation:
             check_detection_config(cfg)
 
     def test_pre_ds_cfg_json_loads_with_defaults(self, tmp_path):
-        # The Wave-7 acceptance criterion (TIER2_STAIRCASE_PROBE_PLAN.md Addendum C.2 (tag thesis-final)): a
+        # The back-compat acceptance criterion (TIER2_STAIRCASE_PROBE_PLAN.md Addendum C.2 (tag thesis-final)): a
         # cfg.json written before the two detection fields existed must load
         # with the defaults (stage disabled) -- no stale-artifact firing.
         run = RunDirectory(tmp_path / "9A_drag_probe_backcompat")

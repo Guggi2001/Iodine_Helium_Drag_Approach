@@ -1,10 +1,10 @@
-"""Residual pair-Coulomb closure at the detection handover (§5.4 D1-D4, D8).
+"""Residual pair-Coulomb closure at the detection handover.
 
 docs/physics.md §5 Validation order (CLAUDE.md): the pure
 closure maths against a direct high-accuracy ODE integration of the same
 point-charge problem (the asymptote must be a constant of the motion and the
 integrated velocity must approach it), then the stage wiring on tiny synthetic
-checkpoints (partner classes, D2 per-ion ledger, D3 well assertion, D4
+checkpoints (partner classes, per-ion ledger, well assertion,
 marginal-partner safeguard), then the config-load surface.
 """
 
@@ -313,7 +313,7 @@ class TestStageClosure:
             pos[:2], vel[:2], m[:2], pos[2:], vel[2:], m[2:],
             _eV_to_amu_ang2_ps2(E_c * r))
         np.testing.assert_array_equal(_v(res), np.concatenate([a1, a2]))
-        # D2 ledger: per-ion invariant exact; pair E_pot drops by E_c.
+        # Ledger: per-ion invariant exact; pair E_pot drops by E_c.
         before, after = _five_term(seed, res)
         np.testing.assert_allclose(after, before, rtol=0, atol=1e-12)
         dE_pot = res.E_pot_detected_eV - seed.E_pot_eV[:, 0]
@@ -392,7 +392,7 @@ class TestStageClosure:
         seed.positions_z[[1, 3], 0] = 0.0
         res = run_detection_stage(seed, cfg)
         # Unbound on the full-credit split (E_c(10 A) ~ 1.4 eV >> E_bind) but
-        # helium-coupled -> both marginal, i.e. D4's "trapped pair" shape.
+        # helium-coupled -> both marginal, i.e. the "trapped pair" shape.
         assert list(res.state_reason[[1, 3]]) == [ds.RETAINED_MARGINAL_REASON] * 2
         for i in (1, 3):
             assert res.vx_detected[i] == seed.velocities_x[i, 0]
@@ -400,7 +400,7 @@ class TestStageClosure:
             assert res.E_pot_detected_eV[i] == seed.E_pot_eV[i, 0]
 
     def test_free_ion_off_the_well_plateau_refuses(self, monkeypatch):
-        # D3: the closure omits the well climb by assertion. Only the closure
+        # The closure omits the well climb by assertion. Only the closure
         # evaluates the well here (no violators -> escape_energetics unused).
         cfg = _cfg()
         seed = _free_pair_seed(cfg, E_int_eV=0.0)

@@ -206,7 +206,7 @@ class TestFormPhaseDissipativityGuard:
 # ---------------------------------------------------------------------------
 # Guard: capped_cubic dissipativity + adjudicated-tail restriction
 # (the capped_cubic drag arm: b > 0, v_c > 0; tail range widened to
-# -4 <= p_tail <= 0 by the §3.5h low-n-KE-axis adjudication, 2026-07-29 —
+# -4 <= p_tail <= 0 by the low-n-KE-axis adjudication, 2026-07-29 —
 # the Step-1c set {0, -1} is a subset)
 # ---------------------------------------------------------------------------
 class TestCappedCubicGuard:
@@ -219,7 +219,7 @@ class TestCappedCubicGuard:
     @pytest.mark.parametrize("p_tail", [0.0, -1.0, -1.5, -2.0, -3.0, -4.0])
     def test_adjudicated_tails_pass(self, p_tail):
         # {0, -1} = the Step-1c set; the continuous extension to [-4, 0] is
-        # the §3.5h low-n-KE-axis adjudication (2026-07-29).
+        # the low-n-KE-axis adjudication (2026-07-29).
         check_drag_config(
             self._cfg({"b": 2.5153509, "v_c": 6.5, "p_tail": p_tail})
         )
@@ -246,7 +246,7 @@ class TestCappedCubicGuard:
     @pytest.mark.parametrize("p_tail", [1.0, 0.5, -4.5])
     def test_unadjudicated_tail_exponent_refused(self, p_tail):
         # Positive exponents (tail force growing faster than the cap force)
-        # and anything below -4 stay refused: the §3.5h adjudication covers
+        # and anything below -4 stay refused: the adjudication covers
         # dissipative softening only, -4 <= p_tail <= 0.
         with pytest.raises(ValueError, match="p_tail"):
             check_drag_config(

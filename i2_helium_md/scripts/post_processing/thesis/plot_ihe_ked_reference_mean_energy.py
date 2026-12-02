@@ -12,7 +12,7 @@ Layout: one full-width panel over all n on a logarithmic energy axis
 panel -- per-point ``sqrt(stat^2 + sys^2)`` error bars, the two
 *correlated* fractional scale bands (calibration, condition) drawn as
 multiplicative envelopes, never folded into the per-point bars -- and the
-same n = 1 median anchor (I77) marker.
+same n = 1 median anchor marker.
 
 Two versions are written: ``ihe_ked_reference_mean_energy`` from ``n = 1``, as the
 detection-summary panel, and ``ihe_ked_reference_mean_energy_with_bare`` from
@@ -65,7 +65,7 @@ VARIANTS: dict[str, int] = {
     "ihe_ked_reference_mean_energy_with_bare": 0,
 }
 
-# Draw the n = 1 median-KE marker (I77 operative anchor) alongside <E>.
+# Draw the n = 1 median-KE marker (the operative anchor) alongside <E>.
 SHOW_MEDIAN_ANCHOR: bool = True
 
 # Energy axis scale: "log" (as lq_2_mean_ke panel (a)) or "linear".
@@ -98,7 +98,7 @@ def build_reference_mean_energy_figure(
     n_min
         Lowest fragment n rendered (0 includes the bare I+ point).
     show_median_anchor
-        Draw the n = 1 median-KE marker (I77 operative anchor).
+        Draw the n = 1 median-KE marker (the operative anchor).
     yscale
         ``"log"`` (plain-number tick labels, as lq_2_mean_ke panel (a)) or
         ``"linear"``.

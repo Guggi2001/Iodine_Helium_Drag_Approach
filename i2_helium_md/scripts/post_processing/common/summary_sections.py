@@ -105,11 +105,10 @@ IHE_KED_MEAN_ENERGY_SPLIT_N = 5
 MEAN_KE_COUNT_ROW_Y = 0.97
 MEAN_KE_DATA_TOP_FRACTION = 0.88
 
-# Detection-stage sections (Production confirmation runs only; adjudication D4
-# option (a), log entry "PRODUCTION POINT ADJUDICATED" 2026-07-21): scorer
+# Detection-stage sections (production confirmation runs only): scorer
 # kwargs mirror i2_helium_md/postprocess/scoring/battery_score.py — the
 # solvated branch n >= 1, thin bins need >= 2 ions, sim-side SE widens the
-# per-point sigma, and the n = 1 anchor is the I77 operative "median"
+# per-point sigma, and the n = 1 anchor is the operative "median"
 # (the mean-legacy chi^2 is annotated alongside, never substituted).
 DETECTED_KE_N_MIN = 1
 DETECTED_KE_MIN_BIN_COUNT = 2
@@ -593,7 +592,7 @@ def _detected_ke_scores(read, ked_ref):
 def _section_detected_ked_mean_energy(read, ked_ref) -> plt.Figure:
     """Detected per-n mean KE vs the ihe_ked reference under the committed
     error model (per-point stat (+) sys; correlated bands as envelopes),
-    with the n = 1 median anchor (I77) marked and both chi^2 columns
+    with the n = 1 median anchor marked and both chi^2 columns
     annotated. Split-panel layout (n < ``IHE_KED_MEAN_ENERGY_SPLIT_N`` |
     n >= split, each on its own linear scale), one legend above both
     panels; thesis style at the text width."""

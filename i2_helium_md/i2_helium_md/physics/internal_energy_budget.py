@@ -78,14 +78,14 @@ def sigma_partition_factor(n0, *, law: str, picture: str = "statistical_mixture"
 
         E_int(0)_i = f_int * E_avail * (Sigma(n0_i) / Sigma(n*))^p .
 
-    ``law`` selects the exponent ``p`` (TIER2_STAIRCASE_PROBE_PLAN.md §I.11 (tag thesis-final), the E0-dressing p-law):
+    ``law`` selects the exponent ``p`` (TIER2_STAIRCASE_PROBE_PLAN.md §I.11 (tag thesis-final)):
 
     * ``"constant"`` (``p = 0``): returns the multiplicative identity ``1.0``
       exactly, **ignoring** ``n0`` and the ladder entirely -- the byte-inert
       default that preserves the delivered constant onset.
     * ``"sigma_proportional"`` (``p = 1``): returns ``Sigma(n0)/Sigma(n*)``, the
       ladder-resolved ratio (the dissociation ladder's :func:`ladder_cumsum` at ``n* = N_STAR``).
-      Under-dressed births (``n0 < n*``) get *less* onset (the §4j p = 1
+      Under-dressed births (``n0 < n*``) get *less* onset (the p = 1
       direction; p = 0 over-suppresses).
 
     Structurally inert at ``n0 = n*`` (ratio ``= 1``) under either law, so the arm

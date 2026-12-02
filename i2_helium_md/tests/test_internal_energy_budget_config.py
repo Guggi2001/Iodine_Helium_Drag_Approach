@@ -1,8 +1,8 @@
 """production internal-energy budget -- SimConfig E_int-budget surface + config-load guard.
 
 Config-construction + guard tests only (no run, no trajectory), mirroring
-``test_ladder_config.py`` / ``test_solvation_cooling_config.py``. Per OQ-U1
-(decision 2026-06-30), ``internal_energy_partition_fraction`` (f_int) and
+``test_ladder_config.py`` / ``test_solvation_cooling_config.py``. By decision
+(2026-06-30), ``internal_energy_partition_fraction`` (f_int) and
 ``internal_energy_retained_fraction`` (f_ret) both land as ``Optional[float] = None``
 declared-but-unread rule-2 stubs (the *module* takes them as kwargs; the generative
 driver reads the config). Their committed defaults are parameter-campaign outputs

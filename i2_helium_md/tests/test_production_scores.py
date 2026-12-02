@@ -1,7 +1,7 @@
 """Tests for the production confirmation-matrix scorer.
 
-Covers ``i2_helium_md/postprocess/scoring/production_scores.py`` — the repo-ization
-of the dressed confirmation re-run leg-scoring conventions (findings §4m–§4r) plus the experimental
+Covers ``i2_helium_md/postprocess/scoring/production_scores.py`` — the production
+scoring conventions plus the experimental
 scoring layer (absorbing the scoring step):
 
 - detection-read conventions: ``droplet_retained`` excluded from every read,
@@ -108,7 +108,7 @@ def make_ked_reference(
 ) -> IHeKedReference:
     """Tiny in-memory ihe_ked reference with uniform error columns.
 
-    ``median_KE_eV`` defaults to a copy of the mean (the pre-I77 fixtures);
+    ``median_KE_eV`` defaults to a copy of the mean (the fixtures before the median anchor);
     pass distinct values to exercise the ``n1_anchor`` convention.
     """
     n = np.asarray(n, dtype=int)
@@ -172,7 +172,7 @@ def write_twin_ke_csv(path: Path, rows: list[tuple[str, str, int, float, float]]
 
 
 # ---------------------------------------------------------------------------
-# read_production_detection — the §4r conventions
+# read_production_detection — the production scoring conventions
 # ---------------------------------------------------------------------------
 
 class TestReadConfirmationDetection:
@@ -329,7 +329,7 @@ class TestScoreHistogramVsReference:
         assert score.w1_solvated == pytest.approx(1.0 / 15.0)
 
     def test_real_reference_solvated_targets(self):
-        # the H.2b targets: n>=1 renormalization of the committed abundance
+        # the solvated targets: n>=1 renormalization of the committed abundance
         # reference gives n1 ~ 0.310, n2 ~ 0.142 (the 31 % / 14.2 % targets)
         from i2_helium_md.postprocess.references.abundance_loader import (
             load_he_abundance_reference,
@@ -471,12 +471,12 @@ class TestScoreKeCurveVsReference:
 
 
 class TestN1AnchorConvention:
-    """The median-anchored n=1 KE convention (I77, design frozen 2026-07-21).
+    """The median-anchored n=1 KE convention (design frozen 2026-07-21).
 
     The experimental n=1 mean KE (1.302 eV) is a two-population mixture
     mean; the solvated core the drag model produces is the median (1.128).
     ``n1_anchor``: ``"mean"`` is the byte-identical legacy behaviour (the
-    §4s/§4t recorded-χ² regression anchor), ``"median"`` (new default)
+    recorded-χ² regression anchor), ``"median"`` (new default)
     substitutes the loaded ``median_KE_eV`` at n = 1 only, ``"exclude"``
     drops the n = 1 bin like n = 0.
     """
@@ -550,7 +550,7 @@ class TestN1AnchorConvention:
         assert excl.n1_anchor == "exclude"
 
     def test_md_at_median_scores_lower_under_median_than_mean(self):
-        # the §4u direction: an MD read sitting at the solvated core
+        # The direction: an MD read sitting at the solvated core
         # (median) is rewarded under "median", penalized under "mean".
         det = make_detection(
             n_detected=[1.0, 2.0],
@@ -572,7 +572,7 @@ class TestN1AnchorConvention:
 
     def test_widen_bg_widens_only_the_n1_sigma(self):
         # median + n1_widen_bg folds bgOffShift into the n=1 per-point
-        # sigma in quadrature (the §4u "median+bg ~ exclude" direction);
+        # sigma in quadrature (the "median+bg ~ exclude" direction);
         # other bins untouched.
         read, ref = self._two_bin_inputs(median_n1=1.1)
         ref = make_ked_reference(
@@ -602,7 +602,7 @@ class TestN1AnchorConvention:
             )
 
     def test_median_anchor_band_basis_scales_substituted_median(self):
-        # Bands-ON lock of the I77 convention detail (post-review
+        # Bands-ON lock of the median-anchor convention detail (post-review
         # hardening, 2026-07-22): under "median" the correlated-band
         # basis at n = 1 is calib_frac * (substituted median) — the
         # fractional band scales the reference value actually scored,

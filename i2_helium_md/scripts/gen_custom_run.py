@@ -260,8 +260,9 @@ def build_custom_cfg(
         On an unknown base law or form, ``drag_form`` together with
         ``coeff_overrides``, ``drag_coeffs`` without ``drag_form``, an unknown
         coefficient key, a missing coefficient, an unknown field, an override of a field a named
-        setting owns, or an ensemble size that is not a whole number (positivity
-        is checked by ``SimConfig.validate``).
+        setting owns, an ensemble size that is not a whole number (positivity
+        is checked by ``SimConfig.validate``), or ``cooling_spatial_gate = "none"``
+        with the detection stage on.
     """
     if base_law not in THESIS_PRESETS:
         raise ValueError(f"BASE_LAW must be one of {list(THESIS_PRESETS)}, got {base_law!r}")
@@ -285,6 +286,13 @@ def build_custom_cfg(
     chosen = {k: v for k, v in field_values.items() if v is not None}
     cfg = dataclasses.replace(base, **chosen, **overrides)
     cfg = dataclasses.replace(cfg, **_switched_off(cfg, set(chosen) | set(overrides)))
+    if cfg.detection_stage_enabled and cfg.cooling_spatial_gate == "none":
+        # Ungated cooling never lets a non-frozen ion decouple, so the detection
+        # handover guard would fail only after the whole MD window.
+        raise ValueError(
+            "cooling_spatial_gate='none' cannot hand over to the detection stage "
+            "(ions cooled outside the helium never decouple); keep 'density_scaled' "
+            "or set DETECTION_ENABLED = False")
     if cfg.mass_scenario == "fixed":
         cfg = dataclasses.replace(cfg, m_eff_amu=cfg.mass_initial_amu)
     if birth_energy_eV is not None:

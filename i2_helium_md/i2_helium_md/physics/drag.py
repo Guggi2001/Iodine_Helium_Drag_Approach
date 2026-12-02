@@ -115,8 +115,7 @@ class DragCoefficients:
         Form-tagged, variable-arity coefficients. ``LINEAR_CUBIC``:
         ``{"a": <amu/ps>, "b": <amu*ps/A^2>}``; ``LINEAR_QUADRATIC``:
         ``{"a": <amu/ps>, "c": <amu/A>}``; ``CAPPED_CUBIC``: ``{"b": <amu*ps/A^2>, "v_c": <A/ps>,
-        "p_tail": <dimensionless, -4 <= p_tail <= 0 (config-load guard;
-        §3.5h adjudication 2026-07-29)>}``.
+        "p_tail": <dimensionless, -4 <= p_tail <= 0 (config-load guard)>}``.
     extraction_mass_model : str
         How mass was treated during extraction: ``"constant"`` or
         ``"time_resolved"``. The §6.5 guard (drag config guard) reads this; the gated drag module

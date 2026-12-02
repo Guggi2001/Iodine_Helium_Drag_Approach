@@ -216,7 +216,7 @@ def check_evaporation_config(cfg: "SimConfig") -> None:
        ``physics.evaporation.rrk_rate`` module defense (stochastic-channel post-review fix
        2026-07-02).
 
-    2. **Shed-convention enum typo guard (OQ-J arm, 2026-07-17).**
+    2. **Shed-convention enum typo guard.**
        ``cfg.evaporation_shed_convention`` selects the evaporation channel's
        velocity/momentum convention (``cold`` = delivered momentum-conserving
        reset, byte-inert default; ``co_moving`` = the physical co-moving He).
@@ -258,18 +258,18 @@ def check_initial_shell_config(cfg: "SimConfig") -> None:
     2. ``density_tied`` is a biphasic-seed law: the dressing is read only by
        the biphasic column-0 seed (per-ion ``n_0`` / mass / E_pot binding
        fold), so under any other ``mass_scenario`` the advertised arm would
-       be silently inert — refused loudly instead (the birth-position-law/F3
+       be silently inert — refused loudly instead (the
        no-silent-inert convention). The same holds for ``bare``.
     3. ``bare`` requires ``internal_energy_partition_law='sigma_proportional'``:
-       a bare ion has no shell to hold the S2 onset, and the E0-dressing p-law gives
+       a bare ion has no shell to hold the S2 onset, and the ``sigma_proportional`` law gives
        ``Sigma(0)/Sigma(n*) = 0`` -> ``E_int(0) = 0``. Under ``constant`` the
        full onset would stay on the bare ion (THESIS_FINAL_GOALS.md G8 "Case 2" (tag thesis-final),
        deliberately not offered).
 
     ``density_tied`` under center-pinned births (``single_initial_position=
     True``) is deliberately **legal**: the arm is then *physically* inert
-    (``rho_hat(center) ≈ 1`` → ``n_0 = 21`` exactly — the H.3b wiring
-    oracle) and there is no RNG draw-stream shift, so nothing is silently
+    (``rho_hat(center) ≈ 1`` → ``n_0 = 21`` exactly — a wiring oracle
+    of ``tests/test_initial_shell_model.py``) and there is no RNG draw-stream shift, so nothing is silently
     broken.
 
     Raises
@@ -301,7 +301,7 @@ def check_initial_shell_config(cfg: "SimConfig") -> None:
         dep_value="sigma_proportional",
         actual=cfg.internal_energy_partition_law,
         reason=(
-            "a bare ion has no shell to hold the S2 onset; the E0-dressing p-law gives "
+            "a bare ion has no shell to hold the S2 onset; the sigma_proportional law gives "
             "E_int(0) = 0 at n_0 = 0, while 'constant' would keep the full "
             "onset on it"
         ),
@@ -315,7 +315,7 @@ _KNOWN_INTERNAL_ENERGY_PARTITION_LAWS = ("constant", "sigma_proportional")
 
 
 def check_internal_energy_partition_config(cfg: "SimConfig") -> None:
-    """Validate the E_int(0)-dressing coupling surface of ``cfg`` at config-load (E0-dressing p-law).
+    """Validate the E_int(0)-dressing coupling surface of ``cfg`` at config-load.
 
     Rules
     -----
@@ -323,7 +323,7 @@ def check_internal_energy_partition_config(cfg: "SimConfig") -> None:
     2. ``sigma_proportional`` couples the S2 onset to the t0 shell, and that
        onset is deposited only by the biphasic column-0 seed, so under any other
        ``mass_scenario`` the advertised arm would be silently inert -- refused
-       loudly instead (shell-dressing and birth-position-law no-silent-inert convention). ``constant`` (the
+       loudly instead (the no-silent-inert convention). ``constant`` (the
        byte-inert default) is legal everywhere.
 
     Raises
@@ -343,7 +343,7 @@ def check_internal_energy_partition_config(cfg: "SimConfig") -> None:
         trigger="sigma_proportional", dep_field="mass_scenario",
         dep_value="biphasic", actual=cfg.mass_scenario,
         reason=(
-            "the p-law couples the S2 onset E_int(0) to the t0 shell, which is "
+            "the sigma_proportional law couples the S2 onset E_int(0) to the t0 shell, which is "
             "deposited only by the biphasic column-0 seed, so it would be "
             "silently inert otherwise (keep the 'constant' default there)"
         ),
@@ -557,7 +557,7 @@ def check_detection_config(cfg: "SimConfig") -> None:
     Fires **only** when ``cfg.detection_stage_enabled`` is True; a no-op
     otherwise, so the default
     config (stage disabled) is unaffected and existing ``cfg.json`` files that
-    predate the fields load with the defaults (the Wave-7 back-compat
+    predate the fields load with the defaults (the back-compat
     criterion, TIER2_STAIRCASE_PROBE_PLAN.md Addendum C.2 (tag thesis-final)). When enabled it requires:
 
     1. ``mass_scenario == "biphasic"`` -- the detection stage continues the

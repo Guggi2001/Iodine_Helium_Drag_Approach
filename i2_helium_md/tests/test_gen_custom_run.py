@@ -195,6 +195,19 @@ class TestOverrides:
         with pytest.raises(ValueError, match="NUM_MOLECULES"):
             _build(overrides={"num_molecules": 7})
 
+    def test_ungated_cooling_is_refused_with_detection(self):
+        # The detection handover guard can never pass under 'none'
+        # (simulation/detection_stage.py), so the run would fail late.
+        with pytest.raises(ValueError, match="cooling_spatial_gate='none'.*DETECTION_ENABLED"):
+            _build(overrides={"cooling_spatial_gate": "none"})
+
+    def test_ungated_cooling_is_accepted_without_detection(self):
+        cfg = _build(field_values={**_defaults()["field_values"],
+                                   "detection_stage_enabled": False},
+                     overrides={"cooling_spatial_gate": "none"})
+        assert cfg.cooling_spatial_gate == "none"
+        validate_silently(cfg)
+
 
 class TestRunDir:
     def test_custom_and_smoke_roots(self):

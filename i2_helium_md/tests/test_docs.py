@@ -105,11 +105,11 @@ STALE_UNTIL_TASK_7: frozenset[str] = frozenset()
 
 #: Sections that list retired options on purpose: (doc, heading text).
 RETIRED_OPTIONS_LISTED_IN = (("README.md", "History"), ("docs/physics.md", "Removed options"))
-#: Git tags that hold the deleted documents (P6 E1, E2).
+#: Git tags that hold the deleted documents (handover P6).
 HISTORY_TAGS = ("thesis-final", "pre-docs-cleanup")
 #: Paths a code span may name although no tracked file backs them: run
 #: directories and regenerated figures are git-ignored outputs of the scripts;
-#: the MATLAB source is outside the repo (spec D5).
+#: the MATLAB source is outside the repo.
 UNTRACKED_PREFIXES = ("data/runs/", "data/figures_regenerated/", "legacy_matlab_repository/")
 SCORES_CSV = "data/tables/decoupled_release_scores.csv"
 SCORE_COLUMNS = ("n1_solv", "w1_solv", "KE1_mean", "chi2_med", "S")

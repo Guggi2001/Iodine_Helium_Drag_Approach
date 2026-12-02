@@ -1,4 +1,4 @@
-"""The E0-dressing p-law (the D2 p-law): the E_int(0)-dressing coupling.
+"""The internal-energy partition law: the E_int(0)-dressing coupling.
 
 Config enum ``internal_energy_partition_law ∈ {"constant" (byte-inert default,
 p = 0), "sigma_proportional" (p = 1)}``. Under ``sigma_proportional`` the S2
@@ -11,9 +11,9 @@ with Σ = ``dissociation_ladder.ladder_cumsum`` at the cfg picture/kappa/ladder
 and n* = ``N_STAR`` = 21. Structurally inert at n_0 = n* (ratio = 1) regardless
 of law, so the arm is a no-op without the shell-dressing position/dressing axis; the default
 ``constant`` arm is byte-inert (factor ≡ 1.0). Under-dressed births (n_0 < n*)
-get *less* onset — the §4j p = 1 direction (p = 0 over-suppresses).
+get *less* onset — the p = 1 direction (p = 0 over-suppresses).
 
-Boundary: the E0-dressing p-law touches the E_int(0) onset **only**. The per-ion t0 mass, n_shell,
+Boundary: the partition law touches the E_int(0) onset **only**. The per-ion t0 mass, n_shell,
 and the E_pot binding fold are the initial-shell dressing arm's and are unchanged by the law.
 """
 
@@ -143,7 +143,7 @@ class TestSigmaPartitionFactor:
         assert isinstance(got, np.ndarray)
 
     def test_sigma_proportional_under_dressed_gives_less_onset(self):
-        # p = 1: n0 < n* -> factor < 1 (the §4j "p = 0 over-suppresses"
+        # p = 1: n0 < n* -> factor < 1 (the "p = 0 over-suppresses"
         # direction); strictly increasing in n0.
         n0 = np.array([2, 7, 14, 19, 21])
         f = sigma_partition_factor(n0, law="sigma_proportional", **self._KW)
@@ -255,7 +255,7 @@ class TestCoupledOnsetSeed:
         assert ion.E_int_eV[:, 0].min() < onset0
 
     def test_law_touches_only_E_int_not_mass_or_fold(self, small_neutral_run):
-        # The shell-dressing / E0-dressing boundary the other way: flipping the p-law leaves the per-ion
+        # The shell-dressing / partition-law boundary the other way: flipping the p-law leaves the per-ion
         # mass, n_shell, and the E_pot binding fold identical — only E_int moves.
         cfg, neutral = small_neutral_run
         two_N = 2 * cfg.num_molecules

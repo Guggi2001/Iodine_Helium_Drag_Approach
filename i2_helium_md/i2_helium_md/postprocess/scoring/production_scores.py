@@ -1,6 +1,6 @@
 """Production confirmation-matrix scorer (TIER2_STAIRCASE_PROBE_PLAN.md §I.11.4 Stage 0, tag thesis-final).
 
-Repo-ization of the dressed confirmation re-run leg-scoring conventions (findings §4m–§4r) plus the
+The production scoring conventions plus the
 experimental scoring layer against the two committed references. Scope:
 pure post-processing of finished run dirs — no physics, no config surface.
 
@@ -73,7 +73,7 @@ __all__ = [
 ]
 
 # The retained class, read through the detection stage's shared vocabulary
-# (one constant, two reported columns -- atlas plan §3.5b item 2).
+# (one constant, two reported columns).
 _RETAINED_LIST: tuple[str, ...] = tuple(sorted(RETAINED_REASONS))
 _SUPPRESSED = "suppressed"
 
@@ -109,7 +109,7 @@ class KEPerBin:
 
 @dataclass(frozen=True)
 class ProductionDetectionRead:
-    """One run's detection artifact reduced under the §4r scoring conventions.
+    """One run's detection artifact reduced under the production scoring conventions.
 
     Attributes
     ----------
@@ -200,7 +200,7 @@ def read_production_detection(
     label: str = "",
     n_max: int = N_STAR,
 ) -> ProductionDetectionRead:
-    """Reduce one ``DetectionResult`` under the §4r scoring conventions.
+    """Reduce one ``DetectionResult`` under the production scoring conventions.
 
     Retained ions of **either** class are excluded from every read (the
     shared ``RETAINED_REASONS`` vocabulary); ``suppressed`` ions score in
@@ -240,7 +240,7 @@ def read_production_detection(
             f"[{n_scored.min()}, {n_scored.max()}]."
         )
 
-    # the §4r convention: the never-opened (suppressed) class is the RQ3
+    # the never-opened (suppressed) class is the RQ3
     # bare-candidate — it scores in bin 0, not at its handover n.
     suppressed = state_scored == _SUPPRESSED
     n_scored[suppressed] = 0
@@ -300,13 +300,13 @@ def load_production_run(
 def pool_production_reads(
     reads: Sequence[ProductionDetectionRead], *, label: str
 ) -> ProductionDetectionRead:
-    """Pool member reads into one read (the §4cc battery convention).
+    """Pool member reads into one read (the battery pooling convention).
 
     Equivalent to reducing the concatenated detection arrays: scored ions
     concatenate; the retained/suppressed classes recount exactly via
     ``int(round(frac * denominator))`` (each fraction was ``count / denom``,
     so the round-trip is exact in integers). No pooled container dir is
-    involved — this is the in-memory §4cc pooling (sensitivity atlas, Step 2 Block V, tag thesis-final).
+    involved — this is the in-memory pooling of the sensitivity atlas.
 
     Parameters
     ----------
@@ -357,9 +357,9 @@ def pool_production_reads(
 
 
 def knob_columns_from_cfg(cfg: dict[str, Any]) -> dict[str, Any]:
-    """The F3 knob columns from a loaded ``cfg.json`` dict.
+    """The knob columns from a loaded ``cfg.json`` dict.
 
-    The F3 convention: physics knobs are read from the authoritative
+    Physics knobs are read from the authoritative
     ``cfg.json``, never parsed from the run-directory tag. Single roster
     shared by the scorer report and the detection-summary metadata cover
     (rule 1). Missing keys render as ``"-"``.
@@ -549,7 +549,7 @@ def deep_bin_ke_ratio(
     """Deep-bin KE ratio over :data:`DEEP_KE_BAND` (n = 10–17) — the RQ11 axis.
 
     Committed convention: *arithmetic* mean of the per-bin sim/ref-mean ratios
-    (the §4cc / Axis A pre-read reads; pooled N = 5000 value 0.631).
+    (pooled N = 5000 value 0.631).
     """
     lo, hi = DEEP_KE_BAND
     return ke_band_ratio(
@@ -653,7 +653,7 @@ class KECurveScore:
     directions).
 
     ``n1_anchor`` / ``n1_widen_bg`` record the n = 1 comparison convention
-    in force (I77 provenance): under ``"median"`` the ``ref_mean_eV`` entry
+    in force: under ``"median"`` the ``ref_mean_eV`` entry
     at n = 1 holds the substituted ``median_KE_eV`` value.
     """
 
@@ -704,12 +704,12 @@ def score_ke_curve_vs_reference(
         mean at N = 50 carries its own statistical error; reported so the
         choice is visible).
     n1_anchor
-        The n = 1 comparison convention (I77: the experimental n = 1 mean
+        The n = 1 comparison convention (the experimental n = 1 mean
         KE is a two-population mixture mean; the solvated core the drag
         model produces sits at the median). One of:
 
-        - ``"mean"`` — legacy behaviour, byte-identical to the pre-I77
-          scorer (the §4s/§4t recorded-χ² regression anchor);
+        - ``"mean"`` — legacy behaviour, byte-identical to the
+          scorer before the median anchor (the recorded-χ² regression anchor);
         - ``"median"`` (default) — the n = 1 reference comparison value is
           ``ref.median_KE_eV`` [eV] instead of ``ref.mean_KE_eV``; all
           other bins, the per-point errors, and the two correlated band
@@ -724,7 +724,7 @@ def score_ke_curve_vs_reference(
         ``n1_anchor="median"``): additionally fold the n = 1
         ``bg_off_shift_eV`` [eV] into that bin's per-point sigma in
         quadrature (a symmetric Gaussian stand-in for the one-sided
-        background-off systematic; §4u showed median+bg ≈ exclude).
+        background-off systematic; median+bg reads ≈ exclude).
 
     Raises
     ------
