@@ -5,12 +5,10 @@ Ports two MATLAB functions:
 * ``get_dropletsize.m``         -> :func:`mean_droplet_size`
 * ``generate_droplet_sizes.m``  -> :func:`sample_droplet_sizes`
 
-The sampler can run in two modes, controlled by ``mode``:
-
-* ``"raw"``         -- return raw log-normal samples (the simpler legacy file).
-* ``"post_pickup"`` -- simulate I2 pickup + evaporation and return the
-                       post-pickup distribution (default; matches the full
-                       legacy `generate_droplet_sizes`).
+The sampler simulates I2 pickup + evaporation and returns the post-pickup
+distribution (the full legacy `generate_droplet_sizes`). The raw ln-normal
+mode, the droplet prior analytic priors and Treiber's analytical Poisson
+convolution were removed in handover P5 (no run used them).
 
 Physics references
 ------------------
@@ -19,13 +17,17 @@ Physics references
 * Yang et al., 10.1007/978-3-030-94896-2_1  -- He-droplet chemical potential
 
 Default source parameters reproduce the legacy `generate_droplet_sizes_simpler`
-(p=40 mbar, T=23 K, d=5 um). For other operating conditions, override via
+(p=40 bar, T=23 K, d=5 um). For other operating conditions, override via
 ``cfg.p_source_mbar`` / ``cfg.T_source_K`` or pass values to the function.
+
+Pressure unit: the source pressure is in **bar** despite the ``_mbar`` field
+and argument names. Legacy MATLAB passes a unitless ``p_source = 40`` into
+the correlation, which is calibrated for bar. The names are kept because
+renaming the config field changes ``cfg.json``. (The pickup-cell gas
+pressure ``_PICKUP_GAS_PRESSURE_MBAR`` really is in mbar.)
 """
 
 from __future__ import annotations
-
-from typing import Literal
 
 import numpy as np
 
@@ -100,7 +102,8 @@ def mean_droplet_size(
     Parameters
     ----------
     p_source_mbar : float
-        Source pressure in mbar.
+        Source (nozzle stagnation) pressure in **bar**. The unit is bar
+        despite the argument name; see the module docstring.
     T_source_K : float
         Source temperature in Kelvin.
     nozzle_diameter_um : float, optional
@@ -130,7 +133,6 @@ def droplet_radius_from_N(N: np.ndarray | float) -> np.ndarray | float:
 def sample_droplet_sizes(
     cfg: SimConfig,
     *,
-    mode: Literal["raw", "post_pickup"] = "post_pickup",
     reduced_crosssection: bool = False,
     nozzle_diameter_um: float = _DEFAULT_NOZZLE_DIAMETER_UM,
     E_solv_meV: float = _DEFAULT_E_SOLV_meV,
@@ -140,34 +142,25 @@ def sample_droplet_sizes(
 ) -> np.ndarray:
     """Sample helium-droplet sizes for ``cfg.num_molecules`` simulated molecules.
 
-    Two modes:
+    Generates ``oversample_factor * num_molecules`` raw samples from a
+    log-normal distribution (mean from :func:`mean_droplet_size`, width
+    delta=0.625, Kornilov 2009), simulates I2 pickup with evaporation
+    cooling, and returns only droplets that picked up exactly one I2
+    molecule. This matches the legacy ``generate_droplet_sizes.m``
+    behaviour and is what experiments actually observe.
 
-    * ``mode="raw"``:
-        Return ``cfg.num_molecules`` raw samples from a log-normal
-        distribution with mean given by :func:`mean_droplet_size` and width
-        delta=0.625 (Kornilov 2009).
-
-    * ``mode="post_pickup"``:
-        Generate ``oversample_factor * num_molecules`` raw samples, simulate
-        I2 pickup with evaporation cooling, and return only droplets that
-        picked up exactly one I2 molecule. This matches the legacy
-        ``generate_droplet_sizes.m`` behaviour and is what experiments
-        actually observe.
-
-        For cold sources (large droplets), most droplets pick up multiple
-        molecules and the single-pickup yield is low. The function
-        automatically retries with a larger oversample factor up to
-        ``max_retries`` times before raising.
+    For cold sources (large droplets), most droplets pick up multiple
+    molecules and the single-pickup yield is low. The function
+    automatically retries with a larger oversample factor up to
+    ``max_retries`` times before raising.
 
     Parameters
     ----------
     cfg : SimConfig
         Used for ``num_molecules``, ``p_source_mbar``, ``T_source_K``, and
         ``seed``.
-    mode : {"raw", "post_pickup"}, optional
-        Which distribution to return. Default "post_pickup".
     reduced_crosssection : bool, optional
-        If True (only relevant in "post_pickup" mode), use the
+        If True, use the
         kinetic-energy-dissipation-reduced pickup cross section instead of
         the geometric one. Default False, matching the legacy preset.
     nozzle_diameter_um : float, optional
@@ -177,7 +170,7 @@ def sample_droplet_sizes(
         section threshold). Default 14 meV (matches legacy MATLAB and
         thesis figure 3.2). The thesis *text* says 30 meV for iodine but
         that value does not reproduce the thesis *figure* -- the inconsistency
-        is documented in `migration_log.md`. Pass `E_solv_meV=30.0`
+        is documented in docs/matlab_port/migration_log.md (tag thesis-final). Pass `E_solv_meV=30.0`
         explicitly if you want to follow the thesis text instead.
     rng : np.random.Generator, optional
         Provide a numpy RNG for reproducibility. If None, build one from
@@ -200,8 +193,7 @@ def sample_droplet_sizes(
     ------
     ValueError
         If after `max_retries` we still can't produce enough single-pickup
-        droplets. Use ``mode="raw"`` or accept multi-pickup samples in that
-        case.
+        droplets.
     """
     if rng is None:
         rng = np.random.default_rng(cfg.seed)
@@ -215,148 +207,26 @@ def sample_droplet_sizes(
     mu = np.log(N_mean) - _LOGNORMAL_DELTA ** 2 / 2.0
     delta = _LOGNORMAL_DELTA
 
-    if mode == "raw":
-        return rng.lognormal(mean=mu, sigma=delta, size=cfg.num_molecules)
-
-    if mode == "post_pickup":
-        factor = oversample_factor
-        for attempt in range(max_retries + 1):
-            oversample = max(cfg.num_molecules * factor, 10_000)
-            N_raw = rng.lognormal(mean=mu, sigma=delta, size=oversample)
-            try:
-                return _simulate_pickup(
-                    N_raw,
-                    num_target=cfg.num_molecules,
-                    reduced_crosssection=reduced_crosssection,
-                    E_solv_meV=E_solv_meV,
-                    rng=rng,
-                )
-            except ValueError:
-                if attempt == max_retries:
-                    raise
-                factor *= 4   # try harder on the next round
-
-    raise ValueError(f"unknown mode {mode!r}; expected 'raw' or 'post_pickup'")
+    factor = oversample_factor
+    for attempt in range(max_retries + 1):
+        oversample = max(cfg.num_molecules * factor, 10_000)
+        N_raw = rng.lognormal(mean=mu, sigma=delta, size=oversample)
+        try:
+            return _simulate_pickup(
+                N_raw,
+                num_target=cfg.num_molecules,
+                reduced_crosssection=reduced_crosssection,
+                E_solv_meV=E_solv_meV,
+                rng=rng,
+            )
+        except ValueError:
+            if attempt == max_retries:
+                raise
+            factor *= 4   # try harder on the next round
 
 
 # ===========================================================================
-# Analytical Poisson convolution (Treiber's didactic formula)
-# ===========================================================================
-def conditional_size_distributions_analytical(
-    N_grid: np.ndarray,
-    *,
-    p_source_mbar: float,
-    T_source_K: float,
-    nozzle_diameter_um: float = _DEFAULT_NOZZLE_DIAMETER_UM,
-    k: int = 1,
-    # Treiber-script parameter values:
-    p_pickup_gas_mbar: float = 8.70e-5,
-    T_pickup_gas_K: float = 293.0,
-    E_solv_meV: float = 30.0,
-    E_kin_thermal_meV: float = 38.78,
-    n_he_per_m3: float = 2.18e28,        # Treiber uses bulk He density, NOT 0.8 x n_he
-    mean_free_path_m: float = 4.0e-10,
-    rel_energy_loss: float = 0.04,
-    pickup_region_length_m: float = 2.0e-2,
-) -> tuple[np.ndarray, np.ndarray]:
-    """Closed-form conditional droplet-size distributions from Treiber's script.
-
-    Direct port of ``conditional_droplet_size_distribution_simplified.m`` --
-    the didactic script that produced thesis figure 3.2. Returns BOTH the
-    normal-σ and reduced-σ conditional distributions on ``N_grid``,
-    using Treiber's normalization convention.
-
-    Critical implementation details (verified by line-by-line comparison
-    with the MATLAB script):
-
-    * The droplet radius uses **bulk** helium density ``n_he = 2.18e28``,
-      NOT the 0.8x droplet density used elsewhere in this codebase. This
-      single 1.077x scaling on R has a 1.16x effect on σ and dramatically
-      changes the threshold cutoff in the reduced-σ branch.
-    * The reduced-σ conditional uses the **normal-σ** normalization
-      (``p_k_normalization``) in its denominator, NOT a separate
-      reduced-σ normalization. The reduced-σ distribution therefore does
-      not integrate to 1; its integral is the fraction of one-pickup
-      events that came from droplets above the kinetic-energy threshold.
-      This is what the thesis figure shows -- dashed lines have **smaller**
-      peaks than solid lines, not equal-area peaks.
-
-    Use this function only for reproducing the thesis figure or for
-    analytical comparison. It is a simpler physical model than our
-    Monte-Carlo sampler -- no evaporation, no destroyed droplets.
-
-    Parameters match the MATLAB script's variable names; defaults are
-    the values used to produce the thesis figure exactly.
-
-    Returns
-    -------
-    p_normal : np.ndarray
-        Conditional p(N | k pickups) using the geometric cross section.
-        Integrates to 1.
-    p_reduced : np.ndarray
-        Conditional p(N | k pickups) using the kinetic-energy-reduced
-        cross section, normalised by the SAME factor as ``p_normal``
-        (so its integral is < 1, as in the thesis figure).
-    """
-    from math import factorial
-
-    if k < 1:
-        raise ValueError(f"k must be >= 1, got {k}")
-
-    N = np.asarray(N_grid, dtype=float)
-
-    # ---- log-normal of source droplets ----
-    N_mean, _ = mean_droplet_size(p_source_mbar, T_source_K, nozzle_diameter_um)
-    mu = np.log(N_mean) - _LOGNORMAL_DELTA ** 2 / 2.0
-    lognpdf = (
-        1.0 / (N * _LOGNORMAL_DELTA * np.sqrt(2.0 * np.pi))
-        * np.exp(-(np.log(N) - mu) ** 2 / (2.0 * _LOGNORMAL_DELTA ** 2))
-    )
-
-    # ---- droplet radius (Treiber: uses BULK He density) ----
-    R = (3.0 * N / (4.0 * np.pi * n_he_per_m3)) ** (1.0 / 3.0)
-
-    # ---- pickup-cell gas density ----
-    # MATLAB: n_gas = p_gas[mbar] * 100[Pa/mbar] / (T_gas * kb)
-    n_gas = p_pickup_gas_mbar * 100.0 / (T_pickup_gas_K * _K_B)
-    a = pickup_region_length_m
-
-    # ---- cross sections ----
-    sigma_normal_m2 = np.pi * R ** 2
-
-    E_kin_0 = E_kin_thermal_meV + E_solv_meV
-    log_ratio_sq = np.log(E_solv_meV / E_kin_0) ** 2
-    b_thresh_sq = R ** 2 - mean_free_path_m ** 2 / (4.0 * rel_energy_loss ** 2) * log_ratio_sq
-    sigma_reduced_m2 = np.pi * np.maximum(b_thresh_sq, 0.0)
-
-    # ---- Poisson PMF P(k | N) = lambda^k exp(-lambda) / k! ----
-    lam_normal = a * n_gas * sigma_normal_m2
-    lam_reduced = a * n_gas * sigma_reduced_m2
-
-    # ---- normalised P(k | N) along N axis (lines 71, 75 of MATLAB) ----
-    Z_normal = np.trapezoid(
-        lam_normal ** k / factorial(k) * np.exp(-lam_normal), N
-    )
-    Z_reduced = np.trapezoid(
-        lam_reduced ** k / factorial(k) * np.exp(-lam_reduced), N
-    )
-    p_k_normal = lam_normal ** k / factorial(k) * np.exp(-lam_normal) / Z_normal
-    p_k_reduced = lam_reduced ** k / factorial(k) * np.exp(-lam_reduced) / Z_reduced
-
-    # ---- conditional distributions, BOTH normalised by p_k_normalization ----
-    # MATLAB lines 89-95 (the key normalisation choice):
-    #   p_k_normalization = trapz(N, p_k(N) .* lognpdf(...))
-    #   p_conditional = p_k_reduced(N) .* lognpdf(...) / p_k_normalization
-    #   p_normal      = p_k(N)         .* lognpdf(...) / p_k_normalization
-    p_k_normalization = np.trapezoid(p_k_normal * lognpdf, N)
-    p_normal = p_k_normal * lognpdf / p_k_normalization
-    p_reduced = p_k_reduced * lognpdf / p_k_normalization
-
-    return p_normal, p_reduced
-
-
-# ===========================================================================
-# Pickup simulation (post_pickup mode internals)
+# Pickup simulation
 # ===========================================================================
 def _droplet_radius_m(N: np.ndarray) -> np.ndarray:
     """Droplet radius in meters (used inside the pickup-cell simulation)."""
@@ -439,8 +309,7 @@ def _simulate_pickup(
     reduced_crosssection: bool,
     rng: np.random.Generator,
     E_solv_meV: float = _DEFAULT_E_SOLV_meV,
-    return_diagnostics: bool = False,
-) -> np.ndarray | tuple[np.ndarray, dict]:
+) -> np.ndarray:
     """Run the pickup-cell simulation on raw log-normal samples.
 
     Each iteration represents one "round trip" through a portion of the
@@ -460,23 +329,16 @@ def _simulate_pickup(
         Reproducible RNG.
     E_solv_meV : float, optional
         Dopant solvation energy in meV. Default 14.
-    return_diagnostics : bool, optional
-        If True, return a tuple ``(samples, diagnostics)`` where diagnostics
-        is a dict with per-round statistics + raw + post-pickup arrays.
-        Used by :func:`diagnose_pickup` for plotting and debugging.
-        Default False (returns only the samples array, like before).
 
     Returns
     -------
     np.ndarray
         ``num_target`` one-pickup droplet sizes.
-    diagnostics : dict (only if return_diagnostics=True)
-        Keys:
-        - ``"N_raw"`` -- input array
-        - ``"N_one_pickup"`` -- all single-pickup droplets (not just first num_target)
-        - ``"N_no_pickup"`` -- all droplets that never picked anything up
-        - ``"per_round"`` -- list of dicts with keys "iter", "n_alive",
-          "mean_p_pickup", "mean_evap", "n_picked_up", "n_destroyed".
+
+    Raises
+    ------
+    ValueError
+        If fewer than ``num_target`` droplets picked up exactly one molecule.
     """
     n_gas = _PICKUP_GAS_PRESSURE_MBAR * 100.0 / (_PICKUP_GAS_TEMP_K * _K_B)
     a = _PICKUP_REGION_LENGTH_M
@@ -487,8 +349,6 @@ def _simulate_pickup(
 
     completed_samples: list[np.ndarray] = []
     completed_pickups: list[np.ndarray] = []
-
-    per_round: list[dict] = []
 
     iter_id = 1
     max_pickup = 1
@@ -511,21 +371,8 @@ def _simulate_pickup(
         delta_N = _evaporation_per_pickup(total_pickup, samples) * pickup_event
         new_samples = samples + delta_N
 
-        # Diagnostic capture (cheap; happens before mutation)
-        if return_diagnostics:
-            per_round.append({
-                "iter": iter_id,
-                "n_alive_before": int(samples.size),
-                "mean_p_pickup": float(p_pickup.mean()),
-                "mean_evap": float(delta_N[pickup_event].mean()) if pickup_event.any() else 0.0,
-                "n_picked_up": int(pickup_event.sum()),
-            })
-
         # 3. Drop droplets that got destroyed (N <= 0)
         alive = new_samples > 0
-        n_destroyed = int((~alive).sum())
-        if return_diagnostics and per_round:
-            per_round[-1]["n_destroyed"] = n_destroyed
         new_samples = new_samples[alive]
         total_pickup = total_pickup[alive]
 
@@ -538,13 +385,6 @@ def _simulate_pickup(
         new_samples = new_samples[~no_pickup_this_round]
         total_pickup = total_pickup[~no_pickup_this_round]
 
-        # Diagnostic capture of per-round new_samples distribution
-        # (matches MATLAB's debug_pickup_plot: plotted AFTER destroyed and
-        # no-pickup droplets are removed -- it's the droplets that just
-        # picked up at least one molecule this round, after evaporation)
-        if return_diagnostics:
-            per_round[-1]["new_samples"] = new_samples.copy()
-
         samples = new_samples
         iter_id += 1
 
@@ -556,27 +396,12 @@ def _simulate_pickup(
     all_pickups = np.concatenate(completed_pickups)
 
     one_pickup = all_samples[all_pickups == 1]
-    no_pickup = all_samples[all_pickups == 0]
 
-    if one_pickup.size < num_target and not return_diagnostics:
-        # Production mode: refuse to silently truncate.
+    if one_pickup.size < num_target:
+        # Refuse to silently truncate.
         raise ValueError(
             f"only {one_pickup.size} droplets picked up exactly one molecule "
             f"out of {N_raw.size} initial samples (target {num_target}); "
-            "increase oversampling factor or use mode='raw'."
+            "increase the oversampling factor."
         )
-
-    # In diagnostics mode we may return fewer than num_target samples; the
-    # caller is investigating *why* yield is low, not consuming the samples.
-    result = one_pickup[: min(num_target, one_pickup.size)]
-
-    if return_diagnostics:
-        diagnostics = {
-            "N_raw": np.asarray(N_raw),
-            "N_one_pickup": one_pickup,
-            "N_no_pickup": no_pickup,
-            "per_round": per_round,
-        }
-        return result, diagnostics
-
-    return result
+    return one_pickup[:num_target]

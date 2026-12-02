@@ -7,16 +7,10 @@ from i2_helium_md import SimConfig, single_pulse_N2000
 from i2_helium_md.physics.constants import EV, U
 from i2_helium_md.physics.potentials import (
     I2_X_STATE,
-    I2PLUS_IP_0,
-    I2PLUS_IP_REL,
-    I2PLUS_STATES,
-    MorseParams,
     _gaussian,
     _morse_a,
     droplet_force,
     droplet_potential,
-    morse_I2plus,
-    morse_I2plus_state_select,
     morse_X,
 )
 
@@ -164,71 +158,6 @@ class TestMorseX:
         diff = abs(morse_X(r, cfg_off) - morse_X(r, cfg_on))
         # at (9-3)/0.3 = 20 sigma, gaussian is ~ exp(-200) ~ 0
         assert diff < 1e-80
-
-
-# ---------------------------------------------------------------------------
-# morse_I2plus
-# ---------------------------------------------------------------------------
-class TestMorseI2plus:
-    def test_minimum_at_R_e(self):
-        for state in I2PLUS_STATES:
-            r = np.linspace(state.R_e - 0.5, state.R_e + 0.5, 200)
-            U = morse_I2plus(r, state)
-            assert abs(r[np.argmin(U)] - state.R_e) < 0.01, (
-                f"Morse minimum mispositioned for state {state}"
-            )
-
-    def test_asymptotic_depth(self):
-        for state in I2PLUS_STATES:
-            U = morse_I2plus(np.array(50.0), state)
-            assert U == pytest.approx(state.D_e, rel=1e-6)
-
-
-# ---------------------------------------------------------------------------
-# morse_I2plus_state_select
-# ---------------------------------------------------------------------------
-class TestMorseI2plusStateSelect:
-    def test_single_molecule_each_state(self):
-        """Check one molecule per state: the reference at r=2.666 equals IP_0 + IP_rel."""
-        r = np.full(4, 2.666)
-        state_ids = np.array([0, 1, 2, 3])
-        U = morse_I2plus_state_select(r, state_ids)
-        # at r = 2.666, V_morse(r) - V_morse(2.666) = 0, so U = IP_0 + IP_rel
-        expected = I2PLUS_IP_0 + np.array(I2PLUS_IP_REL)
-        np.testing.assert_allclose(U, expected, rtol=1e-10)
-
-    def test_vectorized_matches_scalar(self):
-        """Running the vectorized function on N molecules equals N scalar calls."""
-        rng = np.random.default_rng(0)
-        N = 50
-        r = rng.uniform(2.0, 6.0, N)
-        state_ids = rng.integers(0, 4, N)
-
-        vec = morse_I2plus_state_select(r, state_ids)
-
-        # recompute scalar
-        scalar = np.zeros(N)
-        for i in range(N):
-            s = I2PLUS_STATES[state_ids[i]]
-            scalar[i] = (
-                morse_I2plus(np.array(r[i]), s)
-                - morse_I2plus(np.array(2.666), s)
-                + I2PLUS_IP_0
-                + I2PLUS_IP_REL[state_ids[i]]
-            )
-        np.testing.assert_allclose(vec, scalar, rtol=1e-12)
-
-    def test_rejects_bad_state_id(self):
-        r = np.array([2.666, 2.666])
-        bad = np.array([0, 99])
-        with pytest.raises(ValueError):
-            morse_I2plus_state_select(r, bad)
-
-    def test_rejects_shape_mismatch(self):
-        with pytest.raises(ValueError):
-            morse_I2plus_state_select(
-                np.array([2.0, 3.0]), np.array([0, 1, 2])
-            )
 
 
 # ---------------------------------------------------------------------------

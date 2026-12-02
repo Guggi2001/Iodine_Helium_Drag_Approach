@@ -1,8 +1,10 @@
 # The `interactions.py` module — a walkthrough
 
+> Module `i2_helium_md/physics/interactions.py`. Checked against the code on 2026-11-26.
+
 ## What problem does this file solve?
 
-The simulation's integrator (next step) will ask, at every timestep, a simple
+The integrators ask, at every timestep, a simple
 question:
 
 > "Given where every atom is right now, what is the acceleration on each atom?"
@@ -26,7 +28,7 @@ tangle the integrator with geometry. So it lives in its own module:
 ## Position in the dependency chain
 
 ```
-config.py
+config/ (SimConfig)
    ↓
 physics/constants.py      (universal constants: eV, u, k_B, ...)
    ↓
@@ -34,9 +36,9 @@ physics/potentials.py     (U(r): Morse, Coulomb, droplet)
    ↓
 physics/interactions.py   ← THIS MODULE
    ↓
-physics/leapfrog.py       (time stepping)
+physics/leapfrog.py       (velocity-Verlet; make_ion_accel_fn for BAOAB)
    ↓
-simulation/neutral.py     (full simulation)
+simulation/neutral.py, simulation/ion.py   (the drivers)
 ```
 
 Each layer answers exactly one question. This module answers:
@@ -86,7 +88,7 @@ encapsulation: the messy convention is isolated behind a clean interface.
 ```python
 from i2_helium_md.physics.interactions import (
     atom_interaction_potential,    # scalar U for neutral I-I pairs
-    ion_interaction_potential,     # scalar U for ion pairs (Coulomb ± Morse)
+    ion_interaction_potential,     # scalar U for ion pairs (pure Coulomb)
     partner_interaction_neutral,   # a_x, a_y, a_z, E_pot for neutral pairs
     partner_interaction_ion,       # a_x, a_y, a_z, E_pot for ion pairs
 )
@@ -107,19 +109,21 @@ preserve the name for readability and to mirror the legacy structure.
 **Input:** array of pair distances, `SimConfig`
 **Output:** array of neutral I-I potential energies in eV
 
-### `ion_interaction_potential(dr, q1, q2, cfg, *, state_ids=None)`
+### `ion_interaction_potential(dr, q1, q2, cfg)`
 
-Implements the full ion interaction logic from `ion_interaction_potential.m`:
+The ion interaction of `ion_interaction_potential.m` for the doubly ionised
+I⁺ + I⁺ pair:
 
-- **Pure Coulomb term**: `E_coulomb_scale · q1 · q2 · 14.4 / r` — always included.
-- **Morse I2+ term**: added only when `cfg.single_charge_ionization_allowed`
-  is True AND the pair is asymmetrically ionized (q1 + q2 == 1).
+    U(r) = E_coulomb_scale · q1 · q2 · 14.39964548 / r      [eV; r in Å]
+
+14.39964548 eV·Å is e²/(4πε₀). The MATLAB branch for a singly ionised pair
+(a Morse I₂⁺ term selected per molecule) is not ported, because no run uses it.
 
 The `E_coulomb_scale` knob lets the author empirically tune the Coulomb
 strength without changing charges. This reflects partial screening by the
 helium environment and is a known free parameter in the model.
 
-See `docs/physics_background.md` §2 for *why* the usual double-ionization
+See [physics_background.md](physics_background.md) §2 for *why* the usual double-ionization
 case uses pure Coulomb and not Morse — the short answer is length-scale
 and energy-scale arguments.
 
@@ -151,7 +155,7 @@ F(dr)                           length N, eV/Å
 (ax, ay, az)                    length 2N, Å/ps²
 ```
 
-### `partner_interaction_ion(x, y, z, mass, charge, cfg, *, state_ids=None)`
+### `partner_interaction_ion(x, y, z, mass, charge, cfg)`
 
 Same pipeline as `partner_interaction_neutral`, except:
 
@@ -200,8 +204,7 @@ We kept the MATLAB formula verbatim for byte-for-byte compatibility.
 **Limitation:** Finite-difference forces are first-order accurate and have
 truncation error proportional to h × U''(r). At a minimum of U (where
 U' = 0), the FD method returns a tiny-but-nonzero force — `~0.04 Å/ps²`
-for I2 X state at R_e. This isn't a bug, it's a known artifact of FD. See
-`migration_log.md` for the discussion.
+for I2 X state at R_e. This isn't a bug, it's a known artifact of FD.
 
 A future improvement is to replace FD with analytical derivatives (like
 we already did for `droplet_force`). This is worth doing if energy
@@ -275,11 +278,7 @@ assert np.allclose(ax[:N], -ax[N:])
 3. **The `charge` argument is a 2N array of per-atom charges**, not a list
    of (q1, q2) tuples. The function splits it internally.
 
-4. **`state_ids` is a keyword-only argument** (`*,`). You can't pass it
-   positionally — this is enforced to prevent accidental misuse when
-   `single_charge_ionization_allowed` is False.
-
-5. **FD force at a minimum is not exactly zero.** See the note under
+4. **FD force at a minimum is not exactly zero.** See the note under
    `_force_from_potential_fd`.
 
 ## Testing
@@ -289,7 +288,8 @@ See `tests/test_interactions.py`. Key tests:
 - Shape checks (output dimensions match input).
 - Newton's 3rd law (atom 1 and 2 accelerations sum to zero for equal masses).
 - Force direction (repulsive below R_e, attractive above).
-- `E_coulomb_scale` linearly scales the ion force.
-- Invalid input shapes raise `ValueError` rather than silently broadcasting.
-- Single-charge mode without `state_ids` raises rather than silently
-  returning wrong numbers.
+- `E_coulomb_scale` linearly scales the ion force; zero charge gives zero
+  Coulomb energy.
+- The ion `E_pot` is halved per atom.
+- The finite-difference step and its sign convention.
+- Odd-length coordinate arrays raise `ValueError`.

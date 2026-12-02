@@ -16,7 +16,7 @@ import pytest
 from scipy.io import savemat
 
 from i2_helium_md.physics.constants import U as U_KG
-from i2_helium_md.postprocess.paper_v2 import (
+from i2_helium_md.postprocess.legacy_diagnostics.paper_v2 import (
     PAPER_V2_IMAGE_BINS_APS,
     PaperV2RadialReference,
     PaperV2VelocityCurve,
@@ -30,7 +30,7 @@ from i2_helium_md.postprocess.paper_v2 import (
     load_paper_v2_vmi_polar_image_reference,
     paper_v2_velocity_map,
 )
-from i2_helium_md.postprocess.paper_v2_plotting import (
+from i2_helium_md.postprocess.legacy_diagnostics.paper_v2_plotting import (
     build_radial_figure,
     load_optional_he2_image,
     load_optional_image,
@@ -38,7 +38,7 @@ from i2_helium_md.postprocess.paper_v2_plotting import (
 from i2_helium_md.simulation.checkpoint import IonCheckpoint
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-PAPER_V2_SCRIPT = PROJECT_ROOT / "scripts" / "post_processing" / "plot_paper_v2.py"
+PAPER_V2_SCRIPT = PROJECT_ROOT / "scripts" / "post_processing" / "legacy_diagnostics" / "plot_paper_v2.py"
 PAPER_V2_EXPORTER = (
     PROJECT_ROOT / "data" / "reference" / "scripts"
     / "export_paper_v2_reference_data.m"
@@ -93,7 +93,9 @@ def _make_ion(
         E_kin_eV=zeros.copy(),
         E_pot_eV=zeros.copy(),
         E_dissip_eV=zeros.copy(),
-        E_mass_attach_defect_eV=zeros.copy(),
+        E_mass_transfer_eV=zeros.copy(),
+        E_int_eV=zeros.copy(),
+        n_shell=zeros.copy(),
         b_ion_outside=np.asarray(b_outside, dtype=bool),
         relative_loss_per_ps=zeros.copy(),
         number_of_collisions=np.zeros((n2, steps), dtype=int),

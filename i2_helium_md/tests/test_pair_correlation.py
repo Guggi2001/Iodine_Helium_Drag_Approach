@@ -1,11 +1,11 @@
-"""Tests for i2_helium_md/postprocess/pair_correlation.py."""
+"""Tests for i2_helium_md/postprocess/diagnostics/pair_correlation.py."""
 
 from __future__ import annotations
 
 import numpy as np
 
 from i2_helium_md.physics.constants import U as U_KG
-from i2_helium_md.postprocess.pair_correlation import (
+from i2_helium_md.postprocess.diagnostics.pair_correlation import (
     CovarianceMatrix,
     DistanceHistogram,
     angular_pair_covariance,
@@ -56,7 +56,9 @@ def _make_ion(
         E_kin_eV=diag_zero,
         E_pot_eV=diag_zero,
         E_dissip_eV=diag_zero,
-        E_mass_attach_defect_eV=diag_zero,
+        E_mass_transfer_eV=diag_zero,
+        E_int_eV=diag_zero,
+        n_shell=diag_zero,
         b_ion_outside=b_outside,
         relative_loss_per_ps=diag_zero,
         number_of_collisions=np.zeros((2 * n, num_steps), dtype=int),

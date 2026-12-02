@@ -21,7 +21,7 @@ from i2_helium_md.sampling.droplet_sizes import (
 # ---------------------------------------------------------------------------
 class TestMeanDropletSize:
     def test_matlab_formula_baseline(self):
-        """Reference operating point: p=40 mbar, T=23 K, d=5 um.
+        """Reference operating point: p=40 bar, T=23 K, d=5 um.
 
         N = 4e5 * 40^0.97 * 23^-3.88 * 5^2
         Verified against MATLAB by direct calculation.
@@ -57,72 +57,14 @@ class TestMeanDropletSize:
 
 
 # ---------------------------------------------------------------------------
-# sample_droplet_sizes -- raw mode
-# ---------------------------------------------------------------------------
-class TestSampleRaw:
-    def test_returns_correct_count(self):
-        cfg = single_pulse_N2000(num_molecules=500, seed=42)
-        N = sample_droplet_sizes(cfg, mode="raw")
-        assert N.shape == (500,)
-        assert (N > 0).all()
-
-    def test_seeded_reproducibility(self):
-        cfg = single_pulse_N2000(num_molecules=100, seed=123)
-        N1 = sample_droplet_sizes(cfg, mode="raw")
-        N2 = sample_droplet_sizes(cfg, mode="raw")
-        np.testing.assert_array_equal(N1, N2)
-
-    def test_different_seeds_differ(self):
-        cfg_a = single_pulse_N2000(num_molecules=100, seed=1)
-        cfg_b = single_pulse_N2000(num_molecules=100, seed=2)
-        Na = sample_droplet_sizes(cfg_a, mode="raw")
-        Nb = sample_droplet_sizes(cfg_b, mode="raw")
-        assert not np.array_equal(Na, Nb)
-
-    def test_mean_close_to_target(self):
-        """For 50,000 samples the geometric mean should match the target N_mean."""
-        cfg = single_pulse_N2000(num_molecules=50_000, seed=7)
-        N = sample_droplet_sizes(cfg, mode="raw")
-        target_N, _ = mean_droplet_size(cfg.p_source_mbar, cfg.T_source_K)
-        # Log-normal: arithmetic mean = exp(mu + delta^2/2) which equals N_mean
-        assert N.mean() == pytest.approx(target_N, rel=0.05)
-
-    def test_distribution_is_lognormal_shape(self):
-        """log(N) should be approximately normal."""
-        cfg = single_pulse_N2000(num_molecules=20_000, seed=11)
-        N = sample_droplet_sizes(cfg, mode="raw")
-        log_N = np.log(N)
-        # Skewness of normal distribution is 0; log-N samples have nearly 0
-        skew = ((log_N - log_N.mean()) ** 3).mean() / log_N.std() ** 3
-        assert abs(skew) < 0.1, f"|skewness of log(N)| = {abs(skew):.3f} too large"
-
-
-# ---------------------------------------------------------------------------
-# sample_droplet_sizes -- post_pickup mode
+# sample_droplet_sizes (the post-pickup chain)
 # ---------------------------------------------------------------------------
 class TestSamplePostPickup:
     def test_returns_correct_count(self):
         cfg = single_pulse_N2000(num_molecules=200, seed=42)
-        N = sample_droplet_sizes(cfg, mode="post_pickup")
+        N = sample_droplet_sizes(cfg)
         assert N.shape == (200,)
         assert (N > 0).all()
-
-    def test_post_pickup_distribution_consistent(self):
-        """Pickup biases sampling toward larger droplets (cross section ~ R^2),
-        but evaporation strips some atoms. The net effect on the mean depends
-        on which dominates; we just check the result is finite and reasonable.
-        """
-        cfg = single_pulse_N2000(num_molecules=2_000, seed=99)
-        N_raw = sample_droplet_sizes(cfg, mode="raw")
-        N_post = sample_droplet_sizes(cfg, mode="post_pickup")
-        assert 0 < N_post.mean()
-        # A reasonable post-pickup mean stays within an order of magnitude of raw
-        assert 0.1 * N_raw.mean() < N_post.mean() < 10 * N_raw.mean()
-
-    def test_invalid_mode_raises(self):
-        cfg = single_pulse_N2000(num_molecules=10, seed=0)
-        with pytest.raises(ValueError):
-            sample_droplet_sizes(cfg, mode="other")  # type: ignore[arg-type]
 
     def test_E_solv_changes_reduced_crosssection(self):
         """Higher E_solv -> smaller (log(E_solv/E_kin_0))^2 -> larger b_thresh
@@ -152,8 +94,7 @@ class TestSamplePostPickup:
         cfg = single_pulse_N2000(num_molecules=10_000, seed=42,
                                   p_source_mbar=25, T_source_K=18)
         # Default E_solv=14 reproduces the thesis figure
-        N = sample_droplet_sizes(cfg, mode="post_pickup",
-                                  reduced_crosssection=False)
+        N = sample_droplet_sizes(cfg, reduced_crosssection=False)
         hist, edges = np.histogram(N, bins=50, range=(0, 30_000))
         peak_bin = np.argmax(hist)
         peak_N = (edges[peak_bin] + edges[peak_bin + 1]) / 2

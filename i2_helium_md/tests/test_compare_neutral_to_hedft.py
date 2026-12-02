@@ -8,11 +8,11 @@ import numpy as np
 import pytest
 
 from i2_helium_md.physics.constants import U as U_KG
-from i2_helium_md.postprocess.compare_trajectories import (
+from i2_helium_md.postprocess.diagnostics.compare_trajectories import (
     NeutralComparison,
     compare_neutral_to_hedft,
 )
-from i2_helium_md.postprocess.hedft_loader import HedftTrajectory
+from i2_helium_md.postprocess.references.hedft_loader import HedftTrajectory
 from i2_helium_md.simulation.checkpoint import NeutralCheckpoint
 
 
@@ -67,7 +67,15 @@ def _make_hedft(t_ref: np.ndarray, v1z: np.ndarray, v2z: np.ndarray,
         v2_z_Aps=v2z,
         v1_x_Aps=np.zeros_like(v1z),
         v2_x_Aps=np.zeros_like(v2z),
+        v1_y_Aps=np.zeros_like(v1z),
+        v2_y_Aps=np.zeros_like(v2z),
         distance_A=np.linspace(2.0, 5.0, t_ref.size),
+        x1_A=np.zeros_like(v1z),
+        x2_A=np.zeros_like(v2z),
+        y1_A=np.zeros_like(v1z),
+        y2_A=np.zeros_like(v2z),
+        z1_A=np.zeros_like(v1z),
+        z2_A=np.zeros_like(v2z),
         droplet_radius_A=9.0,
         source_path=tmp_path / "synth.csv",
     )

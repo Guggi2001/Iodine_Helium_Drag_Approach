@@ -69,6 +69,30 @@ AccelFn = Callable[[Positions], tuple[Accelerations, np.ndarray]]
 
 
 # ===========================================================================
+# Shared kick/drift primitives
+# ===========================================================================
+# Velocity-Verlet's kick and drift are the *same* operators BAOAB's B and A
+# steps use (docs/physics/baoab.md). They are factored out here
+# so ``physics/baoab.py`` consumes them rather than duplicating the physics
+# (CLAUDE.md rule 1). This is the one knowing touch to the frozen baseline
+# integrator; the BAOAB anchor test (gamma=0 -> BAOAB == velocity_verlet_step)
+# is the self-verifying guard that this extraction left the baseline
+# behaviourally unchanged.
+def _kick(vel: Velocities, acc: Accelerations, dt: float) -> Velocities:
+    """Velocity kick ``v -> v + dt*a`` (component-wise)."""
+    vx, vy, vz = vel
+    ax, ay, az = acc
+    return (vx + dt * ax, vy + dt * ay, vz + dt * az)
+
+
+def _drift(pos: Positions, vel: Velocities, dt: float) -> Positions:
+    """Position drift ``x -> x + dt*v`` (component-wise)."""
+    x, y, z = pos
+    vx, vy, vz = vel
+    return (x + dt * vx, y + dt * vy, z + dt * vz)
+
+
+# ===========================================================================
 # The pure algorithm
 # ===========================================================================
 def velocity_verlet_step(
@@ -106,26 +130,18 @@ def velocity_verlet_step(
         Potential energy (length N) evaluated at the new positions. Useful
         for energy-conservation diagnostics.
     """
-    x0, y0, z0 = pos
-    vx0, vy0, vz0 = vel
+    # Kick-drift-kick, expressed through the shared primitives:
+    #   half-kick:  v_half = v0 + (dt/2)*a0
+    #   full-drift: x1     = x0 + dt*v_half   == x0 + dt*v0 + (dt^2/2)*a0
+    #   half-kick:  v1     = v_half + (dt/2)*a1 == v0 + (dt/2)*(a0 + a1)
+    # which is exactly the classic velocity-Verlet update.
+    a0, _ = acc_fn(pos)
+    v_half = _kick(vel, a0, 0.5 * dt)
+    new_pos = _drift(pos, v_half, dt)
+    a1, E_pot_end = acc_fn(new_pos)
+    new_vel = _kick(v_half, a1, 0.5 * dt)
 
-    # --- step 1: acceleration at current position ---
-    (ax0, ay0, az0), _ = acc_fn((x0, y0, z0))
-
-    # --- step 2: drift to new position ---
-    x1 = x0 + dt * vx0 + 0.5 * ax0 * dt ** 2
-    y1 = y0 + dt * vy0 + 0.5 * ay0 * dt ** 2
-    z1 = z0 + dt * vz0 + 0.5 * az0 * dt ** 2
-
-    # --- step 3: acceleration at new position ---
-    (ax1, ay1, az1), E_pot_end = acc_fn((x1, y1, z1))
-
-    # --- step 4: kick velocity using the average acceleration ---
-    vx1 = vx0 + 0.5 * (ax0 + ax1) * dt
-    vy1 = vy0 + 0.5 * (ay0 + ay1) * dt
-    vz1 = vz0 + 0.5 * (az0 + az1) * dt
-
-    return (x1, y1, z1), (vx1, vy1, vz1), E_pot_end
+    return new_pos, new_vel, E_pot_end
 
 
 # ===========================================================================
@@ -211,7 +227,6 @@ class _StepContext:
     droplet_radii: np.ndarray
     # optional:
     charge: np.ndarray | None = None
-    state_ids: np.ndarray | None = None
 
 
 def _neutral_accel_fn(
@@ -254,8 +269,7 @@ def _ion_accel_fn(
 
     Sums two contributions:
     1. Droplet solvation force (with ion binding energy).
-    2. Ion-ion partner interaction (pure Coulomb, or Morse+Coulomb if
-       ``cfg.single_charge_ionization_allowed``).
+    2. Ion-ion partner interaction (pure Coulomb).
     """
     x, y, z = pos
     if ctx.charge is None:
@@ -266,7 +280,7 @@ def _ion_accel_fn(
     )
 
     ax_p, ay_p, az_p, E_pot_per_atom = partner_interaction_ion(
-        x, y, z, ctx.mass, ctx.charge, cfg, state_ids=ctx.state_ids,
+        x, y, z, ctx.mass, ctx.charge, cfg,
     )
     ax = ax + ax_p
     ay = ay + ay_p
@@ -315,12 +329,54 @@ def make_neutral_step(
     return step
 
 
+def make_ion_accel_fn(
+    cfg: SimConfig,
+    mass: np.ndarray,
+    droplet_radii: np.ndarray,
+    charge: np.ndarray,
+) -> AccelFn:
+    """Build the bare conservative ion acceleration ``acc_fn``.
+
+    Returns the *position-only* acceleration callable
+    ``(x, y, z) -> ((ax, ay, az), E_pot_per_pair)`` (Coulomb + droplet), with
+    accelerations in Angstrom/ps^2 and ``E_pot`` per pair (length N) in eV. This
+    is the single source of the ion ``acc_fn``: :func:`make_ion_step` binds it
+    into velocity-Verlet, and the ion-stage BAOAB stepper
+    (:func:`i2_helium_md.physics.baoab.make_ion_baoab_step`) consumes it directly
+    for its B/A kicks (CLAUDE.md rule 1 -- no duplicate force assembly).
+
+    Parameters
+    ----------
+    cfg : SimConfig
+    mass : np.ndarray, shape (2N,)
+        Atom masses in kg.
+    droplet_radii : np.ndarray, shape (2N,)
+        Per-atom droplet radius in Angstrom.
+    charge : np.ndarray, shape (2N,)
+        Per-atom integer charge (0 or 1).
+
+    Returns
+    -------
+    acc_fn : callable
+        ``acc_fn((x, y, z)) -> ((ax, ay, az), E_pot_per_pair)``.
+    """
+    ctx = _StepContext(
+        mass=mass,
+        droplet_radii=droplet_radii,
+        charge=charge,
+    )
+
+    def acc_fn(p: Positions) -> tuple[Accelerations, np.ndarray]:
+        return _ion_accel_fn(p, ctx, cfg)
+
+    return acc_fn
+
+
 def make_ion_step(
     cfg: SimConfig,
     mass: np.ndarray,
     droplet_radii: np.ndarray,
     charge: np.ndarray,
-    state_ids: np.ndarray | None = None,
 ) -> Callable[[Positions, Velocities, float], tuple[Positions, Velocities, np.ndarray]]:
     """Build a single-call step function for ion propagation.
 
@@ -333,24 +389,13 @@ def make_ion_step(
         Per-atom droplet radius in Angstrom.
     charge : np.ndarray, shape (2N,)
         Per-atom integer charge (0 or 1).
-    state_ids : np.ndarray, shape (N,), optional
-        Per-molecule I2+ electronic state (0..3). Only used when
-        ``cfg.single_charge_ionization_allowed`` is True.
 
     Returns
     -------
     step : callable
         ``step(pos, vel, dt) -> (new_pos, new_vel, E_pot_per_pair)``
     """
-    ctx = _StepContext(
-        mass=mass,
-        droplet_radii=droplet_radii,
-        charge=charge,
-        state_ids=state_ids,
-    )
-
-    def acc_fn(p: Positions) -> tuple[Accelerations, np.ndarray]:
-        return _ion_accel_fn(p, ctx, cfg)
+    acc_fn = make_ion_accel_fn(cfg, mass, droplet_radii, charge)
 
     def step(pos, vel, dt):
         return velocity_verlet_step(pos, vel, acc_fn, dt)

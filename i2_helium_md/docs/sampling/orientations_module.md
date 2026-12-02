@@ -1,5 +1,7 @@
 # The `orientations.py` module
 
+> Module `i2_helium_md/sampling/orientations.py`. Checked against the code on 2026-11-26.
+
 ## What problem does this file solve?
 
 For each molecule in the ensemble, we need five random scalars at the

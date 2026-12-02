@@ -1,4 +1,4 @@
-"""Tests for i2_helium_md/postprocess/polar_velocity.py."""
+"""Tests for i2_helium_md/postprocess/diagnostics/polar_velocity.py."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from i2_helium_md.physics.constants import U as U_KG
-from i2_helium_md.postprocess.polar_velocity import (
+from i2_helium_md.postprocess.diagnostics.polar_velocity import (
     AnisotropyFit,
     BetaCurve,
     PolarHistogram,
@@ -58,7 +58,9 @@ def _make_ion(
         E_kin_eV=diag_zero,
         E_pot_eV=diag_zero,
         E_dissip_eV=diag_zero,
-        E_mass_attach_defect_eV=diag_zero,
+        E_mass_transfer_eV=diag_zero,
+        E_int_eV=diag_zero,
+        n_shell=diag_zero,
         b_ion_outside=b_outside,
         relative_loss_per_ps=diag_zero,
         number_of_collisions=np.zeros((2 * n, num_steps), dtype=int),
@@ -103,7 +105,7 @@ class TestPolarVelocityHistogram:
             v_max_Aps=20.0,
         )
         # Marginalising over v should equal a 1-D phi histogram.
-        from i2_helium_md.postprocess.energy_balance import phi_histogram
+        from i2_helium_md.postprocess.diagnostics.energy_balance import phi_histogram
         phi_1d = phi_histogram(
             ion, bin_width_rad=2.0 * np.pi / 18, mass_amu=131.0,
         )

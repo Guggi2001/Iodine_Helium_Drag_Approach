@@ -1,4 +1,4 @@
-"""Tests for i2_helium_md/postprocess/velocity_2d.py."""
+"""Tests for i2_helium_md/postprocess/diagnostics/velocity_2d.py."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from i2_helium_md.physics.constants import U as U_KG
-from i2_helium_md.postprocess.velocity_2d import (
+from i2_helium_md.postprocess.diagnostics.velocity_2d import (
     Velocity2DHistogram,
     velocity_density_2d,
 )
@@ -42,7 +42,9 @@ def _make_ion(*, vx, vy, vz, masses_amu, num_steps=4):
         E_kin_eV=diag_zero,
         E_pot_eV=diag_zero,
         E_dissip_eV=diag_zero,
-        E_mass_attach_defect_eV=diag_zero,
+        E_mass_transfer_eV=diag_zero,
+        E_int_eV=diag_zero,
+        n_shell=diag_zero,
         b_ion_outside=np.ones(n, dtype=bool),
         relative_loss_per_ps=diag_zero,
         number_of_collisions=np.zeros((2 * n, num_steps), dtype=int),

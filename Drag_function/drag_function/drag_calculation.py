@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Dict, Optional
+import json
+from pathlib import Path
 
 import numpy as np
 import matplotlib.pyplot as plt
@@ -21,7 +23,9 @@ def reconstruct_R_from_v(v_w, t_w, R0):
     Reconstruct R from smoothed velocity data using Savitzky-Golay filter.
     """
     return (R0 + cumulative_trapezoid(v_w, t_w, initial=0))
-t_exit_9 = 8.5
+t_exit_9 = 6
+
+BASE_PATH_SAVE_RESULTS = C.DRAG_OUTPUT_DIR
 
 test = True
 if test:
@@ -63,7 +67,7 @@ if test:
     R_9_w = R_9[mask_9]
     v_9_1_w = v_9_1[mask_9]
 
-    wl = 4901
+    wl = 2401
     polyorder = 1
     v9_test = savgol_filter(v_9_IMF, window_length=wl, polyorder=polyorder, deriv=0, mode="interp")
 
@@ -176,7 +180,7 @@ M_HELIUM_AMU = 4.002602         # helium atom mass [amu]
 
 # Effective mass (your definition) [amu]
 # meff = m_I + 21*m_He  (no backflow term here; add later if needed)
-N_HE_SHELL = 21
+N_HE_SHELL = 19
 M_EFF_AMU = M_IODINE_AMU + N_HE_SHELL * M_HELIUM_AMU  # [amu]
 
 # Coulomb constant in eV·Å for elementary charges (+1e, +1e)
@@ -302,12 +306,23 @@ def main_calculation(
     R_A: np.ndarray,          # [Å]
     v_A_per_ps: np.ndarray,        # [Å/ps]   (already smoothed velocity in chosen window)
     settings: DragExtractionSettings = DragExtractionSettings(),
+    export: bool = False,     # If True, export fit parameters to JSON and arrays to CSV
+    export_dir: Optional[str] = None,  # Directory to save exported files; defaults to current working directory
+    t_start = None,         # Window for Drag extraction if not given not extracted to JSON File
+    t_end = None,
 ) -> Dict[str, np.ndarray]:
     """
     Compute F_C(t), acceleration a(t) from spline, and F_drag(t).
 
     Returns a dict with arrays (all same length as input t), but note that only
     the trusted interior is meaningful for derivatives and drag law fitting.
+
+    Parameters
+    ----------
+    export : bool, default False
+        If True, export fit results and key arrays to files.
+    export_dir : str or None, default None
+        Directory for exported files. If None, uses current working directory.
     """
     t_ps = np.asarray(t_ps, float)
     R_A = np.asarray(R_A, float)
@@ -340,6 +355,13 @@ def main_calculation(
 
     # --- trusted interior mask ---
     mask = trusted_interior_mask(t_ps, settings)
+
+    # --- prepare fit-friendly vectors from trusted interior (always build these so later branches can rely on them) ---
+    v_f_all = v_spline_Aps[mask]  # [Å/ps]
+    F_f_all = F_drag_amuAps2[mask]  # [amu*Å/ps^2]
+    mask_pos = np.isfinite(v_f_all) & np.isfinite(F_f_all) & (v_f_all > 0.0)
+    v_fit = v_f_all[mask_pos]
+    F_fit = F_f_all[mask_pos]
 
     # --- diagnostics / sanity printouts ---
     # Compute means on trusted interior only
@@ -595,7 +617,112 @@ def main_calculation(
                 plt.legend()
                 plt.tight_layout()
                 plt.show()
+        # ---------------------------------------------------------------------------------------
+        # ---------------------------------------------------------------------------------------
+        #                   A quadratic v^2 fit, set fit_variant=3
+        # ---------------------------------------------------------------------------------------
+        # ---------------------------------------------------------------------------------------
+        elif settings.fit_variant == 3:
+            def drag_model_quad_lin(v, a, c):
+                """F_drag(v) = a * v + c * v**2"""
+                return a * v + c * (v ** 2)
 
+            # Use the pre-built v_fit/F_fit from the trusted interior (positive v)
+            vq = v_fit
+            Fq = F_fit
+
+            if len(vq) < 10:
+                print("Not enough valid samples for linear+quadratic fit (av + c v^2).")
+            else:
+                # Design matrix: columns [v, v^2]
+                A = np.vstack([vq, vq ** 2]).T  # shape (N,2)
+                # Solve least squares for [a, c]
+                params, residuals_sum, rank, svals = np.linalg.lstsq(A, Fq, rcond=None)
+                a_hat, c_hat = map(float, params)
+
+                # Estimate parameter covariance: cov = sigma2 * (A^T A)^{-1}
+                N = len(Fq)
+                dof = max(1, N - 2)
+                # residuals_sum may be empty if N==2; compute residuals directly for robust handling
+                F_pred = A.dot(params)
+                residuals = Fq - F_pred
+                ss_res = float(np.sum(residuals ** 2))
+                ss_tot = float(np.sum((Fq - np.mean(Fq)) ** 2))
+                sigma2 = ss_res / dof
+                try:
+                    ATA_inv = np.linalg.inv(A.T.dot(A))
+                    cov_mat = sigma2 * ATA_inv
+                    a_err = float(np.sqrt(cov_mat[0, 0]))
+                    c_err = float(np.sqrt(cov_mat[1, 1]))
+                except np.linalg.LinAlgError:
+                    a_err = float('nan')
+                    c_err = float('nan')
+
+                r2 = 1.0 - ss_res / ss_tot if ss_tot > 0 else float('nan')
+
+                fit_result = {"a": a_hat, "c": c_hat, "a_err": a_err, "c_err": c_err, "r2": r2}
+
+                print("=== linear+quadratic drag fit (trusted interior) ===")
+                print(f"a     = {a_hat:.6e} ± {a_err:.6e}  [amu/ps]")
+                print(f"c     = {c_hat:.6e} ± {c_err:.6e}  [amu/Å/ps? check units]")
+                print(f"R^2   = {r2:.6f}")
+
+                if settings.show_plots:
+                    v_grid = np.linspace(np.min(vq), np.max(vq), 400)
+                    F_grid = drag_model_quad_lin(v_grid, a_hat, c_hat)
+                    plt.figure(figsize=(8, 5))
+                    plt.scatter(vq, Fq, s=10, alpha=0.6, label="F_drag samples")
+                    plt.plot(v_grid, F_grid, lw=2.0, label=f"fit: F = a v + c v^2, a={a_hat:.3e}, c={c_hat:.3e}")
+                    plt.xlabel("v [Å/ps]")
+                    plt.ylabel("F_drag [amu·Å/ps²]")
+                    plt.title("Drag law fit: a v + c v^2")
+                    plt.grid(True)
+                    plt.legend()
+                    plt.tight_layout()
+                    plt.show()
+
+    # --- Export results if requested ---
+    if export:
+        export_path = Path(export_dir) if export_dir else Path.cwd()
+        export_path.mkdir(parents=True, exist_ok=True)
+
+        # Export fit parameters to JSON
+        fit_params_for_export = {}
+        # include fit results (if any) and add meff_amu from settings
+        if fit_result:
+            fit_params_for_export.update({
+                k: float(v) if isinstance(v, (np.floating, float)) else v
+                for k, v in fit_result.items()
+            })
+
+        # Always include effective mass used for the inertial term
+        try:
+            fit_params_for_export["meff_amu"] = float(settings.meff_amu)
+        except Exception:
+            # fallback: store as-is if conversion fails
+            fit_params_for_export["meff_amu"] = settings.meff_amu
+
+        # Add time boundaries if they are numeric
+        if isinstance(t_start, (int, float, np.integer, np.floating)):
+            fit_params_for_export["t_start"] = float(t_start)
+        if isinstance(t_end, (int, float, np.integer, np.floating)):
+            fit_params_for_export["t_end"] = float(t_end)
+
+        fit_json_path = export_path / "fit_parameters.json"
+        with open(fit_json_path, 'w') as f:
+            json.dump(fit_params_for_export, f, indent=2)
+        print(f"Fit parameters exported to {fit_json_path}")
+
+        # Export v_spline_Aps and F_drag_amuAps2 to CSV
+        export_data = pd.DataFrame({
+            't_ps': t_ps,
+            'v_spline_Aps': v_spline_Aps,
+            'F_drag_amuAps2': F_drag_amuAps2,
+        })
+
+        csv_path = export_path / "drag_data.csv"
+        export_data.to_csv(csv_path, index=False)
+        print(f"Drag data exported to {csv_path}")
 
     return {
         "t_ps": t_ps,                        # [ps]
@@ -623,6 +750,9 @@ def drag_model_tert(v, a, b):
     """F_drag(v) = a*v + b*v^3"""
     return a * v + b * (v ** 3)
 
+def drag_model_quad(v, a, c):
+    return a*v + c*v**2
+
 
 dict9 = io.load_data(C.PATH9A)
 dict18 = io.load_data(C.PATH18A)
@@ -638,14 +768,23 @@ t_9_w = t_9_full[mask_9]
 v_9_w = v_9[mask_9]
 R_9 = dict9["R"]
 R_9_w = R_9[mask_9]
-v_9_SG_orig = savgol_filter(v_9_w, window_length=3901, polyorder=1, deriv=0, mode="interp")
+v_9_SG_orig = savgol_filter(v_9_w, window_length=2401, polyorder=1, deriv=0, mode="interp")
 v_9_SG_varying_wl = savgol_filter(v_9_IMF, window_length=2501, polyorder=1, deriv=0, mode="interp")
 R_recon = reconstruct_R_from_v(2 * v_9_IMF, t_9_w, R0=R_9_w[0])
 
 out = main_calculation(t_9_w, R_9_w, v_9_SG, DragExtractionSettings(case = 9,
-                              truncate_points=500, plot_only_drag_with_fit = True))
+                              truncate_points=500, plot_only_drag_with_fit = True), export = False,
+                        export_dir = BASE_PATH_SAVE_RESULTS + '/9A/power',
+                       t_start = 2.67, t_end = 6)
 out_fit_2 = main_calculation(t_9_w, R_9_w, v_9_SG, DragExtractionSettings(case = 9,
-                              truncate_points=500, fit_variant = 2, plot_only_drag_with_fit = True))
+                              truncate_points=500, fit_variant = 2, plot_only_drag_with_fit = True), export = False,
+                             export_dir =BASE_PATH_SAVE_RESULTS + '/9A/linear_and_cubic',
+                             t_start = 2.67, t_end = 6)
+
+out_fit_3 = main_calculation(t_9_w, R_9_w, v_9_SG, DragExtractionSettings(case = 9,
+                              truncate_points=500, fit_variant = 3, plot_only_drag_with_fit = True), export = True,
+                             export_dir =BASE_PATH_SAVE_RESULTS + '/9A/linear_and_quadratic',
+                             t_start = 2.67, t_end = 6)
 
 
 t18 = dict18["t"]
@@ -659,10 +798,29 @@ wl = 3401
 polyorder = 1
 v_18_SG = savgol_filter(v_18_w, window_length=wl, polyorder=polyorder, deriv=0, mode="interp")
 
+# Create DataFrame with time, cleaned_SG, and IMF cleaned data
+export_data = pd.DataFrame({
+    'time': t_18_w,
+    'cleaned_SG': v_18_SG,
+})
+
+# Export to CSV
+export_data.to_csv('cleaned_data_18.csv', index=False)
+print(f"Data exported to cleaned_data.csv")
+
 out_18 = main_calculation(t_18_w, R_18_w, v_18_SG, DragExtractionSettings(case = 18, truncate_points=500,
-                                                  plot_only_drag_with_fit = True))
+                                                  plot_only_drag_with_fit = True), export = False,
+                             export_dir =  BASE_PATH_SAVE_RESULTS + '/18A/power',
+                          t_start = 4.54, t_end = 8)
 out_18_fit_2 = main_calculation(t_18_w, R_18_w, v_18_SG, DragExtractionSettings(case = 18, truncate_points=500,
-                                 fit_variant = 2, plot_only_drag_with_fit = True))
+                                 fit_variant = 2, plot_only_drag_with_fit = True), export = False,
+                             export_dir = BASE_PATH_SAVE_RESULTS + '/18A/linear_and_cubic',
+                                t_start = 4.54, t_end = 8)
+
+out_18_fit_3 = main_calculation(t_18_w, R_18_w, v_18_SG, DragExtractionSettings(case = 18, truncate_points=500,
+                                 fit_variant = 3, plot_only_drag_with_fit = True), export = True,
+                             export_dir = BASE_PATH_SAVE_RESULTS + '/18A/linear_and_quadratic',
+                                t_start = 4.54, t_end = 8)
 
 a = 3
 
@@ -697,7 +855,26 @@ def compare_drag_two_cases_tert(v_9, F_drag_9, a_9, b_9, v_18, F_drag_18, a_18, 
     plt.plot(v_fit, drag_model_tert(v_fit, a_18, b_18), ls = "--", alpha = 0.4, label=f"Fit_18, a = {a_18:.2f}, b = {b_18:.2f}")
     plt.xlabel("v [Å/ps]")
     plt.ylabel("F_drag [amu*Å/ps²]")
-    plt.title("Comparison of F_drag between 9Å and 18Å cases with av+bv^3")
+    plt.title("Comparison of F_drag between 9Å and 18Å cases with av+bv^2")
+    plt.grid(True)
+    plt.legend()
+    plt.tight_layout()
+    plt.show()
+    
+
+def compare_drag_two_cases_quad(v_9, F_drag_9, a_9, c_9, v_18, F_drag_18, a_18, c_18, v_fit_lims = None):
+    plt.figure(figsize=(8, 5))
+    plt.plot(v_9, F_drag_9, label="F_drag 9Å case")
+    plt.plot(v_18, F_drag_18, label="F_drag 18Å case")
+    if v_fit_lims is not None:
+        v_fit = np.linspace(v_fit_lims[0], v_fit_lims[1], 10000)
+    else:
+        v_fit = np.linspace(np.min(v_18), np.max(v_9), 10000)
+    plt.plot(v_fit, drag_model_quad(v_fit, a_9, c_9), ls = "--", alpha = 0.4, label=f"Fit_9, a = {a_9:.2f}, c = {c_9:.2f}")
+    plt.plot(v_fit, drag_model_quad(v_fit, a_18, c_18), ls = "--", alpha = 0.4, label=f"Fit_18, a = {a_18:.2f}, c = {c_18:.2f}")
+    plt.xlabel("v [Å/ps]")
+    plt.ylabel("F_drag [amu*Å/ps²]")
+    plt.title("Comparison of F_drag between 9Å and 18Å cases with av^2 fit")
     plt.grid(True)
     plt.legend()
     plt.tight_layout()
@@ -712,3 +889,6 @@ compare_drag_two_cases_tert(out_fit_2["v_spline_Aps"], out_fit_2["F_drag_amuAps2
 
 compare_drag_two_cases(out["v_spline_Aps"], out["F_drag_amuAps2"], out["fit_result"]["gamma"], out["fit_result"]["n"],
                        out_18["v_spline_Aps"], out_18["F_drag_amuAps2"], out_18["fit_result"]["gamma"], out_18["fit_result"]["n"], v_fit_lims = (0.5, 15))
+
+compare_drag_two_cases_quad(out_fit_3["v_spline_Aps"], out_fit_3["F_drag_amuAps2"], out_fit_3["fit_result"]["a"], out_fit_3["fit_result"]["c"],
+                       out_18_fit_3["v_spline_Aps"], out_18_fit_3["F_drag_amuAps2"], out_18_fit_3["fit_result"]["a"], out_18_fit_3["fit_result"]["c"], v_fit_lims = (0.5, 15))

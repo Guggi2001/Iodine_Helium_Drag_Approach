@@ -1,5 +1,7 @@
 # **How the potentials work**
 
+> Modules `i2_helium_md/physics/potentials.py` and `i2_helium_md/physics/interactions.py`. Checked against the code on 2026-11-26.
+
 
 
 Time t=0:
@@ -52,9 +54,7 @@ If the laser ionizes me:
 
 &#x20;       (a) droplet\_potential (different binding for ions)
 
-&#x20;       (b) morse\_I2plus\_state\_select(R, my\_state) → strong!
+&#x20;       (b) Coulomb repulsion from the partner I⁺ (pure Coulomb; the MATLAB Morse I₂⁺ curves are not ported)
 
-&#x20;       (c) Coulomb repulsion
-
-&#x20;       (d) He collisions (now with a different cross section)
+&#x20;       (c) legacy runs: He collisions (now with a different cross section); thesis runs: continuous drag, He pickup and evaporation
 

@@ -1,14 +1,17 @@
 # Physics Background
 
+> Modules `i2_helium_md/physics/potentials.py` and `i2_helium_md/physics/interactions.py`. Checked against the code on 2026-11-26.
+
 This document explains the physical model behind the simulation so that the
 code reads as clear physics rather than unmotivated formulas.
 
-> The simulation reproduces a **pump–probe ionization experiment** on iodine
+> The simulation reproduces a **single-pulse ionization experiment** on iodine
 > molecules embedded inside superfluid helium nanodroplets. A laser pulse
 > dissociates and ionizes I₂ inside the droplet; the simulation tracks the
 > resulting atoms/ions as they fly through the helium and eventually escape.
-> Measured velocity distributions of ejected species are compared to the
-> simulation output.
+> Measured velocity distributions, sizes and kinetic energies of the detected
+> species are compared to the simulation output. (Pump–probe is out of scope.)
+> The governing equations of the whole model are in [../physics.md](../physics.md).
 
 ---
 
@@ -44,7 +47,7 @@ thickness — superfluid helium's density profile is smooth, not discontinuous.
 
 ---
 
-### Regime B: chemistry with the partner atom  (`morse_X`, `morse_I2plus_state_select`)
+### Regime B: chemistry with the partner atom  (`morse_X`)
 
 Question: *"What's my other-half iodine doing to me?"*
 
@@ -87,12 +90,13 @@ electronic states. Without it, the neutral MD dynamics do not match the
 He-DFT reference calculations at R₀ = 9 Å. The thesis discusses this fix in
 the context of the "9 Å problem."
 
-#### Ionized I₂⁺: four electronic states
+#### Ionized I₂⁺: four electronic states (not in the code)
 
-The `morse_I2plus_state_select()` function handles a subtle case: after
-ionization, I₂⁺ can end up in any of four low-lying electronic states. Each
-state has its own Morse curve with different D_e, R_e, ω_e. The function
-randomly assigns one state per molecule and uses the right curve.
+The MATLAB code can treat a singly ionised pair: I₂⁺ can end up in any of four
+low-lying electronic states, each with its own Morse curve, and one state is
+drawn per molecule. The Python port had this as `morse_I2plus_state_select`;
+handover P5 removed it, because no run uses it (the code is in tag
+thesis-final). For reference, the four states:
 
 | State ID | D_e (eV) | R_e (Å) | IP_rel (eV) |
 |---|---|---|---|
@@ -103,12 +107,12 @@ randomly assigns one state per molecule and uses the right curve.
 
 Baseline IP₀ = 9.36 eV (lowest ionization potential of I₂).
 
-> **Important — when these Morse I₂⁺ curves are actually used:** *not* for the
-> standard I⁺–I⁺ case. See §2 below.
+> **Important:** these curves were never used for the I⁺–I⁺ case of every
+> run. See §2 below.
 
 ---
 
-### Regime C: Coulomb repulsion  (added inline in `add_partner_interaction_ion`)
+### Regime C: Coulomb repulsion  (`ion_interaction_potential`)
 
 Question: *"Are we both charged? If so, how hard do we repel?"*
 
@@ -136,10 +140,10 @@ It uses pure Coulomb:
 U = E_coulomb_scale * q1 * q2 * 14.4 / r;   % ion_interaction_potential.m
 ```
 
-The Morse I₂⁺ state-select code path is only triggered when
-`single_charge_ionization_allowed = True` **and** exactly one atom of the pair
-is ionized (i.e. the I–I⁺ asymmetric case). In the standard double-ionization
-scenario used for the HeDFT comparison, the Morse I₂⁺ curves remain inactive.
+In the MATLAB code the Morse I₂⁺ curves enter only when single ionisation is
+switched on **and** exactly one atom of the pair is ionised (the asymmetric
+I–I⁺ case). In the double-ionisation scenario of every run they are inactive,
+and the Python port keeps only the pure Coulomb term.
 
 ### Why pure Coulomb is defensible for I⁺–I⁺
 
@@ -171,8 +175,9 @@ This is an open research problem. If you ever want to:
 - Model vibrationally-excited bound ion states
 - Investigate recombination near R ≈ 9 Å
 
-…then the Morse I₂⁺ state-select code **is** the right tool. It's been ported
-and tested in Step 4; enabling it is a one-line config change.
+…then the Morse I₂⁺ curves are the right tool. Their port is in tag
+thesis-final (removed in handover P5); restoring it means a new option, a
+test and explicit approval (out of the current scope).
 
 ---
 
@@ -183,7 +188,7 @@ and tested in Step 4; enabling it is a one-line config change.
 | Neutral I–I (short r)  | `morse_X(r, cfg)`  | Chemistry only, no Coulomb |
 | Neutral I–I (long r)  | `morse_X` asymptote  | V → D_e, no long-range force |
 | I⁺–I⁺ (standard)  | pure Coulomb `14.4/r`  | No chemistry, scaled by `E_coulomb_scale` |
-| I–I⁺ (if `single_charge_ionization_allowed`)  | Coulomb + `morse_I2plus_state_select`  | Chemistry + Coulomb mix |
+| I–I⁺ (MATLAB only; not ported)  | Coulomb + Morse I₂⁺  | Chemistry + Coulomb mix |
 | Atom in droplet field  | `droplet_potential`  | Solvation, independent of partner |
 
 ---
@@ -217,16 +222,19 @@ t ≈ 50–200 ps, approaching droplet surface
 
 --- if simulation includes ionization ---
 
-t = t_ionize, ionization event (handled by Step 11 `ion_propagation`)
+t = t_ionize, ionization event (simulation/ion.py, run_ion_propagation)
   - Neutral becomes I⁺
   - Forces: droplet_potential with different binding energy for ions
             Coulomb repulsion 14.4/R (no more Morse)
-            He collisions with different (larger) cross section
-            Possible He attachment ("snowball") if enabled
+            legacy runs: He collisions with a larger, v-dependent cross
+              section and He attachment
+            thesis runs: continuous drag, He pickup and evaporation of the
+              I⁺Heₙ complex (../physics.md §3–§4)
 
-t ≈ 200 ps, escape
-  - Atom/ion leaves droplet with some final velocity
-  - This final velocity is what the VMI experiment measures
+t ≈ 200–500 ps, escape
+  - Ion leaves the droplet with some final velocity
+  - Thesis runs continue the evaporation to the detector (8.53 µs)
+  - The final velocity / size / KE is what the experiment measures
 ```
 
 ---

@@ -24,7 +24,9 @@ from ..config import SimConfig
 from ..physics.constants import EV, HC, MASS_I_AMU, U, droplet_radius_bulk_angstrom
 from ..physics.interactions import partner_interaction_neutral
 from ..physics.potentials import droplet_potential
-from ..sampling.droplet_sizes import sample_droplet_sizes
+from ..sampling.droplet_sizes import (
+    sample_droplet_sizes,
+)
 from ..sampling.orientations import sample_orientations
 from ..sampling.radial_positions import sample_radial_positions
 from .checkpoint import NeutralCheckpoint, _NEUTRAL_SCHEMA_VERSION
@@ -68,11 +70,12 @@ def build_initial_state(
 
     N = cfg.num_molecules
 
-    # 1. Sample droplet sizes -> per-molecule droplet count.
+    # 1. Sample droplet sizes -> per-molecule droplet count: a fixed N, or
+    #    the post-pickup chain of the source distribution.
     if cfg.use_single_droplet_size:
         droplet_counts = np.full(N, cfg.single_droplet_size, dtype=float)
     else:
-        droplet_counts = sample_droplet_sizes(cfg, mode="post_pickup", rng=rng)
+        droplet_counts = sample_droplet_sizes(cfg, rng=rng)
 
     # 2. Convert N -> droplet radius (Angstrom). Bulk-density formula.
     droplet_radii_per_molecule = droplet_radius_bulk_angstrom(droplet_counts)
@@ -83,6 +86,13 @@ def build_initial_state(
         droplet_radii=droplet_radii_per_molecule,
         rng=rng,
     )
+    # MATLAB vmi_sim_3d_neutral_propa_HeDFT_mimic.m:209-211 -- the
+    # HeDFT-comparison inputs pin every molecule centre to the droplet centre.
+    # We still SAMPLE r0 above (consuming the RNG identically) and zero it
+    # afterward, so every subsequent draw (orientations, velocities) is
+    # byte-identical -- only the r0 value changes.
+    if cfg.single_initial_position:
+        r0 = np.zeros_like(r0)
 
     # 4. Orientation angles + bond length.
     orient = sample_orientations(
@@ -114,8 +124,6 @@ def build_initial_state(
         mean_v_a_per_ps = (
             np.sqrt((E_initial_J - cfg.E_diss_eV * EV) / mass_kg) / 100.0
         )
-    if cfg.effusive_dynamics:
-        fwhm_v_a_per_ps = 0.0
 
     v0 = rng.standard_normal(N) * fwhm_v_a_per_ps + mean_v_a_per_ps
     if cfg.single_pulse:

@@ -1,4 +1,4 @@
-"""Tests for i2_helium_md/postprocess/compare_trajectories.py."""
+"""Tests for i2_helium_md/postprocess/diagnostics/compare_trajectories.py."""
 
 from __future__ import annotations
 
@@ -7,19 +7,21 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from i2_helium_md import tddft_reference_path
 from i2_helium_md.simulation.checkpoint import IonCheckpoint
-from i2_helium_md.postprocess.compare_trajectories import (
+from i2_helium_md.postprocess.diagnostics.compare_trajectories import (
     TrajectoryComparison,
     compare_distance,
+    compare_speed_to_reference,
     compare_velocity_magnitude,
 )
-from i2_helium_md.postprocess.hedft_loader import HedftTrajectory
+from i2_helium_md.postprocess.references.hedft_loader import HedftTrajectory
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 RUN_DIR = PROJECT_ROOT / "data" / "runs" / "9A_hedft_comparison"
 ION_NPZ = RUN_DIR / "ion.npz"
-REF_9A = PROJECT_ROOT / "data" / "reference" / "9A_All_Data.csv"
+REF_9A = tddft_reference_path("9A")
 
 
 # ===========================================================================
@@ -84,7 +86,9 @@ def _make_ion_with_distance(
         E_kin_eV=diag_zero,
         E_pot_eV=diag_zero,
         E_dissip_eV=diag_zero,
-        E_mass_attach_defect_eV=diag_zero,
+        E_mass_transfer_eV=diag_zero,
+        E_int_eV=diag_zero,
+        n_shell=diag_zero,
         b_ion_outside=np.zeros(n, dtype=bool),
         relative_loss_per_ps=diag_zero,
         number_of_collisions=np.zeros((2 * n, t_steps), dtype=int),
@@ -110,7 +114,10 @@ def _make_hedft(
         v2_z_Aps=z,
         v1_x_Aps=z,
         v2_x_Aps=z,
+        v1_y_Aps=z,
+        v2_y_Aps=z,
         distance_A=z if distance is None else np.asarray(distance, float),
+        x1_A=z, x2_A=z, y1_A=z, y2_A=z, z1_A=z, z2_A=z,
         droplet_radius_A=9.0,
         source_path=Path("synthetic"),
     )
@@ -269,6 +276,204 @@ class TestCompareVelocityMagnitude:
 
 
 # ===========================================================================
+# Windowing (Calibration in-window scoring)
+# ===========================================================================
+class TestWindow:
+    def test_none_is_bit_identical_to_default(self):
+        """window=None must reproduce the whole-overlap path exactly."""
+        t = np.linspace(0.0, 10.0, 101)
+        r_hedft = 9.0 + 0.5 * t
+        r_md = r_hedft + 0.2 * np.sin(t)
+        ion = _make_ion_with_distance(t_md=t, distance=r_md)
+        hedft = _make_hedft(t_ps=t, distance=r_hedft)
+
+        base = compare_distance(ion, hedft)
+        explicit_none = compare_distance(ion, hedft, window=None)
+
+        assert explicit_none.rmse == base.rmse
+        assert explicit_none.mean_ratio == base.mean_ratio
+        assert explicit_none.num_overlap_points == base.num_overlap_points
+        assert explicit_none.overlap_t_min_ps == base.overlap_t_min_ps
+        assert explicit_none.overlap_t_max_ps == base.overlap_t_max_ps
+
+    def test_window_restricts_scored_samples(self):
+        """A window must drop out-of-window samples from the scored RMSE.
+
+        Construct a distance series that matches the reference exactly inside
+        [3, 7] but is offset by +5 angstrom outside it. The whole-overlap RMSE
+        is dominated by the offset region; the windowed RMSE is ~0.
+        """
+        t = np.linspace(0.0, 10.0, 101)
+        r_hedft = np.full_like(t, 9.0)
+        r_md = r_hedft.copy()
+        outside = (t < 3.0) | (t > 7.0)
+        r_md[outside] += 5.0
+        ion = _make_ion_with_distance(t_md=t, distance=r_md)
+        hedft = _make_hedft(t_ps=t, distance=r_hedft)
+
+        full = compare_distance(ion, hedft)
+        windowed = compare_distance(ion, hedft, window=(3.0, 7.0))
+
+        assert full.rmse > 1.0  # dominated by the out-of-window offset
+        assert windowed.rmse == pytest.approx(0.0, abs=1e-12)
+        # The scored bounds collapse to the window.
+        assert windowed.overlap_t_min_ps == pytest.approx(3.0)
+        assert windowed.overlap_t_max_ps == pytest.approx(7.0)
+        assert windowed.num_overlap_points < full.num_overlap_points
+        assert np.all(windowed.t_overlap_ps >= 3.0)
+        assert np.all(windowed.t_overlap_ps <= 7.0)
+
+    def test_window_applies_to_velocity(self):
+        """Windowing flows through compare_velocity_magnitude identically."""
+        t = np.linspace(0.0, 10.0, 101)
+        v_ref = np.full_like(t, 0.5)
+        ion = _make_ion_with_distance(
+            t_md=t, distance=np.full_like(t, 9.0),
+            speed_i1=0.5, speed_i2=0.5,
+        )
+        hedft = _make_hedft(t_ps=t, v1_mag=v_ref, v2_mag=v_ref)
+
+        windowed = compare_velocity_magnitude(
+            ion, hedft, atom="I1", window=(2.67, 8.5)
+        )
+        assert windowed.rmse == pytest.approx(0.0, abs=1e-12)
+        assert windowed.overlap_t_min_ps == pytest.approx(2.67)
+        assert windowed.overlap_t_max_ps == pytest.approx(8.5)
+
+    def test_window_intersects_with_available_overlap(self):
+        """A window wider than the data clamps to the available overlap."""
+        t_md = np.linspace(0.0, 5.0, 51)
+        t_hedft = np.linspace(0.0, 5.0, 51)
+        r = np.full_like(t_md, 9.0)
+        ion = _make_ion_with_distance(t_md=t_md, distance=r)
+        hedft = _make_hedft(t_ps=t_hedft, distance=np.full_like(t_hedft, 9.0))
+
+        windowed = compare_distance(ion, hedft, window=(-1.0, 100.0))
+        full = compare_distance(ion, hedft)
+        assert windowed.overlap_t_min_ps == full.overlap_t_min_ps
+        assert windowed.overlap_t_max_ps == full.overlap_t_max_ps
+        assert windowed.num_overlap_points == full.num_overlap_points
+
+    def test_too_narrow_window_raises(self):
+        """A window admitting <2 samples raises the existing overlap error."""
+        t = np.linspace(0.0, 10.0, 11)  # samples at integer ps
+        ion = _make_ion_with_distance(t_md=t, distance=np.full_like(t, 9.0))
+        hedft = _make_hedft(t_ps=t, distance=np.full_like(t, 9.0))
+        # Window [4.1, 4.9] contains no HeDFT sample.
+        with pytest.raises(ValueError, match="do not overlap"):
+            compare_distance(ion, hedft, window=(4.1, 4.9))
+
+
+# ===========================================================================
+# Speed-vs-arbitrary-reference (Calibration same-smoothed consistency comparison)
+# ===========================================================================
+class TestCompareSpeedToReference:
+    """compare_speed_to_reference scores MD |v1|/|v2| against any speed curve.
+
+    Used by the calibration same-smoothed comparison to score MD |v2| against the
+    CEEMDAN+SG-denoised |v2| reference (which is a 2-column CSV, not a full
+    HedftTrajectory).
+    """
+
+    def test_exact_recovery_against_matching_series(self):
+        t = np.linspace(0.0, 1.0, 11)
+        ion = _make_ion_with_distance(
+            t_md=t, distance=np.full_like(t, 9.0),
+            speed_i1=0.3, speed_i2=0.7,
+        )
+        ref = np.full_like(t, 0.7)
+        result = compare_speed_to_reference(
+            ion, atom="I2", t_ref_ps=t, ref_speed_Aps=ref
+        )
+        assert isinstance(result, TrajectoryComparison)
+        assert result.quantity == "v2_magnitude_Aps"
+        assert result.rmse == pytest.approx(0.0, abs=1e-12)
+        assert result.mean_ratio == pytest.approx(1.0, abs=1e-12)
+
+    def test_atom_selection(self):
+        """I1 -> speed 0.3 series; I2 -> speed 0.7 series; quantities differ."""
+        t = np.linspace(0.0, 1.0, 11)
+        ion = _make_ion_with_distance(
+            t_md=t, distance=np.full_like(t, 9.0),
+            num_molecules=4, speed_i1=0.3, speed_i2=0.7,
+        )
+        r1 = compare_speed_to_reference(
+            ion, atom="I1", t_ref_ps=t, ref_speed_Aps=np.full_like(t, 0.3)
+        )
+        r2 = compare_speed_to_reference(
+            ion, atom="I2", t_ref_ps=t, ref_speed_Aps=np.full_like(t, 0.7)
+        )
+        assert r1.quantity == "v1_magnitude_Aps"
+        assert r2.quantity == "v2_magnitude_Aps"
+        assert r1.rmse == pytest.approx(0.0, abs=1e-12)
+        assert r2.rmse == pytest.approx(0.0, abs=1e-12)
+
+    def test_known_constant_offset(self):
+        t = np.linspace(0.0, 1.0, 21)
+        ion = _make_ion_with_distance(
+            t_md=t, distance=np.full_like(t, 9.0), speed_i2=0.7,
+        )
+        ref = np.full_like(t, 0.7 - 0.2)  # MD is 0.2 A/ps above reference
+        result = compare_speed_to_reference(
+            ion, atom="I2", t_ref_ps=t, ref_speed_Aps=ref
+        )
+        assert result.rmse == pytest.approx(0.2, abs=1e-12)
+
+    def test_window_restricts_scoring(self):
+        t = np.linspace(0.0, 10.0, 101)
+        ion = _make_ion_with_distance(
+            t_md=t, distance=np.full_like(t, 9.0), speed_i2=0.5,
+        )
+        ref = np.full_like(t, 0.5)
+        outside = (t < 3.0) | (t > 7.0)
+        ref[outside] += 5.0  # only matches MD inside [3, 7]
+        full = compare_speed_to_reference(
+            ion, atom="I2", t_ref_ps=t, ref_speed_Aps=ref
+        )
+        windowed = compare_speed_to_reference(
+            ion, atom="I2", t_ref_ps=t, ref_speed_Aps=ref, window=(3.0, 7.0)
+        )
+        assert full.rmse > 1.0
+        assert windowed.rmse == pytest.approx(0.0, abs=1e-12)
+        assert windowed.overlap_t_min_ps == pytest.approx(3.0)
+        assert windowed.overlap_t_max_ps == pytest.approx(7.0)
+
+    def test_reference_window_subset_of_md(self):
+        """Reference covering only [2.67, 6.0] (like the cleaned 9A data) while
+        the MD run spans [0, 20] scores on the reference's own extent."""
+        t_md = np.linspace(0.0, 20.0, 2001)
+        ion = _make_ion_with_distance(
+            t_md=t_md, distance=np.full_like(t_md, 9.0), speed_i2=0.7,
+        )
+        t_ref = np.linspace(2.67, 6.0, 334)
+        ref = np.full_like(t_ref, 0.7)
+        result = compare_speed_to_reference(
+            ion, atom="I2", t_ref_ps=t_ref, ref_speed_Aps=ref
+        )
+        assert result.overlap_t_min_ps == pytest.approx(2.67)
+        assert result.overlap_t_max_ps == pytest.approx(6.0)
+        assert result.rmse == pytest.approx(0.0, abs=1e-12)
+
+    def test_invalid_atom_raises(self):
+        t = np.linspace(0.0, 1.0, 11)
+        ion = _make_ion_with_distance(t_md=t, distance=np.full_like(t, 9.0))
+        with pytest.raises(ValueError, match="atom must be"):
+            compare_speed_to_reference(
+                ion, atom="I3",  # type: ignore[arg-type]
+                t_ref_ps=t, ref_speed_Aps=t,
+            )
+
+    def test_mismatched_reference_shapes_raise(self):
+        t = np.linspace(0.0, 1.0, 11)
+        ion = _make_ion_with_distance(t_md=t, distance=np.full_like(t, 9.0))
+        with pytest.raises(ValueError, match="equal length"):
+            compare_speed_to_reference(
+                ion, atom="I2",
+                t_ref_ps=t, ref_speed_Aps=np.linspace(0.0, 1.0, 5),
+            )
+
+
+# ===========================================================================
 # End-to-end smoke test with real reference + real run (gated)
 # ===========================================================================
 @pytest.mark.skipif(
@@ -278,7 +483,7 @@ class TestCompareVelocityMagnitude:
 class TestEndToEndReal:
     def test_compare_real_ion_against_9A_reference(self):
         from i2_helium_md.simulation.run_directory import RunDirectory
-        from i2_helium_md.postprocess.hedft_loader import load_hedft_trajectory
+        from i2_helium_md.postprocess.references.hedft_loader import load_hedft_trajectory
 
         ion = RunDirectory(RUN_DIR).load_ion()
         hedft = load_hedft_trajectory(REF_9A)

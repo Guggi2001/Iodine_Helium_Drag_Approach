@@ -15,22 +15,6 @@ Replaces the initialization block of ``vmi_sim_3d_ion_propa.m``
 (lines ~127-294) for the **single-pulse, no-effusive, no-additional-
 charges** scope of the project.
 
-Out of scope
-------------
-The legacy MATLAB code supports many features that are unused in our
-two production input scripts (``single_pulse_N2000.m`` and
-``single_pulse_droplet_distribution.m``). When the cfg has any of the
-following set, this builder raises ``NotImplementedError`` rather
-than silently producing wrong physics:
-
-- ``effusive_dynamics = True``
-- ``single_charge_ionization_allowed = True``
-- ``additional_droplet_charges > 0``
-- ``highly_charged_iodine = True``
-
-The check fires here (at build time) so an unsupported run fails
-loudly with a clear message before any expensive ion stepping.
-
 Bug fixes vs. legacy MATLAB
 ---------------------------
 The legacy ``vmi_sim_3d_ion_propa.m`` has two **t=0 bookkeeping bugs**
@@ -56,10 +40,19 @@ from __future__ import annotations
 import numpy as np
 
 from ..config import SimConfig
-from ..physics.constants import EV, U
+from ..physics.constants import EV, MASS_HE_AMU, MASS_I_ION_AMU, U
+from ..physics.dissociation_ladder import LADDER_PICTURE, resolve_ladder
+from ..physics.helium_density import rho_he_ratio
 from ..physics.interactions import partner_interaction_ion
+from ..physics.internal_energy_budget import e_int_onset_eV, sigma_partition_factor
 from ..physics.potentials import droplet_potential
-from .checkpoint import IonCheckpoint, NeutralCheckpoint, _ION_SCHEMA_VERSION
+from ..physics.shell_schedule import ANCHOR_N_START, complex_mass_amu
+from ..physics.solvation_cooling import e_bind_pair_eV
+from .checkpoint import (
+    IonCheckpoint,
+    NeutralCheckpoint,
+    _ION_SCHEMA_VERSION,
+)
 
 
 # ===========================================================================
@@ -115,9 +108,6 @@ def build_initial_ion_state(
     ValueError
         If shapes don't match or num_steps_ion < 1.
     """
-    # 1. Scope checks: refuse to run with unsupported features.
-    _check_scope(cfg)
-
     if num_steps_ion < 1:
         raise ValueError(f"num_steps_ion must be >= 1, got {num_steps_ion}")
 
@@ -150,11 +140,66 @@ def build_initial_ion_state(
     vz0 = neutral_ckpt.velocities_z[:, start_id].copy()
 
     # 4. Inherit static per-atom data from the neutral checkpoint.
-    mass_kg_initial = neutral_ckpt.mass_kg.copy()
+    if cfg.drag_coefficients is not None and cfg.mass_scenario == "fixed":
+        # Drag fixed-scenario integrates at the drag law's extraction mass
+        # m_eff, NOT the inherited neutral ~127 amu (bare I+). The linear_cubic
+        # law was fit under m_eff (~203 amu, ~19 He), and
+        # the mass pairing of docs/calibration.md (guards) makes `fixed` the *only*
+        # self-consistent pairing -- it must run at m_eff or the calibrated law
+        # is applied at the wrong inertia. Uniform fill over all 2N ions. We
+        # read `mass_initial_amu` (the field whose purpose is "ion-stage initial
+        # mass", §2.8); at calibration it equals `m_eff_amu`, but reading it keeps the
+        # field semantics clean for mass-dynamics (where the two diverge). Do NOT
+        # "restore" the inherited neutral mass here -- the override is the fix.
+        mass_kg_initial = np.full(two_N, cfg.mass_initial_amu * U)
+    elif cfg.mass_scenario == "biphasic":
+        # The production generative biphasic path starts at the full first shell
+        # n0 = 21; the pickup / evaporation channels evolve n from there. NOT m_eff (= the n=19
+        # mid-window mass) and NOT the inherited bare-I+ neutral mass -- the
+        # onset shell count is the physical start. Biphasic is gated on the
+        # scenario alone: it is a drag-path scenario by contract, enforced
+        # upstream by config.check_biphasic_config + ion._check_scope_ion_driver
+        # (a bundle-less biphasic cfg never reaches a propagation loop); the
+        # biphasic column-0 seeds (S2 onset + E_pot binding fold) live below
+        # with the other column-0 physics.
+        if cfg.initial_shell_model == "density_tied":
+            # The initial-shell dressing arm (H.3b revived): dress each ion's t0 shell
+            # by the local He availability at its birth position,
+            # n_0i = round(n* * rho_hat(d_birth,i)), through the SAME
+            # erf-complement surface the drag/pickup/cooling gates share --
+            # zero new free parameters. A first-order occupancy statement:
+            # under-dressed ions may re-fill via the live pickup channel.
+            # density_tied is biphasic-only (config.check_initial_shell_config).
+            from .ion import drag_gate_steepness  # local: ion.py imports us
+
+            depth_birth_angstrom = (
+                np.sqrt(x0 ** 2 + y0 ** 2 + z0 ** 2)
+                - neutral_ckpt.droplet_radii
+            )
+            n0_initial = np.rint(
+                ANCHOR_N_START
+                * rho_he_ratio(
+                    depth_birth_angstrom, steepness=drag_gate_steepness(cfg)
+                )
+            )
+            mass_kg_initial = complex_mass_amu(n0_initial) * U
+        elif cfg.initial_shell_model == "bare":
+            # THESIS_FINAL_GOALS.md G8 (tag thesis-final): born with no shell, n_0 = 0 for every
+            # ion (bare I+ mass); dressed only by the live pickup channel. The
+            # guard pairs it with the E0-dressing p-law sigma_proportional law, so the onset
+            # below is Sigma(0)/Sigma(n*) = 0 -> E_int(0) = 0.
+            n0_initial = np.zeros(two_N)
+            mass_kg_initial = complex_mass_amu(n0_initial) * U
+        else:
+            n0_initial = ANCHOR_N_START
+            mass_kg_initial = np.full(
+                two_N, complex_mass_amu(ANCHOR_N_START) * U
+            )
+    else:
+        mass_kg_initial = neutral_ckpt.mass_kg.copy()
     droplet_radii_angstrom = neutral_ckpt.droplet_radii.copy()
 
-    # 5. Charges: all +1, since single_charge_ionization_allowed=False
-    #    (verified above by _check_scope).
+    # 5. Charges: all +1 (the doubly-ionized I+ + I+ pair).
     charge = np.ones(two_N, dtype=float)
 
     # 6. Compute t=0 energies. These are the "fixed" formulas (see
@@ -189,7 +234,12 @@ def build_initial_ion_state(
     E_kin_eV = np.zeros((two_N, T))
     E_pot_eV = np.zeros((two_N, T))
     E_dissip_eV = np.zeros((two_N, T))
-    E_mass_attach_defect_eV = np.zeros((two_N, T))
+    E_mass_transfer_eV = np.zeros((two_N, T))
+    # Production internal-energy reservoir (schema v7). All-zero at allocation;
+    # it stays zero on the fixed path and is filled by
+    # the biphasic generative driver via the S1/S2/K1/K2 budget.
+    E_int_eV = np.zeros((two_N, T))
+    n_shell = np.zeros((two_N, T))
     relative_loss_per_ps = np.zeros((two_N, T))
     number_of_collisions = np.zeros((two_N, T), dtype=int)
     mass_history_kg = np.zeros((two_N, T))
@@ -203,9 +253,64 @@ def build_initial_ion_state(
 
     E_kin_eV[:, 0] = E_kin_t0
     E_pot_eV[:, 0] = E_pot_t0
-    # E_dissip, E_mass_attach_defect, relative_loss, n_collisions all
+    # E_dissip, E_mass_transfer, relative_loss, n_collisions all
     # start at 0 (already zeros).
     mass_history_kg[:, 0] = mass_kg_initial
+    # Per-atom He-shell count at t=0, from the initial mass via the same
+    # rule the driver writer and the v5->v6 load shim use.
+    n_shell[:, 0] = np.rint(
+        (mass_kg_initial / U - MASS_I_ION_AMU) / MASS_HE_AMU
+    )
+    # Biphasic column-0 seeds (grouped; generative pre-step review fix -- one block owns the
+    # scenario's t0 physics beyond the shared mass init above):
+    # * E_pot binding fold: fold E_bind^pair(n) = -Sigma(n) into E_pot so the
+    #   5-term invariant closes when the pickup/evaporation channels shift the
+    #   rung ladder (a shed adds +D_0(n), a pickup removes -D_0(n+1) -- exactly
+    #   the docs/physics.md §4 "E_pot += D_0 / -= D_0" bookings). Seeded at the t0 shell
+    #   n_0 (21 under the `full` arm; per-ion dressed under the `density_tied` shell dressing)
+    #   so the offset is consistent from column 0; the electrostriction marginal stays
+    #   the untracked "A8 -> bath" collective term. The driver re-applies the
+    #   fold each step from the genuine n_shell state (solvation_cooling.
+    #   e_bind_pair_eV; docs/physics.md §4).
+    # * S2 onset: deposit E_int(0) = f_int * E_avail^ion once at t0 (docs/physics.md §4).
+    #   Only S1/K1/K2 modify E_int thereafter. f_int is required non-None under
+    #   biphasic (config.check_biphasic_config), so it is set here by construction.
+    if cfg.mass_scenario == "biphasic":
+        # Ladder config surface: the t0 fold rides the same resolved ladder as the
+        # driver/stages (fail-loud on a tabulated selector without a table).
+        # The initial-shell dressing arm: the fold is seeded at the ion's actual t0 shell --
+        # n0_initial is the scalar ANCHOR_N_START under the `full` arm
+        # (byte-identical to the delivered call) or the per-ion dressed
+        # array under `density_tied` / all-zero under `bare` (e_bind_pair_eV
+        # is vectorised).
+        E_pot_eV[:, 0] += e_bind_pair_eV(
+            n0_initial,
+            picture=LADDER_PICTURE,
+            kappa=cfg.ladder_steepness,
+            ladder=resolve_ladder(
+                cfg.dissociation_ladder, cfg.tabulated_ladder_rungs_eV
+            ),
+        )
+        # S2 onset E_int(0) = f_int * E_avail, then the E0-dressing p-law dressing
+        # coupling (Sigma(n0)/Sigma(n*))^p. Under the byte-inert "constant" arm
+        # the factor is exactly 1.0 (the delivered per-ion onset, unchanged);
+        # under "sigma_proportional" the onset rides the same per-ion t0 shell
+        # n0_initial and resolved ladder as the E_pot binding fold above, so
+        # under-dressed births get less onset. Inert at n0 = n* regardless of
+        # law (factor 1) -- a no-op without the shell-dressing dressing axis.
+        onset = e_int_onset_eV(
+            f_int=cfg.internal_energy_partition_fraction,
+            e_avail_eV=cfg.coulomb_available_eV,
+        )
+        E_int_eV[:, 0] = onset * sigma_partition_factor(
+            n0_initial,
+            law=cfg.internal_energy_partition_law,
+            picture=LADDER_PICTURE,
+            kappa=cfg.ladder_steepness,
+            ladder=resolve_ladder(
+                cfg.dissociation_ladder, cfg.tabulated_ladder_rungs_eV
+            ),
+        )
 
     # 8. Static finals -- placeholder, the driver fills these at end.
     positions_final_x = np.zeros(two_N)
@@ -219,6 +324,13 @@ def build_initial_ion_state(
 
     # 9. Time axis: dt_ion * t_index, filled in by driver. Initialize to zeros.
     time_ps = np.zeros(T)
+
+    # 10. Production (C) per-ion fields of schema v8: the no-channel sentinels
+    #     (-1, NaN) and a zero strip counter. The CE mixture and the exit
+    #     strip were removed in handover P5; the fields stay in the schema.
+    ce_channel = np.full(two_N, -1, dtype=int)
+    ce_E_m_eV = np.full(two_N, np.nan, dtype=float)
+    ce_strip_count = np.zeros(two_N, dtype=int)
 
     return IonCheckpoint(
         num_molecules=N,
@@ -242,11 +354,17 @@ def build_initial_ion_state(
         E_kin_eV=E_kin_eV,
         E_pot_eV=E_pot_eV,
         E_dissip_eV=E_dissip_eV,
-        E_mass_attach_defect_eV=E_mass_attach_defect_eV,
+        E_mass_transfer_eV=E_mass_transfer_eV,
+        E_int_eV=E_int_eV,
+        n_shell=n_shell,
         b_ion_outside=b_ion_outside,
         relative_loss_per_ps=relative_loss_per_ps,
         number_of_collisions=number_of_collisions,
         temperature_diagnostic=temperature_diagnostic,
+        ce_channel=ce_channel,
+        ce_E_m_eV=ce_E_m_eV,
+        ce_strip_count=ce_strip_count,
+        mass_scenario=cfg.mass_scenario,
         schema_version=_ION_SCHEMA_VERSION,
     )
 
@@ -254,31 +372,6 @@ def build_initial_ion_state(
 # ===========================================================================
 # Internal helpers
 # ===========================================================================
-def _check_scope(cfg: SimConfig) -> None:
-    """Refuse to build an ion state for cfg flags we don't support."""
-    unsupported = []
-    if cfg.effusive_dynamics:
-        unsupported.append("effusive_dynamics")
-    if cfg.single_charge_ionization_allowed:
-        unsupported.append("single_charge_ionization_allowed")
-    if cfg.additional_droplet_charges > 0:
-        unsupported.append(
-            f"additional_droplet_charges={cfg.additional_droplet_charges} (must be 0)"
-        )
-    if cfg.highly_charged_iodine:
-        unsupported.append("highly_charged_iodine")
-
-    if unsupported:
-        raise NotImplementedError(
-            "ion stage does not yet support: "
-            + ", ".join(unsupported)
-            + ". The two production input scripts (single_pulse_N2000.m and "
-            "single_pulse_droplet_distribution.m) leave all of these at "
-            "their default disabled values. To re-enable, see the design "
-            "discussion in migration_log.md."
-        )
-
-
 def _compute_E_kin_per_atom(
     mass_kg: np.ndarray,
     vx: np.ndarray,

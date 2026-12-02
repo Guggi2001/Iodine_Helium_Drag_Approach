@@ -93,6 +93,74 @@ MASS_I_AMU: float = 127.0                   # u           -- iodine atomic mass
 
 
 # ---------------------------------------------------------------------------
+# Helium / iodine-ion masses for the anchored-schedule He-shell schedule
+#
+# These two values are the mass reference for the drag-port anchored
+# kinematic schedule (TIER1A_IMPLEMENTATION_PLAN.md §2, §10 (tag thesis-final)). The complex mass
+# at shell count n is ``MASS_I_ION_AMU + n * MASS_HE_AMU``.
+#
+# MASS_I_ION_AMU is intentionally 126.90, NOT the rounded ``MASS_I_AMU = 127.0``
+# used by the neutral / ion MD. The anchored-schedule §10 golden oracle (pre-shed masses
+# 210.955 ... 182.936, kick factors, the 1.1532 telescoping invariant) is
+# authored at this precision; 127.0 would shift the absolute shell masses by
+# ~0.1 amu and break the oracle. Keep both: 127.0 stays the MD iodine mass,
+# 126.90 is the shell-schedule reference. Do not "unify" them.
+# ---------------------------------------------------------------------------
+MASS_HE_AMU: float = 4.0026                 # u           -- helium atomic mass
+MASS_I_ION_AMU: float = 126.90              # u           -- I+ mass (Anchored-schedule shell schedule)
+
+
+# ---------------------------------------------------------------------------
+# Dissociation ladder
+#
+# The Form-U single-rung dissociation cost D_0(n) for I+He_n interpolates a
+# picture-keyed first rung D_0(1) down to the bulk-He floor across a sigmoid
+# cliff centred at n* + 1/2. The first rung and the floor are *sourced* anchors
+# (cm^-1, as the IHe05 EPAPS / docs/calibration.md give them); the module converts to eV
+# via EV_PER_WAVENUMBER. These are new sourced anchors for the drag-port phase,
+# NOT edits to the MD physical-constants table.
+#   Provenance: docs/calibration.md (parameter provenance);
+#   docs/calibration.md (parameter provenance).
+# ---------------------------------------------------------------------------
+N_STAR: int = 21                            # count -- first-shell I+ cation occupancy (MASS OQ8)
+
+D0_1_X2_WAVENUMBER: float = 106.9           # cm^-1 -- IHe05 EPAPS exact J=0 ZPE (MASS R3, +/-3 cm^-1)
+D0_1_MIX_WAVENUMBER: float = 74.4           # cm^-1 -- statistical SO mixture (X2+I1+I0)/3 (MASS A10)
+# Provisional cooling_relaxed first rung -- a live arm whose *value* is the
+# rule-2 carry (the concrete relaxation-weighted blend is pinned at the parameter campaign).
+# The source leaves it unpinned ("e.g. a relaxation-weighted blend", strictly
+# between mix and X2; MASS rev-2026-06-21 #3); the internal-energy primitives ships the arithmetic mean
+# of the two pinned pictures so the ordering mix < cooling_relaxed < X2 holds.
+# Do NOT treat as a 4-figure oracle.
+D0_1_COOLING_RELAXED_WAVENUMBER: float = 0.5 * (D0_1_X2_WAVENUMBER + D0_1_MIX_WAVENUMBER)  # 90.65 cm^-1
+D_FLOOR_WAVENUMBER: float = 4.97            # cm^-1 -- bulk-He chemical potential |mu_He^bulk| (MASS R3)
+
+# Collective first-shell solvation magnitude |S| for the I+ cation (solvation
+# cooling). The cooling asymptote is E_inf(N) = -|S(N)| with the occupancy-resolved
+# |S(N)| = |S| * Sigma(N)/Sigma(n*). Sourced eV-primary (the DFT source is native eV);
+# = 2484 cm^-1 total, 118 cm^-1/atom (170 K) at n* = 21. A *sourced* anchor (CALIBRATION
+# row 12, never tuned); the config field ``solv_struct_asymptote_eV`` defaults to it.
+#   Provenance: docs/calibration.md (parameter provenance).
+S_ABS_EV: float = 0.308                     # eV -- |S|, DFT first-shell solvation of I+ (MASS K2)
+
+
+# ---------------------------------------------------------------------------
+# Evaporation channel
+#
+# The RRK unimolecular shed prefactor nu for the energy-gated evaporation
+# channel: k(E_int, n) = nu * (1 - D_0(n)/E_int)^(s-1) for n >= 2 (saturating,
+# bounded to [0, nu)); k = nu for the n=1 direct-dissociation branch. Unlike the
+# ladder anchors (sourced in cm^-1 and converted to eV), nu is a *rate*, sourced
+# and pinned directly in ps^-1 -- a rate-primary float, NOT wavenumber-converted.
+# The config field ``evap_rate_prefactor_per_ps`` defaults to this anchor (the
+# solvation-cooling |S| single-source precedent). Sourced/pinned ([IHe05] curvature, MASS
+# A11); never tuned. Provenance: docs/calibration.md (parameter provenance);
+# docs/calibration.md (parameter provenance).
+# ---------------------------------------------------------------------------
+NU_EVAP_PER_PS: float = 2.42                 # ps^-1 -- RRK evaporation prefactor (MASS A11, pinned)
+
+
+# ---------------------------------------------------------------------------
 # Coulomb helpers (distance input in Angstrom)
 # ---------------------------------------------------------------------------
 def coulomb_energy(r_angstrom: np.ndarray | float) -> np.ndarray | float:

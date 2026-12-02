@@ -16,11 +16,9 @@ The driver:
    ``cfg.dt_neutral``.
 3. Builds the initial state with :func:`build_initial_state` sized
    for the *stored* number of steps.
-4. Optionally calls a (currently stubbed) DFT pre-fill if
-   ``cfg.custom_DFT_start`` is True.
-5. Runs the inner loop using :func:`neutral_propagation_step`,
+4. Runs the inner loop using :func:`neutral_propagation_step`,
    storing every K-th step into the checkpoint.
-6. Returns the checkpoint and, if a :class:`RunDirectory` was provided,
+5. Returns the checkpoint and, if a :class:`RunDirectory` was provided,
    saves it.
 
 The auto-stride lets us scale from short single-pulse runs (~1 MB)
@@ -76,7 +74,7 @@ def run_neutral_propagation(
     ----------
     cfg : SimConfig
         Simulation config. Reads ``num_molecules``, ``dt_neutral``,
-        ``t_max_neutral``, ``single_pulse``, ``custom_DFT_start``,
+        ``t_max_neutral``, ``single_pulse``,
         plus everything used by ``build_initial_state`` and
         ``neutral_propagation_step``.
     rng : np.random.Generator, optional
@@ -97,12 +95,6 @@ def run_neutral_propagation(
     -------
     NeutralCheckpoint
         With shape ``(2N, num_stored_steps)`` for trajectory arrays.
-
-    Raises
-    ------
-    NotImplementedError
-        If ``cfg.custom_DFT_start`` is True (the DFT pre-fill is not
-        yet implemented).
     """
     if rng is None:
         rng = np.random.default_rng(cfg.seed)
@@ -128,15 +120,7 @@ def run_neutral_propagation(
     # 3. Build initial state (allocates the storage-sized arrays).
     ckpt = build_initial_state(cfg, num_steps=num_stored_steps, rng=rng)
 
-    # 4. Optional DFT pre-fill.
-    if cfg.custom_DFT_start:
-        raise NotImplementedError(
-            "custom_DFT_start (TD-HeDFT initial conditions) is not "
-            "yet implemented. Set cfg.custom_DFT_start=False to run "
-            "without DFT pre-fill, or implement apply_dft_prefill()."
-        )
-
-    # 5. Inner loop.
+    # 4. Inner loop.
     if num_internal_steps <= 1:
         # No propagation at all; only column 0 is meaningful.
         if run_dir is not None:

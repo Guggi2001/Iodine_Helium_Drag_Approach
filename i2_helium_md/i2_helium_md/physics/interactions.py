@@ -30,7 +30,7 @@ import numpy as np
 
 from ..config import SimConfig
 from .constants import EV_PER_ANGSTROM_PER_KG_TO_A_PER_PS2
-from .potentials import morse_I2plus_state_select, morse_X
+from .potentials import morse_X
 
 
 # ---------------------------------------------------------------------------
@@ -75,14 +75,12 @@ def ion_interaction_potential(
     q1: np.ndarray,
     q2: np.ndarray,
     cfg: SimConfig,
-    *,
-    state_ids: np.ndarray | None = None,
 ) -> np.ndarray:
     """Ion-ion interaction energy.
 
-    Direct port of ``ion_interaction_potential.m``. Implements a pure
-    Coulomb term plus, in the asymmetric "one-charged, one-neutral" case,
-    an optional Morse I2+ state-select term.
+    Direct port of ``ion_interaction_potential.m`` for the doubly-ionized
+    I+ + I+ pair (pure Coulomb; the MATLAB singly-ionized Morse I2+ branch is
+    not ported, as no run uses it).
 
     The Coulomb constant ``14.39964548 eV*A`` is exactly e^2 / (4*pi*eps_0)
     converted to these units.
@@ -94,11 +92,7 @@ def ion_interaction_potential(
     q1, q2 : np.ndarray, shape (N,)
         Per-molecule integer charges on atom 1 and atom 2.
     cfg : SimConfig
-        Uses ``cfg.E_coulomb_scale`` and ``cfg.single_charge_ionization_allowed``.
-    state_ids : np.ndarray or None, optional
-        Per-molecule I2+ electronic state (0..3) -- only required when
-        ``cfg.single_charge_ionization_allowed`` is True. Must have the same
-        shape as ``dr``.
+        Uses ``cfg.E_coulomb_scale``.
 
     Returns
     -------
@@ -108,23 +102,10 @@ def ion_interaction_potential(
     Notes
     -----
     In the standard I+-I+ ionic case (q1 = q2 = 1) this reduces to
-    ``cfg.E_coulomb_scale * 14.4 / dr`` -- see docs/physics_background.md.
+    ``cfg.E_coulomb_scale * 14.4 / dr`` -- see docs/physics/physics_background.md.
     """
     # pure Coulomb term, scaled by the empirical knob E_coulomb_scale
     U_pot = cfg.E_coulomb_scale * q1 * q2 * 14.39964548 / dr
-
-    if cfg.single_charge_ionization_allowed:
-        if state_ids is None:
-            raise ValueError(
-                "state_ids must be provided when "
-                "cfg.single_charge_ionization_allowed is True"
-            )
-        # mask: exactly one atom of the pair is charged
-        singly_ionized = (q1 + q2) == 1
-        # morse term only applies to those pairs
-        morse_term = morse_I2plus_state_select(dr, state_ids)
-        U_pot = U_pot + singly_ionized * morse_term
-
     return U_pot
 
 
@@ -288,8 +269,6 @@ def partner_interaction_ion(
     mass: np.ndarray,
     charge: np.ndarray,
     cfg: SimConfig,
-    *,
-    state_ids: np.ndarray | None = None,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """Accelerations and potential energies from ion-ion interaction.
 
@@ -304,9 +283,7 @@ def partner_interaction_ion(
     charge : np.ndarray, shape (2N,)
         Per-atom charges (0 or 1). The function splits it into q1, q2 halves.
     cfg : SimConfig
-        Uses E_coulomb_scale and single_charge_ionization_allowed.
-    state_ids : np.ndarray, shape (N,), optional
-        Required when single-charge ionization is active.
+        Uses E_coulomb_scale.
 
     Returns
     -------
@@ -328,7 +305,7 @@ def partner_interaction_ion(
     q2 = charge[N:]
 
     def U_fn(r):
-        return ion_interaction_potential(r, q1, q2, cfg, state_ids=state_ids)
+        return ion_interaction_potential(r, q1, q2, cfg)
 
     E_pot_pair = U_fn(dr)
     F = _force_from_potential_fd(U_fn, dr)

@@ -5,7 +5,8 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from i2_helium_md.presets import single_pulse_N2000
+from i2_helium_md.physics.constants import U
+from i2_helium_md.presets import single_pulse_N2000, single_pulse_N2000_drag
 from i2_helium_md.simulation.checkpoint import (
     IonCheckpoint,
     _ION_SCHEMA_VERSION,
@@ -115,6 +116,60 @@ class TestInheritance:
         cfg, neutral = small_neutral_run
         with pytest.raises(ValueError, match="start_id"):
             build_initial_ion_state(cfg, neutral, num_steps_ion=10, start_id=999)
+
+
+# ===========================================================================
+# Ion-driver rewiring fix: drag `fixed` integrates at m_eff, not the inherited neutral mass
+# (docs/calibration.md, guards). The neutral fixture carries bare-iodine
+# (~127 amu) mass, so the override visibly changes the value.
+# ===========================================================================
+class TestDragFixedMassOverride:
+    def _drag_cfg(self, neutral_cfg):
+        return single_pulse_N2000_drag(
+            num_molecules=neutral_cfg.num_molecules,
+            t_max_neutral=neutral_cfg.t_max_neutral,
+            dt_neutral=neutral_cfg.dt_neutral,
+        )
+
+    def test_override_fires_for_drag_fixed(self, small_neutral_run):
+        cfg, neutral = small_neutral_run
+        drag_cfg = self._drag_cfg(cfg)
+        ion = build_initial_ion_state(drag_cfg, neutral, num_steps_ion=10)
+        expected = drag_cfg.mass_initial_amu * U
+        np.testing.assert_allclose(ion.mass_kg, expected)
+        np.testing.assert_allclose(ion.mass_history_kg[:, 0], expected)
+        np.testing.assert_allclose(ion.mass_final_kg, expected)
+        # The override genuinely changed something: neutral mass was bare iodine
+        # (~127 amu), well below m_eff (~203 amu). Compare in amu -- np.allclose
+        # on ~1e-25 kg values is dominated by its default atol and misleads.
+        assert np.max(np.abs(neutral.mass_kg / U - drag_cfg.mass_initial_amu)) > 8.0
+
+    def test_override_is_uniform_over_all_atoms(self, small_neutral_run):
+        cfg, neutral = small_neutral_run
+        ion = build_initial_ion_state(self._drag_cfg(cfg), neutral, num_steps_ion=10)
+        assert np.all(ion.mass_kg == ion.mass_kg[0])
+
+    def test_no_override_for_non_drag_config(self, small_neutral_run):
+        # cfg here has drag_coefficients=None -> inherit neutral mass exactly.
+        cfg, neutral = small_neutral_run
+        ion = build_initial_ion_state(cfg, neutral, num_steps_ion=10)
+        np.testing.assert_array_equal(ion.mass_kg, neutral.mass_kg)
+
+    def test_biphasic_starts_at_n21_mass(self, small_neutral_run):
+        # Production biphasic (generative pre-step) starts at the full first shell n0=21 complex
+        # mass, NOT the inherited neutral mass. It also requires f_int (S2 onset seed).
+        from i2_helium_md.physics.shell_schedule import ANCHOR_N_START, complex_mass_amu
+
+        cfg, neutral = small_neutral_run
+        drag_cfg = replace(
+            self._drag_cfg(cfg),
+            mass_scenario="biphasic",
+            internal_energy_partition_fraction=0.3,
+            internal_energy_retained_fraction=0.2,
+            allow_inconsistent_mass_pairing=True,  # bypass the §6.5 config guard
+        )
+        ion = build_initial_ion_state(drag_cfg, neutral, num_steps_ion=10)
+        np.testing.assert_allclose(ion.mass_kg, complex_mass_amu(ANCHOR_N_START) * U)
 
 
 # ===========================================================================
@@ -244,36 +299,6 @@ class TestInitialEnergies:
                 f"atom {i} E_pot = {ion.E_pot_eV[i, 0]}, "
                 f"expected ~0.8 eV (Coulomb half-pair)"
             )
-
-
-# ===========================================================================
-# Scope-check error handling
-# ===========================================================================
-class TestScopeChecks:
-    def test_effusive_dynamics_raises(self, small_neutral_run):
-        cfg, neutral = small_neutral_run
-        cfg2 = replace(cfg, effusive_dynamics=True)
-        with pytest.raises(NotImplementedError, match="effusive_dynamics"):
-            build_initial_ion_state(cfg2, neutral, num_steps_ion=10)
-
-    def test_single_charge_ionization_raises(self, small_neutral_run):
-        cfg, neutral = small_neutral_run
-        cfg2 = replace(cfg, single_charge_ionization_allowed=True)
-        with pytest.raises(NotImplementedError,
-                           match="single_charge_ionization_allowed"):
-            build_initial_ion_state(cfg2, neutral, num_steps_ion=10)
-
-    def test_additional_droplet_charges_raises(self, small_neutral_run):
-        cfg, neutral = small_neutral_run
-        cfg2 = replace(cfg, additional_droplet_charges=2)
-        with pytest.raises(NotImplementedError, match="additional_droplet_charges"):
-            build_initial_ion_state(cfg2, neutral, num_steps_ion=10)
-
-    def test_highly_charged_iodine_raises(self, small_neutral_run):
-        cfg, neutral = small_neutral_run
-        cfg2 = replace(cfg, highly_charged_iodine=True)
-        with pytest.raises(NotImplementedError, match="highly_charged_iodine"):
-            build_initial_ion_state(cfg2, neutral, num_steps_ion=10)
 
 
 # ===========================================================================

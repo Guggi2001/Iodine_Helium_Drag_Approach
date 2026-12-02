@@ -7,7 +7,7 @@ Experimental pair-covariance reference for the Python port of
 
 | File | Purpose |
 |---|---|
-| `iplus_he_covariance.mat` | Experimental angular + radial pair covariance, exported by the MATLAB script in `../scripts/export_paper_cov_reference_data.m`. Required by `scripts/post_processing/plot_paper_cov.py` for Fig 3 and Fig 4. |
+| `iplus_he_covariance.mat` | Experimental angular + radial pair covariance, exported by the MATLAB script in `../scripts/export_paper_cov_reference_data.m`. Required by `scripts/post_processing/legacy_diagnostics/plot_paper_cov.py` for Fig 3 and Fig 4. |
 | `iplus_he_covariance.json` | Sidecar metadata: source MATLAB function, measurement IDs, center, velocity factor, mass correction, axis equations, processing steps, export timestamp. |
 | `iplus_he_cov_angular_preview.png` | Quick-look preview of the angular pair-covariance matrix. Not loaded by Python. |
 | `iplus_he_cov_radial_preview.png` | Quick-look preview of the radial pair-covariance matrix. Not loaded by Python. |
@@ -59,6 +59,6 @@ generate_VMI_covariance_matrices(
 
 ## See also
 
-- `i2_helium_md/postprocess/paper_cov.py` — Python loader and simulated counterparts.
-- `i2_helium_md/scripts/post_processing/plot_paper_cov.py` — driver script.
+- `i2_helium_md/postprocess/legacy_diagnostics/paper_cov.py` — Python loader and simulated counterparts.
+- `i2_helium_md/scripts/post_processing/legacy_diagnostics/plot_paper_cov.py` — driver script.
 - `legacy_matlab_repository/single_pulse_simulation/post_process_single_pulse_paper_IplusHe_comparison_cov.m` — original MATLAB source.

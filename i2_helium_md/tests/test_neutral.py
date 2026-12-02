@@ -1,8 +1,6 @@
 """Tests for i2_helium_md/simulation/neutral.py driver."""
 
 from dataclasses import replace
-import math
-from pathlib import Path
 
 import numpy as np
 import pytest
@@ -57,17 +55,6 @@ class TestReproducibility:
         ck2 = run_neutral_propagation(cfg, rng=np.random.default_rng(123))
         np.testing.assert_array_equal(ck1.positions_x, ck2.positions_x)
         np.testing.assert_array_equal(ck1.E_dissip_eV, ck2.E_dissip_eV)
-
-
-# ===========================================================================
-# DFT pre-fill stub
-# ===========================================================================
-class TestDftPrefill:
-    def test_custom_dft_start_raises(self):
-        cfg = single_pulse_N2000(num_molecules=3, seed=42)
-        cfg = replace(cfg, custom_DFT_start=True)
-        with pytest.raises(NotImplementedError, match="custom_DFT_start"):
-            run_neutral_propagation(cfg)
 
 
 # ===========================================================================

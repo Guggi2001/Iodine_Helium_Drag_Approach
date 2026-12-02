@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from i2_helium_md.physics.constants import U as U_KG
-from i2_helium_md.postprocess.paper_v3 import (
+from i2_helium_md.postprocess.legacy_diagnostics.paper_v3 import (
     PAPER_V3_PHI_SMOOTHING_WINDOW,
     PAPER_V3_VELOCITY_SMOOTHING_WINDOW,
     load_paper_v3_phi_reference,
@@ -57,7 +57,9 @@ def _make_ion(
         E_kin_eV=zeros.copy(),
         E_pot_eV=zeros.copy(),
         E_dissip_eV=zeros.copy(),
-        E_mass_attach_defect_eV=zeros.copy(),
+        E_mass_transfer_eV=zeros.copy(),
+        E_int_eV=zeros.copy(),
+        n_shell=zeros.copy(),
         b_ion_outside=np.asarray(b_outside, dtype=bool),
         relative_loss_per_ps=zeros.copy(),
         number_of_collisions=np.zeros((n2, num_steps), dtype=int),

@@ -1,7 +1,7 @@
 # Paper v2 reference exports
 
 This folder is for MATLAB-exported references used by
-`scripts/post_processing/plot_paper_v2.py`. The Python name `paper_v2` refers
+`scripts/post_processing/legacy_diagnostics/plot_paper_v2.py`. The Python name `paper_v2` refers
 to the legacy MATLAB script
 `legacy_matlab_repository/single_pulse_simulation/post_process_single_pulse_paper_IplusHe_comparison.m`.
 
@@ -33,7 +33,8 @@ processed MATLAB/VMI-toolbox result that the legacy script plotted.
 The high-SNR I+He radial CSV, phi CSV, and 2-D VMI image MAT all derive
 from a single averaged `res_sum` produced by
 `data/reference/scripts/generate_high_snr_iplus_he_mat.m` and saved to
-`i2_helium_md/old_data/ressumI2HeNI^+He.mat`. The averaging recipe is:
+`i2_helium_md/old_data/ressumI2HeNI^+He.mat` (folder removed in handover P4; tag thesis-final).
+The averaging recipe is:
 
 - measurement IDs: `[45668, 45662, 45667, 45686]` (I+He droplet, low doping,
   300 mW, 03.12.24) — same set as `legacy_matlab_repository/single_pulse_simulation/HeDFT_comparison/simulation_image.m:153`,

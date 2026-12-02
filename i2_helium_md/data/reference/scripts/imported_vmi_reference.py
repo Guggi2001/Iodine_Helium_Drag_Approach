@@ -69,13 +69,9 @@ def verify_vmi_data(data_dir: str = "data/reference/vmi_summary"):
 
 
 if __name__ == "__main__":
-    # Adjust this path if your script is in a different directory relative to data/
-    # 1. Dynamically find the project root based on this file's location
-    # compare.py is in scripts/post_processing_comparison/
-    # .parents[2] goes up exactly three levels to the root 'i2_helium_md' folder
-    PROJECT_ROOT = Path(__file__).resolve().parents[2]
-
-    # 2. Build the absolute path to the reference data
+    # This file is data/reference/scripts/imported_vmi_reference.py, so the
+    # project root is three levels up.
+    PROJECT_ROOT = Path(__file__).resolve().parents[3]
     DATA_REF_DIR = PROJECT_ROOT / "data" / "reference" / "vmi_summary"
 
     verify_vmi_data(data_dir=DATA_REF_DIR)

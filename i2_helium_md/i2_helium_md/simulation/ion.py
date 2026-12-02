@@ -39,21 +39,41 @@ using 2D radius and missing partner Coulomb) are fixed by
 from __future__ import annotations
 
 import math
+from dataclasses import replace
+from functools import partial
 from typing import Optional
 
 import numpy as np
 
 from ..config import SimConfig
+# Re-exported: the resolver lives in the config layer (the §6.5.2 gate guard
+# reads it); existing importers keep ``simulation.ion.drag_gate_steepness``.
+from ..config import drag_gate_steepness  # noqa: F401
+from ..physics.baoab import make_ion_baoab_step
+from ..physics.constants import U
+from ..physics.drag import drag_gamma
+from ..physics.leapfrog import make_ion_accel_fn
+from ..physics.dissociation_ladder import LADDER_PICTURE, resolve_ladder
+from ..physics.solvation_cooling import e_bind_pair_eV
 from .checkpoint import IonCheckpoint, NeutralCheckpoint
 from .ion_initial_state import build_initial_ion_state
 from .ion_propagation_step import (
     IonStepState,
+    baoab_propagation_step,
+    biphasic_step,
+    biphasic_step_fired,
     ion_propagation_step,
     ion_state_from_checkpoint_column,
     write_ion_state_to_checkpoint_column,
+    _check_drag_scope,
+    _depth,
 )
 from .run_directory import RunDirectory
-
+from .stage1_events import (
+    STAGE1_EVENTS_FILENAME,
+    Stage1EventRecorder,
+    save_stage1_events,
+)
 
 # ===========================================================================
 # Memory-budget settings
@@ -63,10 +83,13 @@ from .run_directory import RunDirectory
 DEFAULT_MAX_CHECKPOINT_BYTES_ION: int = 1000000000
 
 #: Number of (2N, num_steps) trajectory/diagnostic arrays in an IonCheckpoint:
-#: 6 positions/velocities + E_kin + E_pot + E_dissip + E_mass_attach_defect
-#: + relative_loss_per_ps + number_of_collisions + mass_history_kg = 13.
-#: All are 8 bytes per cell (number_of_collisions is int64).
-_NUM_2N_T_ARRAYS_ION: int = 13
+#: 6 positions/velocities + E_kin + E_pot + E_dissip + E_mass_transfer
+#: + E_int_eV (schema v7) + n_shell + relative_loss_per_ps
+#: + number_of_collisions + mass_history_kg = 15.
+#: All are 8 bytes per cell (number_of_collisions is int64). Must track the
+#: checkpoint schema (guarded by test_ion.py's schema-count test): an
+#: undercount silently grants stride 1 past the byte budget.
+_NUM_2N_T_ARRAYS_ION: int = 15
 
 
 # ===========================================================================
@@ -80,6 +103,7 @@ def run_ion_propagation(
     run_dir: Optional[RunDirectory] = None,
     max_bytes: int = DEFAULT_MAX_CHECKPOINT_BYTES_ION,
     verbose: bool = False,
+    record_events: bool = False,
 ) -> IonCheckpoint:
     """Run ion propagation and return the resulting checkpoint.
 
@@ -106,6 +130,11 @@ def run_ion_propagation(
     verbose : bool, optional
         If True, print progress messages (number of steps, stride,
         memory estimate).
+    record_events : bool, optional
+        If True, write the per-step shed / pickup / surface-crossing record
+        to ``run_dir / stage1_events.npz`` (:mod:`.stage1_events`). RNG-free:
+        the checkpoint is byte-identical either way. Biphasic drag path only;
+        requires ``run_dir``. Default False.
 
     Returns
     -------
@@ -119,12 +148,21 @@ def run_ion_propagation(
         If ``cfg.single_pulse`` is False (the MATLAB dt-switching
         non-single-pulse branch is pump-probe scope and out of scope
         for this stage of the project).
+    ValueError
+        If ``record_events`` is set without ``run_dir``, or for a run that is
+        not the biphasic drag path (no discrete occupancy events).
     """
     if rng is None:
         rng = np.random.default_rng(cfg.seed)
 
     # 1. Driver-level scope check.
     _check_scope_ion_driver(cfg)
+    if record_events and (run_dir is None or cfg.mass_scenario != "biphasic"
+                          or cfg.drag_coefficients is None):
+        raise ValueError(
+            "record_events=True needs run_dir and the biphasic drag path "
+            f"(got run_dir={run_dir!r}, mass_scenario={cfg.mass_scenario!r})"
+        )
 
     # 2. Decide internal step count.
     num_internal_steps = _internal_step_count_ion(cfg)
@@ -165,26 +203,119 @@ def run_ion_propagation(
 
     # Allocate constants used inside the loop once.
     charge = np.ones(2 * cfg.num_molecules, dtype=float)
+    droplet_radii = ckpt.droplet_radii_angstrom
+    dt = cfg.dt_ion   # ps; the internal step
+
+    # Dispatch once per run (D3): a validated drag-coefficient bundle routes the
+    # ion stage onto the BAOAB drag path; otherwise the hard-sphere collision
+    # path runs unchanged. The predicate is both *necessary* (BAOAB cannot run
+    # without coefficients) and *already validated* (a non-None bundle passed the
+    # The drag config guard check_drag_config: consistency + dissipativity + form agreement).
+    use_drag = cfg.drag_coefficients is not None
+    gamma_fn = None
+    ladder = None
+    if use_drag:
+        if cfg.mass_scenario == "biphasic":
+            # Ladder config surface: resolve the ladder once for the per-step
+            # e_bind_pair E_pot fold below (biphasic_step resolves its own
+            # injection from the same cfg fields; fail-loud on a tabulated
+            # selector without a table).
+            ladder = resolve_ladder(
+                cfg.dissociation_ladder, cfg.tabulated_ladder_rungs_eV
+            )
+        # Pass the *realized* initial ion mass (ckpt.mass_kg, downstream of the
+        # build_initial_ion_state m_eff override) so the scope guard's mass
+        # trip-wire checks what the stepper will actually integrate, not a
+        # config field.
+        _check_drag_scope(cfg, ckpt.mass_kg)
+        gate_steepness = drag_gate_steepness(cfg)
+        # gamma_fn(speed, depth) -> gamma [amu/ps]; the erf gate (§5.5) lives
+        # inside drag_gamma via the steepness arg (hard FDT coupling, §5.2).
+        gamma_fn = partial(
+            drag_gamma, coeffs=cfg.drag_coefficients, steepness=gate_steepness,
+        )
 
     state = ion_state_from_checkpoint_column(ckpt, 0)
     prev_dist: np.ndarray | None = None
     next_storage_idx = 1
+    recorder = (Stage1EventRecorder(2 * cfg.num_molecules, dt)
+                if record_events else None)
 
     for internal_id in range(1, num_internal_steps):
-        new_state = ion_propagation_step(
-            state,
-            cfg=cfg,
-            droplet_radii=ckpt.droplet_radii_angstrom,
-            charge=charge,
-            prev_distance_angstrom=prev_dist,
-            rng=rng,
-        )
-        prev_dist = _state_step_distance_ion(state, new_state)
+        if use_drag:
+            if cfg.mass_scenario == "biphasic":
+                # Production generative pre-step: K2 cooling + <=1 mass event
+                # (evaporation-then-pickup) + the E_int/E_mass_transfer/E_dissip
+                # bookings, at the step seam BEFORE the closure rebuild -- so the
+                # rebuild reads the post-jump mass m+ for both the conservative kicks
+                # and the O-step (jump-then-O). Threads rng (the channel draws).
+                if recorder is None:
+                    state = biphasic_step(
+                        state, rng=rng, cfg=cfg, droplet_radii=droplet_radii,
+                        gate_steepness=gate_steepness,
+                    )
+                else:
+                    # Same draws; the fire flags and pre-step positions go to the
+                    # stage-1 event log (RNG-free bookkeeping).
+                    pre = state
+                    pre_depth = _depth(pre.x, pre.y, pre.z, droplet_radii)
+                    state, fired_shed, fired_pickup = biphasic_step_fired(
+                        state, rng=rng, cfg=cfg, droplet_radii=droplet_radii,
+                        gate_steepness=gate_steepness,
+                    )
+                    recorder.record_step(
+                        internal_id, pre.time_ps, pre.n_shell, fired_shed,
+                        fired_pickup, pre.x, pre.y, pre.z, pre_depth,
+                    )
+            # Rebuild the BAOAB closure every step, matching the make_ion_step
+            # rebuild pattern. Mass enters here in amu (kg -> amu via U); under
+            # `fixed` it is constant, under `biphasic` it follows the generative
+            # channels. Noise dormant (T_eff=0).
+            acc_fn = make_ion_accel_fn(
+                cfg, state.mass_kg, droplet_radii, charge,
+            )
+            step = make_ion_baoab_step(
+                state.mass_kg / U, droplet_radii, acc_fn, gamma_fn, T_eff=0.0,
+            )
+            new_state = baoab_propagation_step(
+                state, step=step, cfg=cfg, droplet_radii=droplet_radii,
+            )
+            if cfg.mass_scenario == "biphasic":
+                # Fold the pair-binding potential E_bind^pair(n) = -Sigma(n) into the
+                # freshly-recomputed MD E_pot (a pure function of the post-event n), so
+                # the +/- D_0 pickup/shed bookings close the 5-term invariant (docs/physics.md §4;
+                # the t0 seed lives in build_initial_ion_state).
+                new_state = replace(
+                    new_state,
+                    E_pot_eV=new_state.E_pot_eV + e_bind_pair_eV(
+                        new_state.n_shell,
+                        picture=LADDER_PICTURE,
+                        kappa=cfg.ladder_steepness,
+                        ladder=ladder,
+                    ),
+                )
+                if recorder is not None:
+                    recorder.record_crossings(
+                        internal_id, pre.time_ps, pre_depth,
+                        _depth(new_state.x, new_state.y, new_state.z, droplet_radii),
+                    )
+        else:
+            new_state = ion_propagation_step(
+                state,
+                cfg=cfg,
+                droplet_radii=droplet_radii,
+                charge=charge,
+                prev_distance_angstrom=prev_dist,
+                rng=rng,
+            )
+            prev_dist = _state_step_distance_ion(state, new_state)
         state = new_state
 
         # Store every stride-th internal step.
         if internal_id % stride == 0 and next_storage_idx < num_stored_steps:
-            write_ion_state_to_checkpoint_column(state, ckpt, next_storage_idx)
+            write_ion_state_to_checkpoint_column(
+                state, ckpt, next_storage_idx, mass_scenario=cfg.mass_scenario,
+            )
             if state.temperature_diagnostic is not None:
                 ckpt.temperature_diagnostic[next_storage_idx, :] = (
                     state.temperature_diagnostic
@@ -196,7 +327,9 @@ def run_ion_propagation(
     # last reachable column holds the final state. This keeps the trajectory
     # ending at the actual end-time rather than at a pre-stride snapshot.
     if next_storage_idx < num_stored_steps:
-        write_ion_state_to_checkpoint_column(state, ckpt, next_storage_idx)
+        write_ion_state_to_checkpoint_column(
+            state, ckpt, next_storage_idx, mass_scenario=cfg.mass_scenario,
+        )
         if state.temperature_diagnostic is not None:
             ckpt.temperature_diagnostic[next_storage_idx, :] = (
                 state.temperature_diagnostic
@@ -208,6 +341,8 @@ def run_ion_propagation(
     # 7. Save if run_dir given.
     if run_dir is not None:
         _save_with_cfg_ion(ckpt, cfg, run_dir)
+    if recorder is not None:
+        save_stage1_events(recorder.finish(), run_dir.root / STAGE1_EVENTS_FILENAME)
 
     return ckpt
 
@@ -218,14 +353,20 @@ def run_ion_propagation(
 def _check_scope_ion_driver(cfg: SimConfig) -> None:
     """Refuse to run with cfg flags that need driver-level support
     we haven't implemented.
-
-    The other ion-stage scope flags (``effusive_dynamics``,
-    ``single_charge_ionization_allowed``, ``additional_droplet_charges``,
-    ``highly_charged_iodine``, ``hard_sphere_collision_mode != 3``) are
-    not re-checked here -- ``build_initial_ion_state`` and
-    ``ion_propagation_step`` already raise on those, and the failure
-    surfaces before any expensive stepping.
     """
+    if cfg.mass_scenario == "biphasic" and cfg.drag_coefficients is None:
+        # Generative pre-step review fix: biphasic is a drag-path scenario. Without a bundle
+        # the loop below would dispatch onto the hard-sphere collision path, where
+        # E_int is never evolved, the E_pot binding fold is lost after column 0,
+        # and the writer would store a frozen n_shell while attachment grows the
+        # mass. config.check_biphasic_config refuses this at load; this driver
+        # check covers configs built without validate().
+        raise NotImplementedError(
+            "mass_scenario='biphasic' requires a drag_coefficients bundle: the "
+            "generative biphasic mechanism runs only on the BAOAB drag path, and "
+            "drag_coefficients=None would dispatch onto the hard-sphere collision "
+            "path."
+        )
     if not cfg.single_pulse:
         raise NotImplementedError(
             "run_ion_propagation requires cfg.single_pulse=True. The "
@@ -251,15 +392,17 @@ def _estimate_checkpoint_bytes_ion(num_molecules: int, num_steps: int) -> int:
 
     Counts:
 
-    * 12 trajectory/diagnostic arrays of shape (2N, num_steps) at 8 bytes/cell
+    * ``_NUM_2N_T_ARRAYS_ION`` (15) trajectory/diagnostic arrays of shape
+      (2N, num_steps) at 8 bytes/cell
     * Static (2N,) arrays for mass_kg, mass_final_kg, droplet_radii_angstrom,
-      and the six positions/velocities final placeholders (9 arrays).
+      the six positions/velocities final placeholders, and the three v8
+      (C)-design per-ion fields (12 arrays).
     * Static (N,) array for b_ion_outside (1 byte, but we count 8 for slack).
     * (num_steps,) for time_ps.
     """
     n_atoms = 2 * num_molecules
     bytes_2N_T = _NUM_2N_T_ARRAYS_ION * n_atoms * num_steps * 8
-    bytes_static_2N = 9 * n_atoms * 8
+    bytes_static_2N = 12 * n_atoms * 8
     bytes_static_N = num_molecules * 8
     bytes_time = num_steps * 8
     return bytes_2N_T + bytes_static_2N + bytes_static_N + bytes_time

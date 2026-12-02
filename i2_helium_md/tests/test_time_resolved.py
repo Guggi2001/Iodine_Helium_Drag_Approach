@@ -1,4 +1,4 @@
-"""Tests for i2_helium_md/postprocess/time_resolved.py."""
+"""Tests for i2_helium_md/postprocess/diagnostics/time_resolved.py."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from i2_helium_md.physics.constants import U as U_KG
-from i2_helium_md.postprocess.time_resolved import (
+from i2_helium_md.postprocess.diagnostics.time_resolved import (
     RadialEvolution,
     radial_distribution_evolution,
 )
@@ -43,7 +43,9 @@ def _make_ion(*, positions: np.ndarray) -> IonCheckpoint:
         E_kin_eV=diag_zero,
         E_pot_eV=diag_zero,
         E_dissip_eV=diag_zero,
-        E_mass_attach_defect_eV=diag_zero,
+        E_mass_transfer_eV=diag_zero,
+        E_int_eV=diag_zero,
+        n_shell=diag_zero,
         b_ion_outside=np.ones(n, dtype=bool),
         relative_loss_per_ps=diag_zero,
         number_of_collisions=np.zeros((2 * n, t_steps), dtype=int),

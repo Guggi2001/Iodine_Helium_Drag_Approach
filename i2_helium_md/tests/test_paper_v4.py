@@ -7,7 +7,7 @@ import pytest
 
 from i2_helium_md.physics.constants import U as U_KG
 from i2_helium_md.postprocess._smoothing import moving_mean
-from i2_helium_md.postprocess.paper_v4 import (
+from i2_helium_md.postprocess.legacy_diagnostics.paper_v4 import (
     PAPER_V4_COVARIANCE_BINS,
     PAPER_V4_VELOCITY_BIN_WIDTH_APS,
     PAPER_V4_VELOCITY_MAX_APS,
@@ -56,7 +56,9 @@ def _make_ion(
         E_kin_eV=zeros.copy(),
         E_pot_eV=zeros.copy(),
         E_dissip_eV=zeros.copy(),
-        E_mass_attach_defect_eV=zeros.copy(),
+        E_mass_transfer_eV=zeros.copy(),
+        E_int_eV=zeros.copy(),
+        n_shell=zeros.copy(),
         b_ion_outside=b_outside.astype(bool),
         relative_loss_per_ps=zeros.copy(),
         number_of_collisions=np.zeros((n2, steps), dtype=int),

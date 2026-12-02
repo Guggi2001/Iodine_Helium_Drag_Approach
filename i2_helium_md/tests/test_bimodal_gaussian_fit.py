@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from i2_helium_md.postprocess.velocity_distribution import (
+from i2_helium_md.postprocess.diagnostics.velocity_distribution import (
     BimodalGaussianFit,
     FinalVelocityHistogram,
     bimodal_gaussian_fit,

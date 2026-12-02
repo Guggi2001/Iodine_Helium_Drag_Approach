@@ -1,5 +1,7 @@
 # The `run_directory.py` module — a walkthrough
 
+> Module `i2_helium_md/simulation/run_directory.py`. Checked against the code on 2026-11-26.
+
 ## What problem does this file solve?
 
 `checkpoint.py` gave us low-level save/load functions, but each one takes a
@@ -117,7 +119,7 @@ All three scripts only need to agree on the **directory path** —
    explicit relative paths, never CWD.
 
 2. **No file-name branching by config flag.** MATLAB used different
-   filenames for `effusive_dynamics` (`ion_propagation_checkpoint_gas`)
+   filenames for effusive dynamics (`ion_propagation_checkpoint_gas`)
    vs `single_droplet_size && single_initial_position`
    (`ion_propagation_checkpoint_hedft`). We use **the same filenames**
    inside different run directories. The variant lives in `cfg.json`,
@@ -143,11 +145,25 @@ that:
 
 ### Cfg unknown-field check
 
-When loading `cfg.json`, any field in the JSON that is not a `SimConfig`
-field raises `ValueError` with the offending field names. This catches
-the case where a run was produced by a different version of the code
-and the schema has drifted. The alternative (silently dropping the
-field) would hide real bugs.
+`load_cfg` builds the `SimConfig` from the JSON as written; there is no
+migration step. Any field in the JSON that is not a `SimConfig` field raises
+`ValueError` with the offending field names. This catches a run produced by a
+different version of the code. Silently dropping the field would hide real
+bugs. The stored file is never rewritten. Historical bundle ids
+(`config.HISTORICAL_DRAG_BUNDLE_IDS`) are accepted by `SimConfig.validate`.
+
+### Other files in a run directory
+
+`RunDirectory` names `cfg.json`, `neutral.npz` and `ion.npz`. The biphasic
+thesis runs also hold two files written by their own modules, next to them:
+
+- `stage1_events.npz` ([stage1_events_module.md](stage1_events_module.md));
+- `detection.npz` ([detection_stage_module.md](detection_stage_module.md),
+  `save_detection_result` / `load_detection_result`).
+
+A pool directory holds the same files as a member plus `pool.json`, merged
+from its members in one ion order ([battery_module.md](battery_module.md));
+`RunDirectory` loads it like any run of N = 6000 molecules.
 
 ### `save_neutral` accepts `cfg=None`
 

@@ -1,5 +1,7 @@
 # The `leapfrog.py` module — a walkthrough
 
+> Module `i2_helium_md/physics/leapfrog.py`. Checked against the code on 2026-11-26.
+
 ## What problem does this file solve?
 
 Given the forces on every atom (from `interactions.py`) and the droplet
@@ -9,7 +11,7 @@ in time**. This module implements that rule.
 ## Position in the dependency chain
 
 ```
-config.py
+config/ (SimConfig)
    ↓
 physics/constants.py      (universal constants)
    ↓
@@ -19,7 +21,9 @@ physics/interactions.py   (pair forces: partner_interaction_*)
    ↓
 physics/leapfrog.py       ← THIS MODULE
    ↓
-simulation/neutral.py     (full simulation driver — next)
+simulation/neutral.py     (neutral driver; velocity-Verlet)
+simulation/ion.py         (ion driver; velocity-Verlet for hard-sphere runs,
+                           BAOAB via make_ion_accel_fn for drag runs)
 ```
 
 The file answers the question: **"Given positions, velocities, and a
@@ -60,9 +64,13 @@ Velocity-Verlet is the **gold standard** for molecular dynamics because:
    classical mechanics is time-reversible, and a good integrator should
    be too.
 
-4. **Only one force evaluation per step** in the "one-pass" variant (we
-   reuse `a1` of this step as `a0` of the next — though our current
-   implementation recomputes it for simplicity).
+4. **Two force evaluations per step** in this implementation (entry and
+   new position). A one-pass variant would reuse `a1` of this step as `a0`
+   of the next; the code recomputes it for simplicity.
+
+In the code the update is written as half-kick, full drift, half-kick
+through the primitives `_kick` and `_drift`, which BAOAB shares
+([baoab.md](baoab.md)). This is algebraically the same update as above.
 
 ### What it's **not**
 
@@ -112,6 +120,7 @@ from i2_helium_md.physics.leapfrog import (
     velocity_verlet_step,  # pure algorithm, takes an acc_fn
     make_neutral_step,     # returns a step function for neutral propagation
     make_ion_step,         # returns a step function for ion propagation
+    make_ion_accel_fn,     # returns the bare conservative ion acc_fn (for BAOAB)
 )
 ```
 
@@ -142,9 +151,31 @@ for t in range(num_timesteps):
 For ion propagation, identical pattern with `make_ion_step`:
 
 ```python
-step = make_ion_step(cfg, mass, droplet_radii, charge, state_ids=None)
+step = make_ion_step(cfg, mass, droplet_radii, charge)
 pos, vel, E_pot = step(pos, vel, dt=cfg.dt_ion)
 ```
+
+### `make_ion_accel_fn` — the bare ion acceleration
+
+The drag runs integrate the ion stage with BAOAB (`physics/baoab.py`). Its B
+and A steps need the **bare conservative ion acceleration** `acc_fn`, the
+position-only callable `(x, y, z) → ((ax, ay, az), E_pot_per_pair)`, not one
+bundled inside a velocity-Verlet closure.
+
+`make_ion_accel_fn(cfg, mass, droplet_radii, charge)` returns that callable.
+`make_ion_step` consumes it too, so there is exactly **one** source of the ion
+force assembly (principle 1, no duplicated physics):
+
+```python
+from i2_helium_md.physics.leapfrog import make_ion_accel_fn
+
+acc_fn = make_ion_accel_fn(cfg, mass, droplet_radii, charge)
+(ax, ay, az), E_pot_per_pair = acc_fn((x, y, z))     # used by the BAOAB B/A steps
+```
+
+`simulation/ion.py` rebuilds `acc_fn` on every internal step, because the
+mass changes under the biphasic mass model. The leapfrog and ion-step
+regression tests guard that `make_ion_step` is unchanged by the split.
 
 ## Internal walkthrough
 
@@ -204,8 +235,7 @@ expects.
 Sums the ion acceleration contributions:
 
 1. Droplet force (always on, uses **ion** binding energy).
-2. I⁺–I⁺ partner force — either pure Coulomb or Coulomb+Morse depending
-   on config.
+2. I⁺–I⁺ partner force: pure Coulomb (`partner_interaction_ion`).
 
 Converts the per-atom `E_pot` from `partner_interaction_ion` back to
 per-pair form (length N) so neutral and ion interfaces match.
@@ -213,8 +243,8 @@ per-pair form (length N) so neutral and ion interfaces match.
 ### `_StepContext` dataclass
 
 A small bundle of per-simulation inputs that the acceleration functions
-need but the integrator doesn't care about: mass, droplet_radii, charge,
-state_ids. Packaged together so the factory functions can bind them once
+need but the integrator doesn't care about: mass, droplet_radii and charge.
+Packaged together so the factory functions can bind them once
 and hide them from the integrator.
 
 ## Unit flow
@@ -240,9 +270,8 @@ a[A/ps²] = F[eV/A] / mass[kg] * EV_PER_ANGSTROM_PER_KG_TO_A_PER_PS2
 
 Defined once in `physics/constants.py` and imported by both `leapfrog.py`
 (droplet acceleration) and `interactions.py` (pair force acceleration).
-Previously these two files had two slightly different numerical
-implementations of the same conversion — see `migration_log.md` for the
-audit.
+An early version of the port had two slightly different implementations
+of this conversion; the shared constant removed the duplicate.
 
 ## Features intentionally skipped
 
@@ -252,9 +281,9 @@ The MATLAB ion integrator had two extra features that are out of scope:
    direction each step. Was set to 0 in the input files we target, so
    it never activated. Skipped.
 
-2. **`additional_droplet_charges`**: models a charged droplet background
-   via `add_helium_interaction_coulomb` or `add_helium_interaction_charged_droplet`.
-   Used for the pump-probe scenarios which are out of scope. Skipped.
+2. **Additional droplet charges**: a charged droplet background via
+   `add_helium_interaction_coulomb` or `add_helium_interaction_charged_droplet`.
+   Used for the pump-probe scenarios, which are out of scope. Skipped.
 
 If these become relevant later, they're just extra terms added to
 `_ion_accel_fn`, and the integrator won't need to change.
@@ -324,13 +353,9 @@ derivatives would drop it further.
    differences (preserving the MATLAB convention). Swapping to
    `dU/dr = 2·a·D_e·(1 − exp(−a(r−R_e)))·exp(−a(r−R_e))` (with the Xdip
    derivative added when active) would halve runtime and eliminate FD
-   truncation error. Plan to do this once the full pipeline runs end-to-end.
+   truncation error. It would change trajectories at the FD-error level, so
+   it needs explicit approval (no byte identity with the MATLAB reference).
 
 2. **Adaptive timestep.** Short-range ionic Coulomb forces can require
    dt ~ 10⁻³ ps when atoms are close; out in free space dt ~ 10⁻¹ ps is
    fine. An adaptive dt strategy could speed long runs substantially.
-
-3. **Vectorized multi-timestep storage.** The main simulation loop will
-   want to call `step` ~20000 times and store the results. Pre-allocating
-   a (2N, num_timesteps) array and writing into slices is faster than
-   appending to Python lists.
