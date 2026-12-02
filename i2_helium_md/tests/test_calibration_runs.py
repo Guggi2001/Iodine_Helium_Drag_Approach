@@ -86,6 +86,7 @@ def test_names_state_law_folder_and_geometry():
         folder, case = re.fullmatch(r"(LQ_eff|LQ_stuck|LQ|CC)/(\d+A)", name).groups()
         assert cfg.R0_GS_angstrom == float(case[:-1])
         law = "LQ" if folder == "LQ_stuck" else folder
+        assert cfg.drag_bundle == law, name
         if law == "CC":
             assert cfg.drag_coefficients.coefficients["v_c"] == 5.4
         else:
@@ -99,6 +100,20 @@ def test_every_law_has_both_cases_and_stuck_has_18a():
         assert {f"{law}/{case}" for case in calibration_runs.CASES} <= names
     assert {n for n in names if n.startswith("LQ_stuck/")} == {"LQ_stuck/18A"}
     assert set(calibration_runs.LAW_FOLDERS) == {n.split("/")[0] for n in names}
+
+
+def test_every_run_is_a_calibration_run():
+    assert {run.name for run in calibration_runs.CALIBRATION_RUNS} == NAMES
+
+
+def test_lq_eff_9a_is_the_ridge_points_exit_bound_model():
+    """Built from the LQ_eff law, it is the model of the ridge's exit-bound check
+    of LQ_eff (``method_b_ridge.point_cfg``); only the bundle labels differ."""
+    from scripts.common.method_b_ridge import point_cfg
+
+    a, c, e_bind = calibration_runs.LINEAR_QUADRATIC_LAWS["LQ_eff"]
+    ridge = point_cfg(c, a, e_bind, mass_amu=calibration_runs.CALIBRATION_M_EFF_AMU)
+    assert same_model(calibration_runs.calibration_runs()["LQ_eff/9A"], ridge) == []
 
 
 @pytest.mark.parametrize("law", ["LQ", "LQ_eff", "CC"])

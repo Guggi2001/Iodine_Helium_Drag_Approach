@@ -57,7 +57,6 @@ from scripts.common.method_b_ridge import (  # noqa: E402
     RIDGE_M_EFF_AMU,
     SEED,
     check_point,
-    point_cfg,
 )
 
 DRIVER = "gen_calibration_runs.py"
@@ -364,11 +363,12 @@ STUCK_18A = CalibrationRun("LQ_stuck", "18A", 50.0, e_bind_eV=0.308)
 LQ_18A = CalibrationRun("LQ", "18A", CALIBRATION_ION_TIME_PS)
 LQ_9A = CalibrationRun("LQ", "9A", CALIBRATION_ION_TIME_PS)
 LQ_EFF_18A = CalibrationRun("LQ_eff", "18A", CALIBRATION_ION_TIME_PS, law="LQ_eff")
+LQ_EFF_9A = CalibrationRun("LQ_eff", "9A", CALIBRATION_ION_TIME_PS, law="LQ_eff")
 CC_18A = CalibrationRun("CC", "18A", CALIBRATION_ION_TIME_PS, law="CC")
 CC_9A = CalibrationRun("CC", "9A", CALIBRATION_ION_TIME_PS, law="CC")
-#: The thesis runs built by :class:`CalibrationRun`; ``LQ_eff/9A`` is the ridge's
-#: exit-bound config (:func:`calibration_runs`).
-CALIBRATION_RUNS = (STUCK_18A, LQ_18A, LQ_9A, LQ_EFF_18A, CC_18A, CC_9A)
+#: The thesis calibration runs. ``LQ_eff/9A`` is also the model of the ridge's
+#: exit-bound check of LQ_eff (``method_b_ridge.point_cfg``), up to the bundle label.
+CALIBRATION_RUNS = (STUCK_18A, LQ_18A, LQ_9A, LQ_EFF_18A, LQ_EFF_9A, CC_18A, CC_9A)
 #: The thesis law folders.
 LAW_FOLDERS = ("LQ", "LQ_eff", "CC", "LQ_stuck")
 
@@ -400,10 +400,7 @@ def calibration_runs() -> dict[str, SimConfig]:
     Every law has both cases; ``LQ_stuck`` (LQ at the TDDFT binding 0.308 eV) has
     18 A only. The 9 A run of a law is also its exit-bound run.
     """
-    runs = {run.name: run.cfg() for run in CALIBRATION_RUNS}
-    a, c, e_bind = LINEAR_QUADRATIC_LAWS["LQ_eff"]
-    runs[bound_run_name("LQ_eff")] = point_cfg(c, a, e_bind, mass_amu=CALIBRATION_M_EFF_AMU)
-    return runs
+    return {run.name: run.cfg() for run in CALIBRATION_RUNS}
 
 
 def finished_calibration_run(name: str, *, root: Path = CALIBRATION_ROOT) -> RunDirectory:
