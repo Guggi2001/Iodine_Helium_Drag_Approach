@@ -332,8 +332,8 @@ depends on.
 ### Removed options
 
 Handover P5 removed these option families. A stored `cfg.json` that holds one
-of their fields loads only at the inert value (`config.migration.RETIRED_FIELDS`
-and `RETIRED_VALUES`). The code is in tag `thesis-final`.
+of their fields does not load (an unknown field). The code is in tag
+`thesis-final`.
 
 - **Depth-graded exit strip**: `exit_strip_mode` and its five parameters.
 - **CE channel mixture**: `ce_channel_mode` and its six parameters.

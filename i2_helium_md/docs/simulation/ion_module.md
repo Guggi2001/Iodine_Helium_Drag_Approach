@@ -262,9 +262,7 @@ The driver fails fast if cfg requests an unsupported combination:
 All of them fire before any expensive stepping. `SimConfig.validate` refuses
 most inconsistent configs earlier, at load. The MATLAB scope flags that used to
 be checked here (effusive dynamics, single ionisation, extra droplet charges,
-highly charged iodine, collision modes 1 and 2) were removed in handover P5. A
-stored `cfg.json` loads only with their inert value
-(`config.migration.RETIRED_FIELDS`).
+highly charged iodine, collision modes 1 and 2) were removed in handover P5.
 
 ## What's inside
 

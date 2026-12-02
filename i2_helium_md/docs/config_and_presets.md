@@ -80,9 +80,8 @@ runs the guards in this order:
 | module | holds |
 |---|---|
 | `config/sim_config.py` | `SimConfig` and `validate` |
-| `config/drag.py` | drag enums, bundle ids, `drag_gate_steepness(cfg)`, `check_drag_config` |
+| `config/drag.py` | drag enums, bundle ids, the pre-P5 drag defaults `LEGACY_DRAG_DEFAULTS`, `drag_gate_steepness(cfg)`, `check_drag_config` |
 | `config/biphasic.py` | mass-model and detection enums and their guards |
-| `config/migration.py` | reading stored `cfg.json` files of older code |
 | `config/_validation.py` | the shared refusal helpers of the guards |
 
 Every public name is importable from `i2_helium_md.config` directly.
@@ -90,16 +89,11 @@ Every public name is importable from `i2_helium_md.config` directly.
 ### Stored configs
 
 `RunDirectory.save_cfg` writes `cfg.json` (`dataclasses.asdict`), and
-`load_cfg` reads it back. A stored `cfg.json` is never rewritten, so loading
-has to accept files written by older code:
+`load_cfg` reads it back as written. A stored `cfg.json` is never rewritten:
 
-- **Retired fields.** Handover P5 removed options no thesis number used.
-  `config.migration.RETIRED_FIELDS` lists them; each loads only at its inert
-  value, and any other value raises, naming the field
-  ([physics.md](physics.md) §6, "Removed options"). `RETIRED_VALUES` does the
-  same for removed enum values.
-- **Old drag surface.** `migrate_drag_surface` fills a missing drag field of an
-  old run with its old default (`LEGACY_DRAG_DEFAULTS`).
+- **Runs from before handover P5** do not load. P5 removed options no thesis
+  number used ([physics.md](physics.md) §6, "Removed options"), and the code
+  keeps no migration for them: their fields are unknown fields (below).
 - **Old bundle ids.** `HISTORICAL_DRAG_BUNDLE_IDS` maps each current id to the
   one stored runs carry; `validate` accepts both
   ([calibration.md](calibration.md) §Bundles).
@@ -169,5 +163,5 @@ The scripts set these through their USER SETTINGS blocks
 |---|---|
 | every guard, field by field | `tests/test_drag_config.py`, `tests/test_biphasic_config.py` and the other `tests/test_*_config.py` |
 | presets reproduce the MATLAB inputs and the stored thesis cfgs | `tests/test_foundations.py`, `tests/test_thesis_presets.py`, `tests/test_thesis_cfgs_load.py`, `tests/test_drag_defaults.py` |
-| the package split and the migration of stored cfgs | `tests/test_config_package.py`, `tests/test_retired_fields.py` |
+| the package split | `tests/test_config_package.py` |
 | run-directory names | `tests/test_thesis_runs.py` |

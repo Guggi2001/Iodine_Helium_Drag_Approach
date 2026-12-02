@@ -56,8 +56,9 @@ Use these for every porting decision, code review, and cleanup:
   directory is self-describing (`cfg.json`, `neutral.npz`, `ion.npz`, and for
   biphasic runs `stage1_events.npz`, `detection.npz`).
 - **Stored runs.** Never rewrite a stored `cfg.json` or rename a finished run.
-  Old bundle ids map through `config.HISTORICAL_DRAG_BUNDLE_IDS`, and removed
-  fields through `config.migration.RETIRED_FIELDS`.
+  Old bundle ids map through `config.HISTORICAL_DRAG_BUNDLE_IDS`. A run written
+  before handover P5 does not load: the code keeps no migration for removed
+  fields.
 - **Defaults.** A `SimConfig` with its defaults does no drag and no mass
   dynamics. Each thesis value is set by its preset.
 

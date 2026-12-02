@@ -23,11 +23,9 @@ from tests.test_drag_defaults import drag_cfg as _drag_cfg
 from i2_helium_md.config import (
     CUSTOM_DRAG_BUNDLE,
     HISTORICAL_DRAG_BUNDLE_IDS,
-    current_drag_bundle_id,
-    with_current_bundle_ids,
 )
 from i2_helium_md.physics.drag import DragCoefficients
-from i2_helium_md.presets import CALIBRATION_RIDGE_ROOT, same_model
+from i2_helium_md.presets import CALIBRATION_RIDGE_ROOT
 from i2_helium_md.simulation.run_directory import RunDirectory
 
 _M_EFF = 202.953908
@@ -78,16 +76,6 @@ class TestFinishedRuns:
         assert loaded.drag_bundle == drag_bundle
         assert loaded.drag_coefficients.bundle_id == bundle_id
 
-    def test_a_run_without_the_key_reads_as_the_unstamped_default(self, tmp_path):
-        """Unstamped-era cfg.json files have no ``drag_bundle`` key at all."""
-        run, _ = _finished_run(tmp_path, _OLD_CC, None)
-        payload = json.loads(run.cfg_path.read_text(encoding="utf-8"))
-        del payload["drag_bundle"]
-        run.cfg_path.write_text(json.dumps(payload), encoding="utf-8")
-        loaded = run.load_cfg()
-        loaded.validate()
-        assert loaded.drag_bundle == "CC"
-
     def test_unknown_id_is_still_refused(self):
         with pytest.raises(ValueError, match="drag_bundle"):
             SimConfig(drag_bundle="srho3p5A18A_cubic").validate()
@@ -98,35 +86,8 @@ class TestFinishedRuns:
             load_drag_bundle(old, expected_m_eff_amu=_M_EFF)
 
 
-class TestCurrentIds:
-    def test_mapping(self):
-        assert HISTORICAL_DRAG_BUNDLE_IDS == {"LQ": _OLD_LQ, "CC": _OLD_CC}
-        assert current_drag_bundle_id(_OLD_LQ) == "LQ"
-        assert current_drag_bundle_id(_OLD_CC) == "CC"
-        assert current_drag_bundle_id("LQ_eff") == "LQ_eff"
-        assert current_drag_bundle_id(None) is None
-
-    @pytest.mark.parametrize("old, new, bundle_id",
-                             [(_OLD_LQ, "LQ", _OLD_LQ), (_OLD_CC, "CC", None)])
-    def test_stored_ids_are_no_cfg_difference(self, tmp_path, old, new, bundle_id):
-        run, cfg = _finished_run(tmp_path, old, bundle_id)
-        built = with_current_bundle_ids(cfg)
-        assert built.drag_bundle == new
-        # same_model ignores both labels, so the nested id is checked on its own
-        assert built.drag_coefficients.bundle_id == current_drag_bundle_id(bundle_id)
-        assert same_model(built, run.load_cfg()) == []
-
-    def test_a_real_difference_still_shows(self, tmp_path):
-        run, cfg = _finished_run(tmp_path, _OLD_LQ, _OLD_LQ)
-        built = dataclasses.replace(with_current_bundle_ids(cfg), seed=7)
-        assert same_model(built, run.load_cfg()) == ["seed"]
-
-    def test_with_current_bundle_ids_leaves_every_other_field(self, tmp_path):
-        _, cfg = _finished_run(tmp_path, _OLD_LQ, _OLD_LQ)
-        built = with_current_bundle_ids(cfg)
-        assert dataclasses.replace(built, drag_bundle=_OLD_LQ, drag_coefficients=None) \
-            == dataclasses.replace(cfg, drag_coefficients=None)
-        assert built.drag_coefficients.coefficients == cfg.drag_coefficients.coefficients
+def test_historical_ids():
+    assert HISTORICAL_DRAG_BUNDLE_IDS == {"LQ": _OLD_LQ, "CC": _OLD_CC}
 
 
 class TestThesisLaws:

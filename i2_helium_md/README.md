@@ -93,11 +93,11 @@ branch. It is in git tags:
   `drag_migration_log_tier2.md` (tag pre-docs-cleanup).
 - `pre-drag-cleanup`: the drag-bundle tree before the bundle ids were renamed.
 
-Handover phase P5 removed model options that no thesis number uses. Finished
-runs that stored one still load, but only at the option's inert value
-(`config.migration.RETIRED_FIELDS`). The removed families are listed in
-[docs/physics.md](docs/physics.md) §6. These field names occur in stored
-`cfg.json` files:
+Handover phase P5 removed model options that no thesis number uses; the
+families are listed in [docs/physics.md](docs/physics.md) §6. A run directory
+written before P5 does not load with this code (its `cfg.json` holds fields
+that no longer exist); regenerate it ([docs/reproduce.md](docs/reproduce.md)).
+These field names occur in such `cfg.json` files:
 
 - `noise_form`, `relaxation_stage_enabled`, `exit_strip_mode`, `ce_channel_mode`,
   `drag_state_coupling`;

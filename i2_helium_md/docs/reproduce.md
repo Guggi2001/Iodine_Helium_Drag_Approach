@@ -212,10 +212,10 @@ seeds and the ion order. The walkthroughs [simulation/battery_module.md](simulat
 [simulation/stage1_events_module.md](simulation/stage1_events_module.md) and
 [simulation/detection_stage_module.md](simulation/detection_stage_module.md)
 describe how these files are written, skipped or refused. Load a run with `i2_helium_md.simulation.run_directory.RunDirectory`.
-Loading its config drops the retired fields of [physics.md](physics.md) §6
-(each only at its inert value) and reads a run without a drag law with the
-current defaults. `SimConfig.validate` accepts the historical bundle ids.
-The stored file is never rewritten.
+Its config loads as written; a run from before handover P5 holds removed
+fields ([physics.md](physics.md) §6) and is refused, so regenerate it.
+`SimConfig.validate` accepts the historical bundle ids. The stored file is
+never rewritten.
 
 `data/runs/` is git-ignored and holds only generated runs, so it can be
 moved or deleted. The committed tables that the figures and the docs quote

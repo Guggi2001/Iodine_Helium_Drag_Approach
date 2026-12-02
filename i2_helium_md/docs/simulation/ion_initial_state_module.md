@@ -163,9 +163,8 @@ The two production input scripts (`single_pulse_N2000.m` and
 `single_pulse_droplet_distribution.m`) leave four legacy switches
 disabled: effusive dynamics, single ionisation, extra droplet charges and
 highly charged iodine. The port used to refuse them here at build time.
-Handover P5 removed the four config fields, and a stored `cfg.json` loads
-only with them off (`config.migration.RETIRED_FIELDS`), so no check is left
-in this function.
+Handover P5 removed the four config fields, so no check is left in this
+function.
 
 ## Pump-probe note (`start_id`)
 

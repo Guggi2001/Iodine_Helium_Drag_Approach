@@ -1,13 +1,13 @@
 """Drag surface of the simulation configuration.
 
 The drag-form, spatial-gate and mass-scenario enums, the bundle ids (current and
-historical), the gate-steepness resolver and the drag config-load guard
+historical), the drag fields' pre-P5 defaults, the gate-steepness resolver and
+the drag config-load guard
 (docs/calibration.md, guards). Pure cfg logic: no I/O, no mass.
 """
 
 from __future__ import annotations
 
-from dataclasses import replace
 from typing import TYPE_CHECKING, Literal, Optional
 
 from ..physics.drag import CAPPED_CUBIC, LINEAR_CUBIC, LINEAR_QUADRATIC
@@ -78,25 +78,6 @@ _KNOWN_DRAG_BUNDLES = (_DRAG_BUNDLES + tuple(HISTORICAL_DRAG_BUNDLE_IDS.values()
 _UNSTAMPED_LEGACY_DRAG_BUNDLES = ("CC", HISTORICAL_DRAG_BUNDLE_IDS["CC"])
 
 
-def current_drag_bundle_id(bundle_id: Optional[str]) -> Optional[str]:
-    """The current catalog id of ``bundle_id``, which may be a stored historical id.
-
-    Parameters
-    ----------
-    bundle_id : str or None
-        A ``drag_bundle`` / ``bundle_id`` value, as built or as read from a
-        finished run's ``cfg.json``.
-
-    Returns
-    -------
-    str or None
-        The current id for a historical id; any other value unchanged.
-    """
-    for current, historical in HISTORICAL_DRAG_BUNDLE_IDS.items():
-        if bundle_id == historical:
-            return current
-    return bundle_id
-
 # The density/drag-gate width every unstamped bundle was extracted under:
 # the gate was tied to the solvation-potential width, 14.2 A (§5.5). A bundle
 # without an ``extraction_gate_steepness_angstrom`` stamp reads as this value.
@@ -104,6 +85,16 @@ _LEGACY_EXTRACTION_GATE_STEEPNESS_ANGSTROM = 14.2
 
 #: The drag surface set together with ``drag_coefficients``.
 DRAG_SURFACE_FIELDS = ("drag_form", "drag_bundle", "drag_spatial_gate", "drag_gate_steepness")
+
+#: The four fields' defaults before handover P5 made them None: the CC law at
+#: the 14.2 A legacy gate. The unstamped CC bundle runs at this gate
+#: (``scripts/common/calibration_runs.py``).
+LEGACY_DRAG_DEFAULTS: dict[str, object] = {
+    "drag_form": "linear_cubic",
+    "drag_bundle": "CC",
+    "drag_spatial_gate": "density_proportional",
+    "drag_gate_steepness": 14.2,
+}
 
 
 def drag_gate_steepness(cfg: "SimConfig") -> float:
@@ -434,18 +425,3 @@ def check_drag_config(cfg: "SimConfig") -> None:
             "but drag_coefficients carries no bundle_id stamp -- the "
             "coefficients did not come from that bundle"
         )
-
-
-def with_current_bundle_ids(cfg: SimConfig) -> SimConfig:
-    """``cfg`` with historical bundle ids replaced by the current ones.
-
-    For comparing a finished run's loaded config with a freshly built one; the
-    ids are labels, every other field is returned unchanged.
-    """
-    coeffs = cfg.drag_coefficients
-    if coeffs is not None:
-        coeffs = replace(
-            coeffs, bundle_id=current_drag_bundle_id(coeffs.bundle_id))
-    return replace(
-        cfg, drag_bundle=current_drag_bundle_id(cfg.drag_bundle),
-        drag_coefficients=coeffs)

@@ -143,21 +143,10 @@ that:
   side-effect free.
 - We don't litter the filesystem with empty directories from typoed paths.
 
-### Cfg unknown-field check and migration
+### Cfg unknown-field check
 
-`load_cfg` first applies the two migration steps of `config/migration.py`,
-then builds the `SimConfig`:
-
-1. `drop_retired_fields` removes the fields of `RETIRED_FIELDS`. Each loads
-   only at its inert value, or while its `ignored_when` switch is off. A
-   retired field with any other value, or a field holding one of
-   `RETIRED_VALUES`, raises `ValueError` that names it: the option is gone,
-   so the run cannot be rebuilt.
-2. `migrate_drag_surface` reads a run without a drag law with the current
-   defaults (`None`). A drag run missing one of the four drag-surface keys
-   takes its old default.
-
-Any remaining field in the JSON that is not a `SimConfig` field raises
+`load_cfg` builds the `SimConfig` from the JSON as written; there is no
+migration step. Any field in the JSON that is not a `SimConfig` field raises
 `ValueError` with the offending field names. This catches a run produced by a
 different version of the code. Silently dropping the field would hide real
 bugs. The stored file is never rewritten. Historical bundle ids

@@ -21,19 +21,25 @@ FIXTURES = Path(__file__).resolve().parent / "fixtures" / "thesis_laws"
 MEMBERS = ["s1", "s2", "s3", "s4", "s5", "s6"]
 
 
+def _pooled_preset(law):
+    """The pool's model: the s1 preset with the six members' molecules
+    (``scripts/gen_thesis_laws.py``; the seed is the s1 seed)."""
+    cfg = THESIS_PRESETS[law]("s1")
+    return dataclasses.replace(cfg, num_molecules=cfg.num_molecules * len(THESIS_MEMBER_SEEDS))
+
+
 @pytest.mark.parametrize("law", ["LQ", "LQ_eff", "CC"])
-@pytest.mark.parametrize("member", MEMBERS)
-def test_preset_equals_the_stored_thesis_cfg(law, member):
-    run = RUNS / f"{law}_N1000_{member}"
+def test_preset_equals_the_stored_pool(law):
+    run = RUNS / f"{law}_N6000"
     if not (run / "cfg.json").is_file():
-        pytest.skip("thesis run not on disk")
-    assert same_model(THESIS_PRESETS[law](member), RunDirectory(run).load_cfg()) == []
+        pytest.skip("thesis pool not on disk")
+    assert same_model(_pooled_preset(law), RunDirectory(run).load_cfg()) == []
 
 
 @pytest.mark.parametrize("law", ["LQ", "LQ_eff", "CC"])
 def test_preset_equals_the_committed_law(law):
-    """Needs no run on disk: ``fixtures/thesis_laws`` holds the stored s1 configs."""
-    assert same_model(THESIS_PRESETS[law](), RunDirectory(FIXTURES / law).load_cfg()) == []
+    """Needs no run on disk: ``fixtures/thesis_laws`` holds copies of the pools' cfg.json."""
+    assert same_model(_pooled_preset(law), RunDirectory(FIXTURES / law).load_cfg()) == []
 
 
 def test_member_seeds_are_the_thesis_seeds():

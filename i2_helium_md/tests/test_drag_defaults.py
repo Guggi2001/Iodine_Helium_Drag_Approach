@@ -1,9 +1,9 @@
 """The config defaults: no default implies a drag law; the drag surface is set all or nothing.
 
 ``drag_form``, ``drag_bundle``, ``drag_spatial_gate`` and ``drag_gate_steepness``
-default to ``None``. A stored ``cfg.json`` without coefficients that holds the
-four old defaults loads as ``None``; a drag run that lacks one of the keys reads
-the old default (a missing ``drag_bundle`` is ``CC``, the drag-reference-tree cleanup).
+default to ``None``; ``LEGACY_DRAG_DEFAULTS`` holds the values they had before
+handover P5 (the CC law at the 14.2 A gate). A stored ``cfg.json`` loads as
+written: no default is filled in.
 """
 
 from __future__ import annotations
@@ -91,29 +91,6 @@ def test_coefficients_without_a_drag_field_are_refused(field):
     cfg = single_pulse_N2000_drag(num_molecules=2)
     with pytest.raises(ValueError, match=field):
         dataclasses.replace(cfg, **{field: None}).validate()
-
-
-def test_stored_legacy_cfg_with_the_old_defaults_loads_without_a_drag_law(tmp_path):
-    payload = _payload(single_pulse_N2000(num_molecules=2), **LEGACY_DRAG_DEFAULTS)
-    cfg = _stored(tmp_path, payload).load_cfg()
-    assert all(getattr(cfg, f) is None for f in FOUR)
-    assert cfg == single_pulse_N2000(num_molecules=2)
-
-
-def test_stored_cfg_with_another_drag_value_but_no_coefficients_is_refused(tmp_path):
-    payload = _payload(single_pulse_N2000(num_molecules=2), **LEGACY_DRAG_DEFAULTS)
-    payload["drag_gate_steepness"] = 3.5
-    with pytest.raises(ValueError, match="drag_gate_steepness"):
-        _stored(tmp_path, payload).load_cfg()
-
-
-def test_stored_drag_run_without_the_bundle_key_reads_as_cc(tmp_path):
-    cfg = single_pulse_N2000_drag(num_molecules=2)
-    payload = _payload(cfg)
-    del payload["drag_bundle"]
-    loaded = _stored(tmp_path, payload).load_cfg()
-    assert loaded.drag_bundle == "CC"
-    assert loaded == cfg
 
 
 def test_gate_steepness_without_a_drag_law_names_the_cause():

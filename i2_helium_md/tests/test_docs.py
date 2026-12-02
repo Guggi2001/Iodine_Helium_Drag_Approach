@@ -30,7 +30,7 @@ from urllib.parse import unquote
 
 import pytest
 
-from i2_helium_md.config import HISTORICAL_DRAG_BUNDLE_IDS, RETIRED_FIELDS, RETIRED_VALUES, SimConfig
+from i2_helium_md.config import HISTORICAL_DRAG_BUNDLE_IDS, SimConfig
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -343,7 +343,27 @@ def command_problems(doc: Doc) -> list[str]:
     return found
 
 
-RETIRED_NAMES = frozenset(RETIRED_FIELDS) | {v for vs in RETIRED_VALUES.values() for v in vs}
+#: The options handover P5 removed: its retired fields and values, frozen when P7
+#: deleted the migration tables (``config.migration`` at tag ``pre-docs-cleanup``).
+RETIRED_NAMES = frozenset({
+    "additional_droplet_charges", "allow_gate_onset_override", "anchor_mode",
+    "anchor_n_final", "anchored_discrete", "birth_position_law", "capped_linear_quadratic",
+    "ce_channel_mode", "ce_channel_sigma_eV", "ce_channel_weights", "ce_fraction_f",
+    "ce_internal_energy_partition_fractions", "ce_q3_partner_mask", "ce_single_ker_eV",
+    "custom_DFT_start", "drag_low_v_floor", "drag_state_coupling", "droplet_prior_delta",
+    "droplet_prior_mean_N", "droplet_size_prior", "droplet_size_sampler_mode",
+    "effusive_dynamics", "exit_strip_carry_eV", "exit_strip_exponent", "exit_strip_mode",
+    "exit_strip_protect_j0", "exit_strip_v_ref", "exit_strip_width_rungs",
+    "gate_onset_override_eV", "hard_sphere_collision_mode", "he_capture_velocity",
+    "helium_density_profile", "highly_charged_iodine", "initial_position_margin_angstrom",
+    "ladder_electronic_picture", "noise_calibration", "noise_form", "noise_geometry",
+    "noise_low_v_behavior", "pickup_occupancy_cap", "pickup_rate_form", "power_law",
+    "pure_linear", "relaxation_dissipation", "relaxation_dt_ps", "relaxation_forces",
+    "relaxation_stage_enabled", "relaxation_time_ps", "scattering_probability",
+    "single_charge_ionization_allowed", "state_coupling_R_core_angstrom",
+    "state_coupling_rho_shell_per_A3", "t_star_ps", "threshold",
+    "validation_histogram_metric",
+})
 
 
 def retired_problems(doc: Doc) -> list[str]:
