@@ -78,12 +78,10 @@ DRAG_FORM: str | None = None                 # None: the base law's drag
 DRAG_COEFFS: dict[str, float] | None = None  # e.g. {"a": 15.0, "b": 0.5} with "linear_cubic"
 
 # --- Where drag acts ---------------------------------------------------------
-DRAG_SPATIAL_GATE = None     # "erf_independent" (thesis) | "erf_tied" | "density_proportional"
-DRAG_GATE_STEEPNESS_A = None  # gate width [A] under erf_independent; thesis 3.5
+DRAG_GATE_STEEPNESS_A = None  # gate width [A]: thesis 3.5 based on experimental sources (see thesis)
 
-# --- Ion binding and birth energy -------------------------------------------
+# --- Ion binding -------------------------------------------
 ION_BINDING_EV = None        # effective I+ droplet binding [eV]; None = the law's calibrated value
-BIRTH_ENERGY_EV = None       # ion internal energy at birth E0 [eV]; None = the law's (LQ 0.3297)
 
 # --- Mass model --------------------------------------------------------------
 MASS_SCENARIO = None         # "biphasic" (thesis: pickup + evaporation) | "fixed" (constant mass).
@@ -96,10 +94,9 @@ EVAP_RRK_DOF = None          # RRK degrees of freedom s of the evaporation; thes
 SHED_CONVENTION = None       # "co_moving" (thesis) | "cold": velocity of an evaporated He
 
 # --- Ion internal energy -----------------------------------------------------
-PARTITION_LAW = None         # "sigma_proportional" (thesis) | "constant"
+BIRTH_ENERGY_EV = None       # ion internal energy at birth E0 [eV]; None = the law's (LQ 0.3297)
 RETAINED_FRACTION = None     # f_ret in [0, 1]; thesis 0.1
 COOLING_TAU_PS = None        # internal-energy cooling time to the helium [ps]; LQ 6.4, CC 4.4
-COOLING_GATE = None          # "density_scaled" (thesis) | "none"
 
 # --- Detection stage (to the detector, 8.53 us) ------------------------------
 DETECTION_ENABLED = None     # True (thesis, biphasic only) | False: stop at the end of the
@@ -130,7 +127,6 @@ SETTING_FIELDS: dict[str, str] = {
     "NUM_MOLECULES": "num_molecules",
     "SEED": "seed",
     "ION_TIME_PS": "ion_simulation_time",
-    "DRAG_SPATIAL_GATE": "drag_spatial_gate",
     "DRAG_GATE_STEEPNESS_A": "drag_gate_steepness",
     "ION_BINDING_EV": "binding_energy_I_ion_eV",
     "MASS_SCENARIO": "mass_scenario",
@@ -139,10 +135,8 @@ SETTING_FIELDS: dict[str, str] = {
     "PICKUP_RATE_PER_PS": "pickup_rate_coefficient",
     "EVAP_RRK_DOF": "evap_rrk_dof",
     "SHED_CONVENTION": "evaporation_shed_convention",
-    "PARTITION_LAW": "internal_energy_partition_law",
     "RETAINED_FRACTION": "internal_energy_retained_fraction",
     "COOLING_TAU_PS": "internal_energy_cooling_tau_ps",
-    "COOLING_GATE": "cooling_spatial_gate",
     "DETECTION_ENABLED": "detection_stage_enabled",
     "DETECTION_TIME_PS": "detection_time_ps",
     "RETAINED_POLICY": "detection_droplet_retained_policy",

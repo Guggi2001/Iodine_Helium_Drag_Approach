@@ -148,11 +148,9 @@ The thesis value is the LQ value where the laws differ.
 
 | setting | thesis | meaning |
 |---|---|---|
-| `DRAG_SPATIAL_GATE` | `"erf_independent"` | how drag fades outside the helium: also `"erf_tied"`, `"density_proportional"` |
-| `DRAG_GATE_STEEPNESS_A` | 3.5 | gate width [Å] under `erf_independent` |
+| `DRAG_GATE_STEEPNESS_A` | 3.5 | gate width [Å]: over how many Å drag fades out at the droplet surface |
 
-**Ion binding and birth energy**: `ION_BINDING_EV`, `BIRTH_ENERGY_EV` (table
-above).
+**Ion binding**: `ION_BINDING_EV` (table above).
 
 **Mass model**
 
@@ -169,10 +167,16 @@ above).
 
 | setting | thesis | meaning |
 |---|---|---|
-| `PARTITION_LAW` | `"sigma_proportional"` | how the birth energy is shared; also `"constant"` |
+| `BIRTH_ENERGY_EV` | 0.3297 | internal energy at birth E₀ [eV] of an ion with the full shell; an ion born with n₀ He gets E₀·Σ(n₀)/Σ(21) |
 | `RETAINED_FRACTION` | 0.1 | retained fraction f_ret in [0, 1] |
 | `COOLING_TAU_PS` | 6.4 | cooling time to the helium [ps] |
-| `COOLING_GATE` | `"density_scaled"` | cooling only where helium is; also `"none"` |
+
+Three model choices are not settings, and every run keeps the thesis value:
+the drag gate type (`drag_spatial_gate = "erf_independent"`), the birth-energy
+partition (`internal_energy_partition_law = "sigma_proportional"`) and the
+cooling gate (`cooling_spatial_gate = "density_scaled"`, cooling only where
+helium is). Their other values are explained in [physics.md](physics.md) §6;
+`OVERRIDES` can still set them.
 
 **Detection stage** (from the end of the MD window to the detector)
 
@@ -201,8 +205,8 @@ above).
 - **Fixed mass.** Under `MASS_SCENARIO = "fixed"` the ion keeps
   `MASS_INITIAL_AMU` for the whole run. The detection stage and the other
   options that the config allows only with the biphasic mass model
-  (`INITIAL_SHELL_MODEL`, `PARTITION_LAW`, `SELF_BOUND_RELEASE`,
-  `DETECTION_ENABLED`) go back to their off defaults. A fixed-mass run
+  (`INITIAL_SHELL_MODEL`, `SELF_BOUND_RELEASE`, `DETECTION_ENABLED` and the
+  birth-energy partition law) go back to their off defaults. A fixed-mass run
   therefore has no detection summary.
 - **Detection off.** With `DETECTION_ENABLED = False`, `COULOMB_CLOSURE` goes
   back to `"none"`. The run stops after the MD window, any `ION_TIME_PS` works,
