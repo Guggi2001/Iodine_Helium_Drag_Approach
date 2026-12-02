@@ -178,9 +178,9 @@ model lets you vary. The full guide, every setting and examples:
 - The drag law: `BASE_LAW`'s own, single coefficients replaced through
   `COEFF_OVERRIDES`, or a law of your own when `DRAG_FORM` and `DRAG_COEFFS`
   are set (not together with `COEFF_OVERRIDES`).
-- About 30 named settings in groups: drag gate, ion binding and birth
-  energy, mass model, ion internal energy, detection stage, source and
-  geometry. `None` keeps the base law's value. `OVERRIDES` sets any other
+- About 30 named settings in groups: drag gate width, ion binding, mass
+  model, ion internal energy (birth energy, retained fraction, cooling
+  time), detection stage, source and geometry. `None` keeps the base law's value. `OVERRIDES` sets any other
   `SimConfig` field.
 - `RUN_NAME`; `RUN_SIZE`: `"quick"` (N = `NUM_MOLECULES`, default 500), or
   `"smoke"` for N = 20 and 1 ps.
@@ -194,6 +194,57 @@ model lets you vary. The full guide, every setting and examples:
 A law with changed coefficients is stored as `drag_bundle = "custom"`, without
 calibration stamps, and the binding and gate pairing checks accept it instead
 of refusing. A fixed-mass run has no detection stage, so it has no summary.
+
+## One run in detail: the summary scripts
+
+The thesis figures compare the laws; for a closer look at one run there are
+two summary scripts. Each draws every diagnostic of one run directory as a
+multi-page PDF, one page per figure, plus one PNG per page, and writes them
+into that run's own folder, `<run dir>/figures/`. Neither is part of the
+regeneration, and neither changes the run.
+
+| script | for | needs in the run dir | writes |
+|---|---|---|---|
+| `scripts/post_processing/diagnostics/plot_detection_summary.py` | biphasic runs with the detection stage: the thesis pools, a custom run | `cfg.json`, `detection.npz` | `detection_summary.pdf` |
+| `scripts/post_processing/legacy_diagnostics/plot_run_summary.py` | fixed-mass runs: the legacy hard-sphere runs, the calibration runs, a fixed-mass custom run | `cfg.json`, `neutral.npz`, `ion.npz` | `run_summary.pdf` |
+
+Use the one that fits the run: `plot_run_summary.py` refuses a biphasic run
+(its `ion.npz` is only the state at the end of the MD window), and
+`plot_detection_summary.py` refuses a run without `detection.npz`.
+
+**Settings.** Both are set in their `USER SETTINGS` block:
+
+- `RUN_DIR`: the run directory, for example
+  `PROJECT_ROOT / "data" / "runs" / "CC_N6000"` or
+  `PROJECT_ROOT / "data" / "runs" / "custom" / "my_run"`.
+- `OUT_DIR`: `None` (default) writes to `<RUN_DIR>/figures/`; set a path to
+  write elsewhere. A second call overwrites the files of the first.
+- The reference paths (`IHE_KED_REFERENCE_DIR`, `ABUNDANCE_REF_PATH`,
+  `PAPER_V2_REFERENCE_DIR`, `PAPER_COV_REFERENCE_DIR`, and `BETA_REF_PATH` in
+  the detection summary): the comparison with the experiment. `None` leaves
+  out the matching pages. Keep the defaults for the thesis comparison.
+- `plot_run_summary.py` only: `HEDFT_REF_PATH`, the TDDFT trajectory for the
+  R(t), v(t) comparison of a run at one geometry, for example
+  `PROJECT_ROOT / "data" / "reference" / "TDDFT" / "9A" / "9A_All_Data.csv"`
+  with `RUN_DIR` = `legacy_9A_N2000` (`18A_All_Data.csv` in `TDDFT/18A` with
+  `legacy_18A_N2000`). `None` (default) leaves the page out; keep it `None`
+  for a run with a droplet-size distribution.
+
+Then run it from the project folder:
+
+```sh
+python scripts/post_processing/diagnostics/plot_detection_summary.py
+python scripts/post_processing/legacy_diagnostics/plot_run_summary.py
+```
+
+**What the detection summary shows**: the detected ensemble at the detector
+(mean KE and KED shapes per n against the experiment, abundances, chord map,
+exit vs detection, shed timing, anisotropy), the 5-term energy budget, and a
+calibration page of the run's own drag law. The pages are listed in
+[custom_run.md](custom_run.md), "Reading the summary". `gen_custom_run.py`
+already writes it for its runs; the script redraws it, or draws it for a
+thesis pool. A page whose input the run does not hold is skipped, and the
+reason is printed.
 
 ## Run directories
 
