@@ -318,3 +318,31 @@ LQ with a wider drag gate:
 RUN_NAME = "lq_gate5"
 DRAG_GATE_STEEPNESS_A = 5.0
 ```
+
+LQ with smaller droplets: a warmer nozzle at the same pressure.
+
+```python
+RUN_NAME = "smaller_droplet_size"
+NUM_MOLECULES = 1000
+T_SOURCE_K = 20
+```
+
+The droplet sizes follow the nozzle correlation
+⟨N⟩ = 4·10⁵ · p^0.97 · T^−3.88 · d² (`sampling.droplet_sizes.mean_droplet_size`;
+p in bar, T in K, d = 5 µm), then the I₂ pickup keeps the droplets with exactly
+one I₂, which favours the larger ones. Sampled for N = 1000:
+
+| `T_SOURCE_K` | ⟨N⟩ at the nozzle | mean N after pickup | mean R |
+|---|---|---|---|
+| 14 (thesis) | 12 794 | 16 988 | 58.8 Å |
+| 20 | 3 206 | 4 028 | 36.3 Å |
+
+What to compare with the thesis LQ: the ions cross less helium, so expect
+fewer He atoms at the detector (`nbar_det`, the abundance page), higher
+kinetic energies (`KE1_mean`, `midHot`, the KED shapes) and less trapping
+(`trap`). The scores still compare with the thesis experiment, measured at
+14 K, so here they show how far the run moves from it, not how well it fits
+small droplets. Binding, birth energy and cooling time were tuned at the thesis
+droplet sizes; whether they carry over is what such a run tests. The nozzle
+diameter, the pickup cell and the I₂ solvation energy are constants in
+`sampling/droplet_sizes.py`, not settings.
