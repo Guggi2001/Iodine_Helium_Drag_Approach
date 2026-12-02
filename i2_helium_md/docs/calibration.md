@@ -52,6 +52,43 @@ Reading of `ridge_m21.csv`:
 - **LQ** (c 1.6): RMSE 0.118 Å/ps and exit margin +0.823 Å/ps at m = 21 He. It
   passes calibration unchanged at the shell mass, so its m = 19 coefficients are kept.
 
+### What can be regenerated
+
+`scripts/common/method_b_ridge.py` rewrites the outputs; the rest are records
+that are accepted as they are.
+
+- **Outputs.** `MODE = "ridge_m21"` writes `ridge/c*.json`, one fixed-c fit per
+  value of `C_GRID` (or per value on the command line). It refuses to overwrite
+  a point file, so move the old ones aside first. `MODE = "bound_m21"` reruns
+  the 9 Å runs (N = 50, into `data/runs/`) and overwrites `exit_bound_9A/<label>.json`.
+- **Records.** `data/reference/drag/calibration_ridge/ridge/ridge_m21.csv` was assembled from the point and exit-bound files
+  and the m = 19 ridge, which fills its `_m19` columns; `check_LQ.json` and
+  `check_A5.json` are the m = 19 fits re-scored at m = 21. No script in the tree
+  writes them; the m = 19 fits and their drivers are only in git tag `pre-drag-cleanup`.
+- **Bundles.** The three bundles are records too. The numbers of LQ come from a
+  fixed-c fit at m = 19 He, with c = 1.6 chosen; LQ_eff was placed by hand; CC
+  is an earlier joint 9 Å + 18 Å fit at the 14.2 Å gate, with the cap chosen by
+  hand. Their `reference_file` fields keep the trace names of their time
+  ([reference_data.md](reference_data.md), "Smoothed speed traces").
+
+### Fitting a new drag law
+
+- **Another point of the LQ ridge.** Run
+  `python scripts/common/method_b_ridge.py ridge_m21 2.2` and then
+  `python scripts/common/method_b_ridge.py bound_m21 2.2` for the 9 Å check. The
+  shell mass is `RIDGE_N_HE`, the gate `GATE_OVERRIDES`.
+- **Another form.** The fitter knows only the fixed-c linear-quadratic variant
+  (`trajectory_matching.FORM_VARIANTS`). Any form can be scored without a fit:
+  `trajectory_matching.evaluate_form_objective(form, coefficients, e_bind_eV, setup)`
+  returns the 18 Å objective, with `setup` built by `build_case_setup` as
+  `method_b_ridge.py` builds it. Fitting a new form means a new variant in the
+  fit engine, a model change that is specified first.
+- **Running it.** `scripts/gen_custom_run.py` runs any law through the
+  production chain (`DRAG_FORM`, `DRAG_COEFFS`; [custom_run.md](custom_run.md)).
+- **Naming it.** A new bundle is a `data/reference/drag/<id>/fit_parameters.json`
+  with the keys `presets.load_drag_bundle` requires, an entry in
+  `presets.DRAG_BUNDLE_CATALOG` and a preset in `i2_helium_md/presets.py`.
+
 ## The three laws
 
 All three run the same production settings:
