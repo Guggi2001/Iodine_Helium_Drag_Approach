@@ -382,10 +382,6 @@ FIXTURE_FILES = frozenset({"notes.md"})
 #: Notes outside the repo and every tag: the MATLAB source folder of the
 #: ``data/reference/ihe_ked`` export holds ``POWER_COMPARISON.md``.
 EXTERNAL_DOCS = frozenset({"POWER_COMPARISON.md"})
-#: The P6 plan and the handover spec are records of the deletion itself and
-#: cite the deleted docs throughout; P7 removes them (P6 E3), and this entry.
-HANDOVER_RECORDS = frozenset({"docs/superpowers/plans/2026-11-26-handover-p6.md",
-                              "docs/superpowers/specs/2026-11-25-handover-cleanup-design.md"})
 MD_NAME = re.compile(r"(?<![\w.-])[\w.-]+\.md(?!\w)")
 
 
@@ -399,7 +395,7 @@ def missing_doc_problems() -> list[str]:
                 or any(name.endswith(" " + token) for name in names))
     found = []
     for path in sorted(f for f in repo_files() if f.endswith((".py", ".md"))
-                       and f != SELF and f not in HANDOVER_RECORDS):
+                       and f != SELF):
         for n, line in enumerate((ROOT / path).read_text(encoding="utf-8").splitlines(), 1):
             line = unquote(line)
             if any(tag in line for tag in HISTORY_TAGS):

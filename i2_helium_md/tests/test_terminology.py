@@ -14,7 +14,6 @@ The work items of historical plans (Slice L, Phase B, T6, C5.3, §I.10,
 Addendum C, ...) are gone from comments as well (plan-id rename, 2026-12-01),
 except in a citation that names its document at the tag.
 
-``docs/superpowers/`` holds historical specs and plans and is not checked.
 """
 
 from __future__ import annotations
@@ -66,7 +65,7 @@ def live_files() -> list[str]:
     out = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, check=True,
                          capture_output=True, text=True).stdout
     return [f for f in out.split("\0")
-            if f and f != SELF and not f.startswith("docs/superpowers/")]
+            if f and f != SELF]
 
 
 def token_at(line: str, start: int, end: int) -> str:

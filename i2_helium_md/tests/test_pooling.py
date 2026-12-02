@@ -1,6 +1,6 @@
 """Merging member checkpoints into one pool (``simulation/pooling.py``).
 
-Pooled ion order (spec 2026-12-01-merged-thesis-pools-design.md): member ``k``
+Pooled ion order: member ``k``
 of ``K``, member ion ``i`` of ``2N`` -> ``k*N + i`` for the first fragment
 (``i < N``), ``K*N + k*N + (i - N)`` for the second; per-molecule arrays in
 member order. The same order as ``battery.pool_members`` for detection, so
