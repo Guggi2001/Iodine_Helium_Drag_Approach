@@ -111,7 +111,7 @@ def build_case_setup(
         Ensemble size for each forward integration. N=50 is the committed
         calibration evidence point (N=50 vs N=2000 in-window RMSE identical to
         0.001 A/ps; the test that held it, ``tests/test_tier0_drag_comparison.py``,
-        was removed in commit 1a84092).
+        is at tag pre-drag-cleanup).
     seed : int
         Neutral-stage RNG seed (the ion drag path is RNG-free). 20260604 is
         the calibration run-generation seed (``scripts/gen_calibration_runs.py``).

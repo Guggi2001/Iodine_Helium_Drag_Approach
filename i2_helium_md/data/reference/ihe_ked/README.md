@@ -500,7 +500,7 @@ n = 0…4 with dual velocity/energy axes and ⟨E⟩ markers →
 ### Related fix in the MD repo
 
 The same slice-vs-ρ(v) bug affected the `vmi_summary` references in
-`Iodine_Helium_Drag_Approach/i2_helium_md/data/reference/` (Abel-inverted
+`data/reference/` (Abel-inverted
 radial_distribution overlaid on the simulation's 3-D |v| histogram). Fixed
 2026-07-14: those CSVs now also export pyabel `I(v)`. The paper_v2/v3/v4/cov
 reference families were audited and are NOT affected (projection-space exports
