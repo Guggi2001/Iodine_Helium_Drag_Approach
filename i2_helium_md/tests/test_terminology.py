@@ -111,6 +111,50 @@ def test_no_old_terminology_in_live_files():
     assert found == []
 
 
+#: An old name of the smoothed TDDFT speed trace (now ``<case>_smoothed_speed.csv``).
+OLD_TRACE = re.compile(r"cleaned_data(?:_long)?\.csv|velocity_smoothed")
+#: The stored drag bundles that name the old trace in ``reference_file``, and the
+#: line of docs/reference_data.md that records the rename.
+OLD_TRACE_RECORDS = (
+    "data/reference/drag/CC/fit_parameters.json",
+    "data/reference/drag/LQ/fit_parameters.json",
+    "data/reference/drag/LQ/fit_summary.json",
+    "data/reference/drag/LQ_eff/fit_parameters.json",
+)
+OLD_TRACE_DOC_LINE = ("docs/reference_data.md", "Earlier names: the trace was")
+
+
+def old_trace_names(path: str, text: str) -> list[str]:
+    """``path:line: name`` for every old trace name outside the records."""
+    if path in OLD_TRACE_RECORDS:
+        return []
+    return [f"{path}:{n}: {m.group(0)}" for n, line in enumerate(text.splitlines(), 1)
+            if not (path == OLD_TRACE_DOC_LINE[0] and OLD_TRACE_DOC_LINE[1] in line)
+            for m in OLD_TRACE.finditer(line)]
+
+
+def test_old_trace_names_only_in_the_records():
+    found = []
+    for path in live_files():
+        try:
+            text = (ROOT / path).read_text(encoding="utf-8")
+        except (UnicodeDecodeError, FileNotFoundError):
+            continue
+        found += old_trace_names(path, text)
+    assert found == []
+
+
+def test_the_trace_check_finds_old_names_and_spares_records():
+    text = 'ref = "TDDFT/9A/cleaned_data_long.csv"\nshort = cleaned_data.csv\n'
+    assert old_trace_names("x.py", text) == ["x.py:1: cleaned_data_long.csv",
+                                             "x.py:2: cleaned_data.csv"]
+    assert old_trace_names(OLD_TRACE_RECORDS[0], text) == []
+    for path in OLD_TRACE_RECORDS:
+        assert OLD_TRACE.search((ROOT / path).read_text(encoding="utf-8")), path
+    doc = (ROOT / OLD_TRACE_DOC_LINE[0]).read_text(encoding="utf-8")
+    assert OLD_TRACE_DOC_LINE[1] in doc
+
+
 def test_every_record_line_still_exists():
     """A record no line needs any more is stale and goes."""
     for path, part in RECORD:

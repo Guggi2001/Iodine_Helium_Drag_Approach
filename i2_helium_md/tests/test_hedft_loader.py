@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from i2_helium_md import REFERENCE_TDDFT_ROOT, tddft_reference_path
+from i2_helium_md import REFERENCE_TDDFT_ROOT, tddft_reference_path, tddft_smoothed_speed_path
 from i2_helium_md.postprocess.references.hedft_loader import (
     HedftTrajectory,
     SmoothedSpeedReference,
@@ -18,7 +18,7 @@ from i2_helium_md.postprocess.references.hedft_loader import (
 
 REF_9A = tddft_reference_path("9A")
 REF_18A = tddft_reference_path("18A")
-CLEANED_9A = tddft_reference_path("9A", "cleaned_data.csv")
+SMOOTHED_9A = tddft_smoothed_speed_path("9A")
 
 
 # ===========================================================================
@@ -188,7 +188,7 @@ class TestSmoothedSpeedReference:
     def test_load_round_trip(self, tmp_path):
         t = np.array([2.67, 2.671, 2.672, 2.673])
         v = np.array([4.93, 4.92, 4.91, 4.90])
-        path = tmp_path / "cleaned_data.csv"
+        path = tmp_path / "9A_smoothed_speed.csv"
         _write_smoothed_csv(path, t=t, v=v)
 
         ref = load_smoothed_speed_reference(path)
@@ -203,13 +203,13 @@ class TestSmoothedSpeedReference:
             load_smoothed_speed_reference(tmp_path / "nope.csv")
 
     def test_bad_header_raises(self, tmp_path):
-        path = tmp_path / "cleaned_data.csv"
+        path = tmp_path / "9A_smoothed_speed.csv"
         path.write_text("t,v\n2.67,4.9\n2.68,4.8\n", encoding="ascii")
         with pytest.raises(ValueError, match="unexpected columns"):
             load_smoothed_speed_reference(path)
 
     def test_non_monotonic_time_raises(self, tmp_path):
-        path = tmp_path / "cleaned_data.csv"
+        path = tmp_path / "9A_smoothed_speed.csv"
         _write_smoothed_csv(
             path,
             t=np.array([2.67, 2.69, 2.68, 2.70]),
@@ -219,21 +219,21 @@ class TestSmoothedSpeedReference:
             load_smoothed_speed_reference(path)
 
     def test_too_few_samples_raises(self, tmp_path):
-        path = tmp_path / "cleaned_data.csv"
+        path = tmp_path / "9A_smoothed_speed.csv"
         path.write_text(_SMOOTHED_HEADER + "\n2.67,4.9\n", encoding="ascii")
         with pytest.raises(ValueError, match="at least 2 samples"):
             load_smoothed_speed_reference(path)
 
 
 @pytest.mark.skipif(
-    not CLEANED_9A.exists(),
-    reason="cleaned 9A velocity reference not present",
+    not SMOOTHED_9A.exists(),
+    reason="smoothed 9A speed reference not present",
 )
-class TestRealCleaned9A:
-    def test_load_real_cleaned_9A(self):
-        ref = load_smoothed_speed_reference(CLEANED_9A)
+class TestRealSmoothed9A:
+    def test_load_real_smoothed_9A(self):
+        ref = load_smoothed_speed_reference(SMOOTHED_9A)
         assert ref.time_ps[0] == pytest.approx(2.67)
-        assert ref.time_ps[-1] == pytest.approx(6.0)
+        assert ref.time_ps[-1] == pytest.approx(14.081)
         assert ref.time_ps.shape == ref.speed_Aps.shape
         assert np.all(np.diff(ref.time_ps) > 0.0)
         assert np.all(ref.speed_Aps > 0.0)
@@ -250,8 +250,16 @@ class TestTddftReferencePath:
             REFERENCE_TDDFT_ROOT / "18A" / "18A_All_Data.csv")
 
     def test_named_file_stays_in_the_case_folder(self):
-        assert tddft_reference_path("18A", "cleaned_data.csv") == (
-            REFERENCE_TDDFT_ROOT / "18A" / "cleaned_data.csv")
+        assert tddft_reference_path("18A", "notes.txt") == (
+            REFERENCE_TDDFT_ROOT / "18A" / "notes.txt")
+
+    def test_smoothed_speed_trace_is_named_after_its_case(self):
+        assert tddft_smoothed_speed_path("9A") == (
+            REFERENCE_TDDFT_ROOT / "9A" / "9A_smoothed_speed.csv")
+        assert tddft_smoothed_speed_path("18A") == (
+            REFERENCE_TDDFT_ROOT / "18A" / "18A_smoothed_speed.csv")
+        with pytest.raises(ValueError, match="unknown TDDFT case"):
+            tddft_smoothed_speed_path("12A")
 
     def test_unknown_case_raises(self):
         with pytest.raises(ValueError, match="unknown TDDFT case"):

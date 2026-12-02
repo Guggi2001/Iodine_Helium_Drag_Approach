@@ -91,13 +91,15 @@ FIG_T0: dict = {
 # =============================================================================
 import matplotlib.pyplot as plt  # noqa: E402
 
-from i2_helium_md import load_capped_cc, load_drag_bundle, tddft_reference_path  # noqa: E402
+from i2_helium_md import (  # noqa: E402
+    load_capped_cc, load_drag_bundle, tddft_smoothed_speed_path,
+)
 from i2_helium_md.physics.drag import drag_force  # noqa: E402
 from i2_helium_md.postprocess import load_hedft_trajectory  # noqa: E402
 from i2_helium_md.postprocess.references.hedft_loader import load_smoothed_speed_reference  # noqa: E402
 from scripts.common.method_b_ridge import (  # noqa: E402
     BOUND_VARIANT, EXIT_WINDOW_PS, EXIT_BOUND_DIR, RIDGE_DIR, HEDFT_9A_PATH,
-    REFERENCE_FILENAME, load_json,
+    load_json,
 )
 from scripts.post_processing.thesis.anchors import report  # noqa: E402
 from scripts.post_processing.thesis.calibration_scores import (  # noqa: E402
@@ -134,7 +136,7 @@ def read_scores(path: Path = SCORES_CSV) -> dict[str, dict[str, str]]:
 
 def references():
     """The TDDFT references of the panels: ``(smoothed 18 Å |v1|, 18 Å HeDFT, 9 Å HeDFT)``."""
-    return (load_smoothed_speed_reference(tddft_reference_path("18A", REFERENCE_FILENAME)),
+    return (load_smoothed_speed_reference(tddft_smoothed_speed_path("18A")),
             load_hedft_trajectory(HEDFT_18A_PATH), load_hedft_trajectory(HEDFT_9A_PATH))
 
 

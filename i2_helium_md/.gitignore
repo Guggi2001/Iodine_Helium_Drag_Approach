@@ -11,5 +11,6 @@ __pycache__/
 .claude/
 data/runs/
 data/figures_regenerated/
+data/reference_regenerated/
 
 graphify-out/

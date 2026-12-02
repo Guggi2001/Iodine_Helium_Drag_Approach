@@ -9,7 +9,7 @@ Drawn at the thesis text width with the shared ``thesis_style``; lines as in the
 microscopic-calibration figures (``plot_hedft_comparison``).
 
 Reads ``data/reference/TDDFT/{9A,18A}/{9A,18A}_All_Data.csv`` and
-``data/reference/TDDFT/18A/cleaned_data_long.csv``.
+``data/reference/TDDFT/18A/18A_smoothed_speed.csv``.
 
 Usage:  python data/reference/scripts/visualize_trajectory_velocity.py
 Writes: data/figures/thesis_rest/TDDFT_Reference.png
@@ -39,7 +39,7 @@ from i2_helium_md.postprocess.references.hedft_loader import (  # noqa: E402
     HedftTrajectory,
     SmoothedSpeedReference,
 )
-from i2_helium_md.presets import tddft_reference_path  # noqa: E402
+from i2_helium_md.presets import tddft_reference_path, tddft_smoothed_speed_path  # noqa: E402
 from scripts.post_processing.common.thesis_style import (  # noqa: E402
     HEDFT_V1_LINE,
     HEDFT_V2_LINE,
@@ -52,7 +52,7 @@ from scripts.post_processing.common.thesis_style import (  # noqa: E402
 
 HEDFT_9A_PATH: Path = tddft_reference_path("9A")
 HEDFT_18A_PATH: Path = tddft_reference_path("18A")
-SMOOTHED_18A_PATH: Path = tddft_reference_path("18A", "cleaned_data_long.csv")
+SMOOTHED_18A_PATH: Path = tddft_smoothed_speed_path("18A")
 OUT_PATH: Path = PROJECT_ROOT / "data" / "figures" / "thesis_rest" / "TDDFT_Reference.png"
 
 EXIT_WINDOW_PS: tuple[float, float] = (13.0, 14.0)  # 9 A exit-speed window

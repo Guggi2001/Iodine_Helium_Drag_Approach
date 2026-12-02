@@ -108,9 +108,10 @@ RETIRED_OPTIONS_LISTED_IN = (("README.md", "History"), ("docs/physics.md", "Remo
 #: Git tags that hold the deleted documents (handover P6).
 HISTORY_TAGS = ("thesis-final", "pre-docs-cleanup")
 #: Paths a code span may name although no tracked file backs them: run
-#: directories and regenerated figures are git-ignored outputs of the scripts;
-#: the MATLAB source is outside the repo.
-UNTRACKED_PREFIXES = ("data/runs/", "data/figures_regenerated/", "legacy_matlab_repository/")
+#: directories and regenerated figures and references are git-ignored outputs
+#: of the scripts; the MATLAB source is outside the repo.
+UNTRACKED_PREFIXES = ("data/runs/", "data/figures_regenerated/", "data/reference_regenerated/",
+                      "legacy_matlab_repository/")
 SCORES_CSV = "data/tables/decoupled_release_scores.csv"
 SCORE_COLUMNS = ("n1_solv", "w1_solv", "KE1_mean", "chi2_med", "S")
 SCORE_LAWS = ("LQ", "LQ_eff", "CC")

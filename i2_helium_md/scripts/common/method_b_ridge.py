@@ -51,7 +51,6 @@ CC_PLATEAU = 418.5               # amu*A/ps^2, Phi = F(9.7) / plateau
 FORCE_PROBE_SPEEDS_APS = (3.0, 5.5, 9.7)
 
 MAXFEV_PER_START = 400             # comparability with the earlier fits
-REFERENCE_FILENAME = "cleaned_data_long.csv"
 A0_FIXED_C = 14.5556               # normalization anchor (= LOCKED §10.4.1 a0)
 
 # Step-2 radial runs: the user's gen_calibration_runs.py settings.
@@ -186,8 +185,7 @@ def _setup(mass_amu: float | None = None):
           f"m = {mass_amu or 'preset'} amu ...")
     setup = build_case_setup(
         CASE, num_molecules=N, seed=SEED, ion_time_ps=ION_TIME_PS,
-        dt_ion_ps=DT_ION_PS, reference_filename=REFERENCE_FILENAME,
-        cfg_overrides=overrides,
+        dt_ion_ps=DT_ION_PS, cfg_overrides=overrides,
     )
     if mass_amu is not None and setup.cfg_base.m_eff_amu != float(mass_amu):
         raise AssertionError(f"setup mass {setup.cfg_base.m_eff_amu} != {mass_amu}")

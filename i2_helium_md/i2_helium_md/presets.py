@@ -36,7 +36,8 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 REFERENCE_DRAG_ROOT = PROJECT_ROOT / "data" / "reference" / "drag"
 
 # Anchor for the TDDFT references: one folder per droplet case, holding the raw
-# trajectory export ``<case>_All_Data.csv`` and its smoothed speed traces.
+# trajectory export ``<case>_All_Data.csv`` and its smoothed speed trace
+# ``<case>_smoothed_speed.csv``.
 REFERENCE_TDDFT_ROOT = PROJECT_ROOT / "data" / "reference" / "TDDFT"
 TDDFT_CASES = ("9A", "18A")
 
@@ -66,6 +67,32 @@ def tddft_reference_path(case: str, filename: str | None = None) -> Path:
     if case not in TDDFT_CASES:
         raise ValueError(f"unknown TDDFT case {case!r}; expected one of {TDDFT_CASES}")
     return REFERENCE_TDDFT_ROOT / case / (filename or f"{case}_All_Data.csv")
+
+
+def tddft_smoothed_speed_path(case: str) -> Path:
+    """Path of the smoothed TDDFT speed trace of one droplet case.
+
+    The calibration reference: ``<case>_smoothed_speed.csv`` (columns ``time``
+    [ps], ``cleaned_SG`` [Å/ps], for 9A also ``IMF_cleaned`` [Å/ps]), written by
+    ``data/reference/scripts/export_smoothed_speed.py``.
+
+    Parameters
+    ----------
+    case : str
+        Droplet case, one of ``TDDFT_CASES``.
+
+    Returns
+    -------
+    Path
+        ``REFERENCE_TDDFT_ROOT / case / f"{case}_smoothed_speed.csv"``; existence
+        is not checked.
+
+    Raises
+    ------
+    ValueError
+        If ``case`` is not one of ``TDDFT_CASES``.
+    """
+    return tddft_reference_path(case, f"{case}_smoothed_speed.csv")
 
 # Required keys in a fit_parameters.json, per realised form: the form's
 # coefficients (from the drag module's single-source key table) plus their

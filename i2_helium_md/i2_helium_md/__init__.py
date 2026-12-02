@@ -13,6 +13,7 @@ from .presets import (
     single_pulse_N2000_drag,
     single_pulse_droplet_distribution,
     tddft_reference_path,
+    tddft_smoothed_speed_path,
 )
 
 __all__ = [
@@ -30,5 +31,6 @@ __all__ = [
     "REFERENCE_DRAG_ROOT",
     "REFERENCE_TDDFT_ROOT",
     "tddft_reference_path",
+    "tddft_smoothed_speed_path",
 ]
 __version__ = "0.1.0"

@@ -19,6 +19,10 @@ dev = [
     "pytest>=7.0",
     "pytest-cov>=4.0",
 ]
+# CEEMDAN (PyEMD) for data/reference/scripts/export_smoothed_speed.py (9A trace).
+reference = [
+    "EMD-signal==1.9.0",
+]
 
 [tool.setuptools.packages.find]
 include = ["i2_helium_md*"]

@@ -77,7 +77,9 @@ colors = [plasma_colors(i) for i in np.linspace(0, 1,10)]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from i2_helium_md.presets import tddft_reference_path, require_run  # noqa: E402
+from i2_helium_md.presets import (  # noqa: E402
+    require_run, tddft_reference_path, tddft_smoothed_speed_path,
+)
 from scripts.post_processing.common.thesis_style import (  # noqa: E402
     FONT,
     HEDFT_V1_LINE,
@@ -94,9 +96,6 @@ from scripts.common.calibration_runs import (  # noqa: E402
     finished_calibration_run,
 )
 
-def smoothed_reference_path(case: str) -> Path:
-    """The CEEMDAN + SG smoothed speed trace of ``case`` (``cleaned_data_long.csv``)."""
-    return tddft_reference_path(case, "cleaned_data_long.csv")
 
 
 import numpy as np  # noqa: E402
@@ -272,7 +271,7 @@ def score(
     """Compute the calibration scored numbers + diagnostics for one run.
 
     The **GATE** is the in-window |v2| RMSE against the *same-smoothed* reference
-    (``cleaned_data_long.csv``, column ``cleaned_SG``) -- the very quantity the
+    (``<case>_smoothed_speed.csv``, column ``cleaned_SG``) -- the very quantity the
     Method-B trajectory-matching extraction minimised, so the comparison scores
     what the coefficients were fit to (docs/calibration.md (Calibration ridge)
     §6). The raw-HeDFT distance + I1/I2 velocity-magnitude RMSEs are retained as
@@ -319,7 +318,7 @@ def print_summary(metrics: dict, *, label: str) -> None:
     print(f"  scored window      : [{t_start:.3f}, {t_end:.3f}] ps "
           f"({metrics['n_scored']} HeDFT samples)")
     print(f"  GATE |v2| RMSE     : {metrics['v_I2_smoothed_rmse_Aps']:.4f} A/ps "
-          f"(same-smoothed cleaned_data_long.csv, Method-B objective; "
+          f"(same-smoothed <case>_smoothed_speed.csv, Method-B objective; "
           f"{metrics['n_scored_smoothed']} samples)")
     print("  -- diagnostics (reported, not gated) --")
     print(f"  |v2| smoothed ratio: {metrics['v_I2_smoothed_mean_ratio']:.4f}")
@@ -357,7 +356,7 @@ def build_figure(
     t_start, t_end = window
 
     # Smoothed reference trace of this case.
-    structured_SG = np.genfromtxt(smoothed_reference_path(case), delimiter=",",
+    structured_SG = np.genfromtxt(tddft_smoothed_speed_path(case), delimiter=",",
                                   names=True, dtype=float)
     time_SG = np.atleast_1d(np.asarray(structured_SG["time"], dtype=float))
     velocity_SG = np.atleast_1d(np.asarray(structured_SG["cleaned_SG"], dtype=float))
@@ -714,7 +713,7 @@ def write_law_figures(law_dir: Path) -> Path:
         window = CALIBRATION_WINDOWS_PS[case]
         assert_time_origin_aligned(ion, hedft, window)
         metrics = score(ion, hedft, window,
-                        load_smoothed_speed_reference(smoothed_reference_path(case)))
+                        load_smoothed_speed_reference(tddft_smoothed_speed_path(case)))
         print_summary(metrics, label=f"{law_dir.name} {case} N={ion.num_molecules}")
         rows.append({"case": case, "num_molecules": ion.num_molecules,
                      "window_start_ps": window[0], "window_end_ps": window[1],

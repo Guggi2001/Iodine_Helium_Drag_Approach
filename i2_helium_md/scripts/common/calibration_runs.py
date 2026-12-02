@@ -561,13 +561,12 @@ def calibrate_drag_law(coeffs, e_bind_eV: float, *, drag_bundle: str | None,
     from i2_helium_md.postprocess import load_hedft_trajectory
     from i2_helium_md.simulation.battery import run_neutral_and_ion
     from scripts.common.method_b_ridge import (
-        BOUND_VARIANT, DT_ION_PS, HEDFT_9A_PATH, ION_TIME_PS, N, REFERENCE_FILENAME,
+        BOUND_VARIANT, DT_ION_PS, HEDFT_9A_PATH, ION_TIME_PS, N,
         _window_9a, score_run)
     from scripts.post_processing.diagnostics.plot_hedft_comparison import ensemble_mean_series
 
     setup = build_case_setup(
         "18A", num_molecules=N, seed=SEED, ion_time_ps=ION_TIME_PS, dt_ion_ps=DT_ION_PS,
-        reference_filename=REFERENCE_FILENAME,
         cfg_overrides={"drag_spatial_gate": drag_spatial_gate, "drag_gate_steepness": gate_A,
                        "m_eff_amu": CALIBRATION_M_EFF_AMU,
                        "mass_initial_amu": CALIBRATION_M_EFF_AMU},

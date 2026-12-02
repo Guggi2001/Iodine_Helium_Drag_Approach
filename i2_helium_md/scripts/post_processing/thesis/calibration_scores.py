@@ -63,7 +63,7 @@ if str(PROJECT_ROOT) not in sys.path:
 OUT_DIR = PROJECT_ROOT / "data" / "figures" / "thesis_microscopic_calibration"
 GATE_A = 3.5                # density-gate width of every law here [A]
 
-from i2_helium_md import load_capped_cc, tddft_reference_path  # noqa: E402
+from i2_helium_md import load_capped_cc, tddft_reference_path, tddft_smoothed_speed_path  # noqa: E402
 from i2_helium_md.extraction.trajectory_matching import _escape_fraction  # noqa: E402
 from i2_helium_md.postprocess import load_hedft_trajectory  # noqa: E402
 from i2_helium_md.postprocess.diagnostics.compare_trajectories import (  # noqa: E402
@@ -74,7 +74,7 @@ from i2_helium_md.postprocess.references.hedft_loader import (  # noqa: E402
 )
 from scripts.common.method_b_ridge import (  # noqa: E402
     DT_ION_PS, ION_TIME_PS, EXIT_BOUND_DIR, RIDGE_M_EFF_AMU, RIDGE_DIR,
-    HEDFT_9A_PATH, REFERENCE_FILENAME, _window_9a, load_json, score_run,
+    HEDFT_9A_PATH, _window_9a, load_json, score_run,
 )
 from scripts.post_processing.thesis.anchors import report  # noqa: E402
 from scripts.post_processing.diagnostics.plot_hedft_comparison import ensemble_mean_series  # noqa: E402
@@ -113,7 +113,7 @@ def run_18a() -> dict:
     ValueError
         A run has fewer than :data:`SCORE_STEPS` steps.
     """
-    ref = load_smoothed_speed_reference(tddft_reference_path("18A", REFERENCE_FILENAME))
+    ref = load_smoothed_speed_reference(tddft_smoothed_speed_path("18A"))
     t_ref, v_ref = np.asarray(ref.time_ps, dtype=float), np.asarray(ref.speed_Aps, dtype=float)
     window = (float(t_ref[0]), float(t_ref[-1]))
 
