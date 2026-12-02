@@ -17,112 +17,78 @@ if TYPE_CHECKING:
     from .sim_config import SimConfig
 
 
-# Production drag-port cooling spatial gate. Selects whether the K2 Newton-cooling drain
-# (``physics.solvation_cooling.newton_cool_step``) is attenuated by the local He
-# density: ``none`` (default) is the locked ungated bath dissipation (``-E_int/tau``
-# everywhere, byte-identical to the pre-arm code); ``density_scaled`` scales the drain
-# by ``rho_He/rho_bulk`` from the SAME erf-complement surface drag+pickup share
-# (``tau_eff = tau/rho_ratio``), so cooling switches off once the complex is ejected
-# into vacuum (no droplet bath to radiate into). A first-class interchangeable model
-# arm (docs/physics.md §6); reuses ``drag_gate_steepness(cfg)`` -- no new
-# steepness knob. A residual out-of-bubble floor ``rho_min`` is a deferred OQ.
+# Where the Newton cooling of the ion's internal energy acts (docs/physics.md §4).
+# Each step drains E_int <- E_int * exp(-dt * g / tau) into the helium bath.
+# ``density_scaled`` (thesis): g = rho_He/rho_bulk at the ion, the same erf surface
+#     as drag and pickup, so cooling stops once the ion has left the droplet.
+# ``none`` (default): g = 1 everywhere, so the ion also cools in vacuum (not
+#     physical). Read by the ion stage and the detection stage.
 CoolingSpatialGate = Literal["none", "density_scaled"]
 
-# Dissociation ladder. ``LadderForm`` selects the Form-U
-# sigmoid vs the tabulated fallback; the electronic picture is fixed
-# (``physics.dissociation_ladder.LADDER_PICTURE``).
+# Dissociation ladder D_0(n), the energy to remove the n-th He (docs/physics.md §4).
+# ``form_u`` (default): the Form-U sigmoid in n. ``tabulated`` (thesis): the rungs
+# of ``tabulated_ladder_rungs_eV`` (the thesis table is Form U with rungs 1-3
+# multiplied by 2.2, 1.5 and 1.3). Checked by check_ladder_config.
 LadderForm = Literal["form_u", "tabulated"]
 
-# The dressed confirmation re-run leg A′: what the detection stage does with an ion
-# that is energetically bound in the droplet well at handover (the V0-2
-# droplet-retained class). ``refuse`` keeps the delivered loud guard;
-# ``exclude`` classifies bound ions as ``droplet_retained`` and excludes
-# them from the free-flight event loop (they can never decouple).
-#
-# ``exclude_all_coupled`` (atlas plan §3.5b, 2026-07-27) additionally counts —
-# rather than integrates — the *marginal* class: ions that are energetically
-# able to escape but are still helium-coupled at handover. They are classified
-# ``droplet_retained_marginal`` and excluded, instead of raising. The two
-# classes stay decomposed on purpose: ``droplet_retained`` is **physics** (an
-# exact conservative verdict — the ion cannot escape at any relaxation length),
-# while ``droplet_retained_marginal`` is a **modelling** exclusion conditional
-# on the drag law and the window length. Merging them would make the retained
-# fraction unreadable. Needed by the Axis A geometry cells at R >= 49 A, where
-# cubic drag over a 25-50 A path leaves a third to a half of the ions
-# undecided inside the droplet; see the plan section for the standing caveat
-# that the marginal fraction is conditional on a law extrapolated ~3x beyond
-# its 9/18 A calibration band.
+# What the detection stage does with ions the droplet still holds at the handover
+# from the ion stage (docs/physics.md §5).
+# ``refuse`` (default): such an ion stops the run with an error.
+# ``exclude``: ions bound in the droplet well are classed ``droplet_retained`` and
+#     left out of the detection stage; the other held ions still stop the run.
+# ``exclude_all_coupled`` (thesis): also ions that could escape but are still
+#     coupled to the helium are classed ``droplet_retained_marginal`` and left out.
+#     The two classes stay apart: ``droplet_retained`` is exact (the ion can never
+#     escape), the marginal class depends on the drag law and the window length.
 DetectionDropletRetainedPolicy = Literal[
     "refuse", "exclude", "exclude_all_coupled"
 ]
 
-# Detector-stage fix (docs/physics.md §5, 2026-09-30):
-# the residual pair Coulomb at the detection-stage handover. ``none`` (byte-
-# inert default) carries the handover velocities verbatim -- the E2-era
-# behaviour, where an 8 ns E2 had already spent almost all of it.
-# ``partner_aware`` maps every free (non-retained) ion to its exact Coulomb
-# asymptote before the event loop: both fragments free -> two-body repulsive
-# Kepler asymptote (momentum-fixed split, magnitude and direction); partner
-# retained -> fixed-centre limit (the droplet absorbs the partner's recoil);
-# both retained -> nothing. Required when the handover is early (Stage I to
-# ~0.5 ns, E2 skipped). Valid only under the ``co_moving`` shed convention.
+# The Coulomb repulsion between the two fragments that is still left at the
+# handover to the detection stage (docs/physics.md §5).
+# ``none`` (default): the handover velocities are used as they are.
+# ``partner_aware`` (thesis): each free ion gets its exact Coulomb asymptote before
+#     the event loop. Both fragments free: two-body Kepler asymptote; partner held
+#     by the droplet: fixed-centre limit (the droplet takes the recoil); both held:
+#     nothing. Valid only with ``evaporation_shed_convention = "co_moving"``.
 DetectionCoulombClosure = Literal["none", "partner_aware"]
 
-# docs/physics.md §4 (RQ3, user 2026-10-26): where the self-bound gate
-# (shedding suppressed while E_int >= Sigma(n)) stops acting. The gate is
-# argued from droplet confinement, which ends once the complex is outside.
-# ``never`` (byte-inert default): the gate acts everywhere; an ion ejected net
-# self-unbound rides to the detector intact (state ``suppressed``).
-# ``decoupled``: lifted wherever the ion is outside the nominal droplet
-# surface (depth > 0, memoryless, every step) -- in Stage I and the
-# detection stage alike. epsilon = 0, so a lifted cascade runs to bare I+.
+# Where the self-bound gate stops acting (docs/physics.md §4). For n >= 2 the gate
+# suppresses shedding while E_int > Sigma(n): the complex is then net unbound and
+# only the droplet holds it together, which ends once it is outside.
+# ``never`` (default): the gate acts everywhere; such an ion reaches the detector
+#     intact (state ``suppressed``).
+# ``decoupled`` (thesis): the gate is lifted wherever the ion is outside the droplet
+#     surface (depth > 0), checked every step in the ion stage and the detection
+#     stage; the complex can then shed down to bare I+.
 SelfBoundGateRelease = Literal["never", "decoupled"]
 
-# OQ-J adjudication (2026-07-17; TIER2_STAIRCASE_PROBE_PLAN.md §I.11.2 item 1 (tag thesis-final), findings §4n/I59):
-# the velocity/momentum convention of the generative evaporation channel.
-# ``cold`` (byte-inert default) leaves the shed He at rest in the LAB frame —
-# the complex keeps its full momentum, ``v -> m/(m - m_He)*v``, and the ledger
-# books the (negative) reduced-mass KE injection; the delivered behaviour,
-# retained as the diagnostic bound arm (a directed backward kick, exact only
-# for a complex at rest — the [Nat23] regime). ``co_moving`` is the physical
-# zeroth order for thermal evaporation from a moving complex: the He leaves
-# co-moving, the velocity is unchanged, and the ledger books the (positive)
-# ``+0.5*m_He*|v|^2`` the He carries away (Anchored-schedule's continuous-velocity
-# path). Read by evaporation_step(_components) via biphasic_step (ion
-# stage) and by the detection-stage event loop — one field, two stages.
-# RQ10 (co-moving + thermal recoil ε, coupled to RQ2) stays open.
+# The ion's velocity when it sheds one He (docs/physics.md §4).
+# ``co_moving`` (thesis): the He leaves with the ion's velocity, so the velocity is
+#     unchanged; the He carries 0.5 * m_He * |v|^2 into E_mass_transfer.
+# ``cold`` (default): the He is left at rest in the lab frame and momentum is
+#     conserved, v -> m/(m - m_He) * v; exact only for an ion at rest.
+# Read by the ion stage and the detection stage.
 EvaporationShedConvention = Literal["cold", "co_moving"]
 
-# The initial-shell dressing arm (revives H.3b): the t = 0 shell-dressing law of
-# the biphasic seed. ``full`` (byte-inert default) keeps the delivered
-# 21-for-all convention — every ion born with the complete n* = 21 first
-# shell. ``density_tied`` dresses each ion by the local He availability at
-# its birth position, ``n_0i = round(n* * rho_He/rho_bulk(d_birth,i))``,
-# through the SAME erf-complement surface the drag/pickup/cooling gates share
-# (``helium_density.rho_he_ratio`` at ``drag_gate_steepness(cfg)``) — zero
-# new free parameters. Read by the biphasic column-0 seed only (per-ion
-# ``n_shell(0)`` / mass / ``e_bind_pair`` E_pot fold; the E_int(0) onset is
-# NOT coupled here — that is the E0-dressing p-law); biphasic-only by guard
-# (check_initial_shell_config). A first-order occupancy statement, not
-# shell-restructuring dynamics — under-dressed ions may re-fill via the live
-# pickup channel (a reported twin-divergence candidate, boundary of the initial-shell dressing arm).
-# ``bare`` (THESIS_FINAL_GOALS.md G8 (tag thesis-final), the bare-start screen): n_0 = 0 for every
-# ion -- born with no shell, dressed only by the live pickup channel. Requires
-# the E0-dressing p-law ``sigma_proportional`` law, which then gives E_int(0) = 0 (no shell,
-# no reservoir); the guard refuses ``constant`` so the onset cannot silently
-# stay on a bare ion.
+# How many He the ion carries at birth (docs/physics.md §4).
+# ``full`` (default): n_0 = n* = 21 for every ion.
+# ``density_tied`` (thesis): n_0 = round(n* * rho_He/rho_bulk) at the birth
+#     position, with the same erf surface as drag, pickup and cooling.
+# ``bare``: n_0 = 0, so the ion gains He only by pickup. Needs
+#     ``internal_energy_partition_law = "sigma_proportional"``; otherwise a bare ion
+#     would keep the full E_0.
+# Sets n_0, the mass and the binding of the birth state; E_int(0) is set by
+# InternalEnergyPartitionLaw. Biphasic only (check_initial_shell_config).
 InitialShellModel = Literal["full", "density_tied", "bare"]
 
-# The E0-dressing p-law (the D2 p-law): how the S2 Coulomb onset E_int(0)
-# couples to initial-shell dressing. ``constant`` (byte-inert default,
-# p = 0) keeps the delivered per-ion onset E_int(0) = f_int * E_avail (no
-# coupling). ``sigma_proportional`` (p = 1) scales the onset by the
-# ladder-resolved ratio (Sigma(n0)/Sigma(n*))^1, so under-dressed births
-# (n0 < n*) get less onset (the §4j direction — p = 0 over-suppresses). The
-# factor is supplied by ``internal_energy_budget.sigma_partition_factor``;
-# structurally inert at n0 = n* (ratio 1) regardless of law, and read by the
-# biphasic column-0 seed only (the E_int(0) onset). Biphasic-only by guard
-# (check_internal_energy_partition_config); a parameter-free arm, not a knob.
+# How the ion's internal energy at birth depends on its shell (docs/physics.md §4).
+# E_0 = f_int * E_avail (``internal_energy_partition_fraction`` *
+# ``coulomb_available_eV``); Sigma(n) is the cumulative ladder.
+# ``constant`` (default): E_int(0) = E_0 for every ion.
+# ``sigma_proportional`` (thesis): E_int(0) = E_0 * Sigma(n_0)/Sigma(n*), so an ion
+#     born with a smaller shell gets less energy, and a bare ion none.
+# Both agree at n_0 = n*. Biphasic only (check_internal_energy_partition_config).
 InternalEnergyPartitionLaw = Literal["constant", "sigma_proportional"]
 
 
